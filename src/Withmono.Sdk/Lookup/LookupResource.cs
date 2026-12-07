@@ -1,0 +1,147 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Withmono.Sdk.Http;
+using Withmono.Sdk.Models.Lookup;
+
+namespace Withmono.Sdk.Lookup
+{
+    /// <inheritdoc cref="ILookupResource"/>
+    public sealed class LookupResource : ILookupResource
+    {
+        private readonly IMonoTransport _transport;
+
+        internal LookupResource(IMonoTransport transport)
+        {
+            _transport = transport ?? throw new ArgumentNullException(nameof(transport));
+            Bvn = new LookupBvnResource(transport);
+            Cac = new LookupCacResource(transport);
+            Phone = new LookupPhoneResource(transport);
+            Watchlist = new LookupWatchlistResource(transport);
+        }
+
+        /// <inheritdoc/>
+        public ILookupBvnResource Bvn { get; }
+
+        /// <inheritdoc/>
+        public ILookupCacResource Cac { get; }
+
+        /// <inheritdoc/>
+        public ILookupPhoneResource Phone { get; }
+
+        /// <inheritdoc/>
+        public ILookupWatchlistResource Watchlist { get; }
+
+        /// <inheritdoc/>
+        public Task<MonoResponse<AccountNumberLookupData>> AccountNumberLookupAsync(
+            AccountNumberLookupRequest request,
+            RequestOptions? options = null,
+            CancellationToken cancellationToken = default)
+        {
+            MonoPath.NotNull(request, nameof(request));
+            var monoRequest = MonoRequest.Post("/v3/lookup/account-number").WithBody(request);
+            return _transport.SendAsync<AccountNumberLookupData>(monoRequest, options, cancellationToken);
+        }
+
+        /// <inheritdoc/>
+        public Task<MonoResponse<HouseAddressVerificationData>> HouseAddressVerificationAsync(
+            HouseAddressVerificationRequest request,
+            RequestOptions? options = null,
+            CancellationToken cancellationToken = default)
+        {
+            MonoPath.NotNull(request, nameof(request));
+            var monoRequest = MonoRequest.Post("/v3/lookup/address").WithBody(request);
+            return _transport.SendAsync<HouseAddressVerificationData>(monoRequest, options, cancellationToken);
+        }
+
+        /// <inheritdoc/>
+        public Task<MonoResponse<BanksListingNipData>> BanksListingNipAsync(
+            RequestOptions? options = null,
+            CancellationToken cancellationToken = default)
+        {
+            var monoRequest = MonoRequest.Get("/v3/lookup/banks");
+            return _transport.SendAsync<BanksListingNipData>(monoRequest, options, cancellationToken);
+        }
+
+        /// <inheritdoc/>
+        public Task<MonoResponse<CreditHistoryData>> CreditHistoryAsync(
+            string provider,
+            CreditHistoryRequest request,
+            RequestOptions? options = null,
+            CancellationToken cancellationToken = default)
+        {
+            var path = $"/v3/lookup/credit-history/{MonoPath.Segment(provider, nameof(provider))}";
+            MonoPath.NotNull(request, nameof(request));
+            var monoRequest = MonoRequest.Post(path).WithBody(request);
+            return _transport.SendAsync<CreditHistoryData>(monoRequest, options, cancellationToken);
+        }
+
+        /// <inheritdoc/>
+        public Task<MonoResponse<DriversLicenseLookupData>> DriversLicenseLookupAsync(
+            DriversLicenseLookupRequest request,
+            RequestOptions? options = null,
+            CancellationToken cancellationToken = default)
+        {
+            MonoPath.NotNull(request, nameof(request));
+            var monoRequest = MonoRequest.Post("/v3/lookup/driver_license").WithBody(request);
+            return _transport.SendAsync<DriversLicenseLookupData>(monoRequest, options, cancellationToken);
+        }
+
+        /// <inheritdoc/>
+        public Task<MonoResponse<InternationalPassportLookupData>> InternationalPassportLookupAsync(
+            InternationalPassportLookupRequest request,
+            RequestOptions? options = null,
+            CancellationToken cancellationToken = default)
+        {
+            MonoPath.NotNull(request, nameof(request));
+            var monoRequest = MonoRequest.Post("/v3/lookup/passport").WithBody(request);
+            return _transport.SendAsync<InternationalPassportLookupData>(monoRequest, options, cancellationToken);
+        }
+
+        /// <inheritdoc/>
+        public Task<MonoResponse<MashupLookupData>> MashupLookupAsync(
+            MashupLookupRequest request,
+            RequestOptions? options = null,
+            CancellationToken cancellationToken = default)
+        {
+            MonoPath.NotNull(request, nameof(request));
+            var monoRequest = MonoRequest.Post("/v3/lookup/mashup").WithBody(request);
+            return _transport.SendAsync<MashupLookupData>(monoRequest, options, cancellationToken);
+        }
+
+        /// <inheritdoc/>
+        public Task<MonoResponse<PollNinJobData>> PollNinJobAsync(
+            string jobId,
+            RequestOptions? options = null,
+            CancellationToken cancellationToken = default)
+        {
+            var monoRequest = MonoRequest.Get($"/v3/lookup/nin/{MonoPath.Segment(jobId, nameof(jobId))}/job");
+            return _transport.SendAsync<PollNinJobData>(monoRequest, options, cancellationToken);
+        }
+
+        /// <inheritdoc/>
+        public Task<MonoResponse<NinLookupData>> NinLookupAsync(
+            NinLookupRequest request,
+            NinLookupQuery? query = null,
+            RequestOptions? options = null,
+            CancellationToken cancellationToken = default)
+        {
+            MonoPath.NotNull(request, nameof(request));
+            var monoRequest = MonoRequest.Post("/v3/lookup/nin")
+                .WithQuery("output", query?.Output)
+                .WithBody(request);
+            return _transport.SendAsync<NinLookupData>(monoRequest, options, cancellationToken);
+        }
+
+        /// <inheritdoc/>
+        public Task<MonoResponse<TinLookupData>> TinLookupAsync(
+            TinLookupRequest request,
+            RequestOptions? options = null,
+            CancellationToken cancellationToken = default)
+        {
+            MonoPath.NotNull(request, nameof(request));
+            var monoRequest = MonoRequest.Post("/v3/lookup/tin").WithBody(request);
+            return _transport.SendAsync<TinLookupData>(monoRequest, options, cancellationToken);
+        }
+    }
+}

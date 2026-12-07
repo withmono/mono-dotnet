@@ -1,0 +1,144 @@
+using System;
+using System.Net.Http;
+using System.Threading;
+using Withmono.Sdk.Connect;
+using Withmono.Sdk.Customers;
+using Withmono.Sdk.DirectDebit;
+using Withmono.Sdk.Disburse;
+using Withmono.Sdk.Http;
+using Withmono.Sdk.Lookup;
+using Withmono.Sdk.Misc;
+using Withmono.Sdk.MoneyOperations;
+using Withmono.Sdk.Payments;
+using Withmono.Sdk.Prove;
+using Withmono.Sdk.Telco;
+using Withmono.Sdk.WhatsAppPayments;
+
+namespace Withmono.Sdk
+{
+    /// <summary>
+    /// The entry point of the SDK. Create one instance and reuse it; it is safe for concurrent use.
+    /// </summary>
+    /// <remarks>
+    /// <para>Requests are sent exactly once: the SDK never retries, so a mutating call (a debit, a payout)
+    /// cannot be duplicated by the SDK. Failures surface as <see cref="MonoException"/> subclasses.</para>
+    /// <para>The secret key is only ever written to the <c>mono-sec-key</c> request header.</para>
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// using var client = new MonoClient("live_sk_...");
+    /// var balance = await client.Connect.Accounts.AccountBalanceAsync(accountId);
+    /// Console.WriteLine(balance.Data?.Balance);
+    /// </code>
+    /// </example>
+    public sealed class MonoClient : IMonoClient, IDisposable
+    {
+        private readonly MonoTransport? _ownedTransport;
+
+        /// <summary>Creates a client with default options.</summary>
+        /// <param name="secretKey">Your Mono app's secret key.</param>
+        public MonoClient(string secretKey)
+            : this(new MonoClientOptions(secretKey))
+        {
+        }
+
+        /// <summary>Creates a client that owns its <see cref="HttpClient"/>; dispose the client to release it.</summary>
+        /// <param name="options">The client options. They are copied; later changes have no effect.</param>
+        public MonoClient(MonoClientOptions options)
+            : this(Validate(options), CreateHttpClient(), ownsHttpClient: true)
+        {
+        }
+
+        /// <summary>
+        /// Creates a client on top of an existing <see cref="HttpClient"/> (for example one from
+        /// <c>IHttpClientFactory</c>). The SDK does not modify or dispose it: its <c>BaseAddress</c> and default
+        /// headers are left alone, and requests use absolute URIs with per-request headers. Note that the
+        /// <see cref="HttpClient.Timeout"/> of the supplied client still applies in addition to
+        /// <see cref="MonoClientOptions.Timeout"/>.
+        /// </summary>
+        /// <param name="options">The client options. They are copied; later changes have no effect.</param>
+        /// <param name="httpClient">The HTTP client to send requests with.</param>
+        public MonoClient(MonoClientOptions options, HttpClient httpClient)
+            : this(Validate(options), httpClient ?? throw new ArgumentNullException(nameof(httpClient)), ownsHttpClient: false)
+        {
+        }
+
+        private MonoClient(MonoClientOptions validatedOptions, HttpClient httpClient, bool ownsHttpClient)
+            : this(new MonoTransport(validatedOptions, httpClient, ownsHttpClient))
+        {
+            if (ownsHttpClient)
+            {
+                _ownedTransport = (MonoTransport)Transport;
+            }
+        }
+
+        /// <summary>Creates a client over a custom transport. For tests.</summary>
+        internal MonoClient(IMonoTransport transport)
+        {
+            Transport = transport ?? throw new ArgumentNullException(nameof(transport));
+            Customers = new CustomersResource(transport);
+            Connect = new ConnectResource(transport);
+            Payments = new PaymentsResource(transport);
+            DirectDebit = new DirectDebitResource(transport);
+            Disburse = new DisburseResource(transport);
+            MoneyOperations = new MoneyOperationsResource(transport);
+            Lookup = new LookupResource(transport);
+            Prove = new ProveResource(transport);
+            Telco = new TelcoResource(transport);
+            WhatsAppPayments = new WhatsAppPaymentsResource(transport);
+            Misc = new MiscResource(transport);
+        }
+
+        /// <inheritdoc/>
+        public ICustomersResource Customers { get; }
+
+        /// <inheritdoc/>
+        public IConnectResource Connect { get; }
+
+        /// <inheritdoc/>
+        public IPaymentsResource Payments { get; }
+
+        /// <inheritdoc/>
+        public IDirectDebitResource DirectDebit { get; }
+
+        /// <inheritdoc/>
+        public IDisburseResource Disburse { get; }
+
+        /// <inheritdoc/>
+        public IMoneyOperationsResource MoneyOperations { get; }
+
+        /// <inheritdoc/>
+        public ILookupResource Lookup { get; }
+
+        /// <inheritdoc/>
+        public IProveResource Prove { get; }
+
+        /// <inheritdoc/>
+        public ITelcoResource Telco { get; }
+
+        /// <inheritdoc/>
+        public IWhatsAppPaymentsResource WhatsAppPayments { get; }
+
+        /// <inheritdoc/>
+        public IMiscResource Misc { get; }
+
+        internal IMonoTransport Transport { get; }
+
+        /// <summary>
+        /// Releases the <see cref="HttpClient"/> when this client created it. A client constructed with an
+        /// injected <see cref="HttpClient"/> leaves it untouched.
+        /// </summary>
+        public void Dispose() => _ownedTransport?.Dispose();
+
+        private static MonoClientOptions Validate(MonoClientOptions options)
+        {
+            return (options ?? throw new ArgumentNullException(nameof(options))).ValidatedCopy();
+        }
+
+        private static HttpClient CreateHttpClient()
+        {
+            // The transport enforces the timeout per request, so the client's own must not cut in first.
+            return new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
+        }
+    }
+}

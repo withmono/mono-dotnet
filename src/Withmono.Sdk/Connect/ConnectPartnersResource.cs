@@ -1,0 +1,78 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Withmono.Sdk.Http;
+using Withmono.Sdk.Models.Connect;
+
+namespace Withmono.Sdk.Connect
+{
+    /// <inheritdoc cref="IConnectPartnersResource"/>
+    public sealed class ConnectPartnersResource : IConnectPartnersResource
+    {
+        private const string SessionIdHeader = "x-session-id";
+
+        private readonly IMonoTransport _transport;
+
+        internal ConnectPartnersResource(IMonoTransport transport)
+        {
+            _transport = transport ?? throw new ArgumentNullException(nameof(transport));
+        }
+
+        /// <inheritdoc/>
+        public Task<MonoResponse<CommitSessionData>> CommitSessionAsync(
+            string sessionId, CommitSessionRequest request, RequestOptions? options = null, CancellationToken cancellationToken = default)
+        {
+            MonoPath.NotNullOrEmpty(sessionId, nameof(sessionId));
+            MonoPath.NotNull(request, nameof(request));
+            var monoRequest = MonoRequest.Post("/v2/connect/commit").WithHeader(SessionIdHeader, sessionId).WithBody(request);
+            return _transport.SendAsync<CommitSessionData>(monoRequest, options, cancellationToken);
+        }
+
+        /// <inheritdoc/>
+        public Task<MonoResponse<CreateAccountLinkingSessionData>> CreateAccountLinkingSessionAsync(
+            CreateAccountLinkingSessionRequest request, RequestOptions? options = null, CancellationToken cancellationToken = default)
+        {
+            MonoPath.NotNull(request, nameof(request));
+            var monoRequest = MonoRequest.Post("/v2/connect/session").WithBody(request);
+            return _transport.SendAsync<CreateAccountLinkingSessionData>(monoRequest, options, cancellationToken);
+        }
+
+        /// <inheritdoc/>
+        public Task<MonoResponse<LoginData>> LoginAsync(
+            string sessionId, LoginRequest request, RequestOptions? options = null, CancellationToken cancellationToken = default)
+        {
+            MonoPath.NotNullOrEmpty(sessionId, nameof(sessionId));
+            MonoPath.NotNull(request, nameof(request));
+            var monoRequest = MonoRequest.Post("/v2/connect/login").WithHeader(SessionIdHeader, sessionId).WithBody(request);
+            return _transport.SendAsync<LoginData>(monoRequest, options, cancellationToken);
+        }
+
+        /// <inheritdoc/>
+        public Task<MonoResponse<ReauthLoginData>> ReauthLoginAsync(
+            string sessionId, ReauthLoginRequest request, RequestOptions? options = null, CancellationToken cancellationToken = default)
+        {
+            MonoPath.NotNullOrEmpty(sessionId, nameof(sessionId));
+            MonoPath.NotNull(request, nameof(request));
+            var monoRequest = MonoRequest.Post("/v2/connect/reauth/login").WithHeader(SessionIdHeader, sessionId).WithBody(request);
+            return _transport.SendAsync<ReauthLoginData>(monoRequest, options, cancellationToken);
+        }
+
+        /// <inheritdoc/>
+        public Task<MonoResponse<ReauthSessionData>> ReauthSessionAsync(
+            ReauthSessionRequest request, RequestOptions? options = null, CancellationToken cancellationToken = default)
+        {
+            MonoPath.NotNull(request, nameof(request));
+            var monoRequest = MonoRequest.Post("/v2/connect/reauth/session").WithBody(request);
+            return _transport.SendAsync<ReauthSessionData>(monoRequest, options, cancellationToken);
+        }
+
+        /// <inheritdoc/>
+        public Task<MonoResponse<RetrieveSandboxCredentialsData>> RetrieveSandboxCredentialsAsync(
+            string sessionId, RequestOptions? options = null, CancellationToken cancellationToken = default)
+        {
+            MonoPath.NotNullOrEmpty(sessionId, nameof(sessionId));
+            var monoRequest = MonoRequest.Post("/v2/connect/sandbox").WithHeader(SessionIdHeader, sessionId);
+            return _transport.SendAsync<RetrieveSandboxCredentialsData>(monoRequest, options, cancellationToken);
+        }
+    }
+}

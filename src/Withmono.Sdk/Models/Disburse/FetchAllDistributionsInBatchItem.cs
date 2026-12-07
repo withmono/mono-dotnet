@@ -1,0 +1,42 @@
+using Newtonsoft.Json;
+
+namespace Withmono.Sdk.Models.Disburse
+{
+    /// <summary>
+    /// A distribution in a Fetch All Distributions in Batch response.
+    /// </summary>
+    public sealed class FetchAllDistributionsInBatchItem : MonoModel
+    {
+        /// <summary>The distribution id.</summary>
+        [JsonProperty("id")]
+        public string? Id { get; set; }
+
+        /// <summary>The distribution reference.</summary>
+        [JsonProperty("reference")]
+        public string? Reference { get; set; }
+
+        /// <summary>The recipient's account number.</summary>
+        [JsonProperty("account_number")]
+        public string? AccountNumber { get; set; }
+
+        /// <summary>The recipient's bank code.</summary>
+        [JsonProperty("bank_code")]
+        public string? BankCode { get; set; }
+
+        /// <summary>The amount disbursed to this recipient. Sent and returned exactly as Mono documents it; the SDK never converts, scales or rounds it. The Disburse docs do not name the unit.</summary>
+        [JsonProperty("amount")]
+        public decimal? Amount { get; set; }
+
+        /// <summary>The transfer narration.</summary>
+        [JsonProperty("narration")]
+        public string? Narration { get; set; }
+
+        /// <summary>The distribution status; the documented example shows <c>completed</c>.</summary>
+        [JsonProperty("status")]
+        public string? Status { get; set; }
+
+        /// <summary>The email of the recipient.</summary>
+        [JsonProperty("recipient_email")]
+        public string? RecipientEmail { get; set; }
+    }
+}

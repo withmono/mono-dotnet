@@ -1,0 +1,85 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using Withmono.Sdk.Http;
+using Withmono.Sdk.Models.Prove;
+
+namespace Withmono.Sdk.Prove
+{
+    /// <inheritdoc cref="IProveResource"/>
+    public sealed class ProveResource : IProveResource
+    {
+        private readonly IMonoTransport _transport;
+
+        internal ProveResource(IMonoTransport transport)
+        {
+            _transport = transport ?? throw new ArgumentNullException(nameof(transport));
+        }
+
+        /// <inheritdoc/>
+        public Task<MonoResponse<BlacklistCustomerData>> BlacklistCustomerAsync(
+            BlacklistCustomerRequest request,
+            RequestOptions? options = null,
+            CancellationToken cancellationToken = default)
+        {
+            MonoPath.NotNull(request, nameof(request));
+            var monoRequest = MonoRequest.Post("/v1/prove/customers/blacklist").WithBody(request);
+            return _transport.SendAsync<BlacklistCustomerData>(monoRequest, options, cancellationToken);
+        }
+
+        /// <inheritdoc/>
+        public Task<MonoResponse<IReadOnlyList<ProveCustomer>>> FetchAllSharedCustomersDetailsAsync(
+            FetchAllSharedCustomersDetailsQuery? query = null,
+            RequestOptions? options = null,
+            CancellationToken cancellationToken = default)
+        {
+            var monoRequest = MonoRequest.Get("/v1/prove/customers")
+                .WithQuery("page", query?.Page)
+                .WithQuery("include_identity_images", query?.IncludeIdentityImages);
+            return _transport.SendAsync<IReadOnlyList<ProveCustomer>>(monoRequest, options, cancellationToken);
+        }
+
+        /// <inheritdoc/>
+        public Task<MonoResponse<ProveCustomer>> FetchCustomerDetailsAsync(
+            string reference,
+            RequestOptions? options = null,
+            CancellationToken cancellationToken = default)
+        {
+            var monoRequest = MonoRequest.Get($"/v1/prove/customers/{MonoPath.Segment(reference, nameof(reference))}");
+            return _transport.SendAsync<ProveCustomer>(monoRequest, options, cancellationToken);
+        }
+
+        /// <inheritdoc/>
+        public Task<MonoResponse<InitiateProveData>> InitiateProveAsync(
+            InitiateProveRequest request,
+            RequestOptions? options = null,
+            CancellationToken cancellationToken = default)
+        {
+            MonoPath.NotNull(request, nameof(request));
+            var monoRequest = MonoRequest.Post("/v1/prove/initiate").WithBody(request);
+            return _transport.SendAsync<InitiateProveData>(monoRequest, options, cancellationToken);
+        }
+
+        /// <inheritdoc/>
+        public Task<MonoResponse<RevokeDataAccessData>> RevokeDataAccessAsync(
+            string reference,
+            RequestOptions? options = null,
+            CancellationToken cancellationToken = default)
+        {
+            var monoRequest = MonoRequest.Delete($"/v1/prove/customers/{MonoPath.Segment(reference, nameof(reference))}");
+            return _transport.SendAsync<RevokeDataAccessData>(monoRequest, options, cancellationToken);
+        }
+
+        /// <inheritdoc/>
+        public Task<MonoResponse<WhitelistCustomerData>> WhitelistCustomerAsync(
+            WhitelistCustomerRequest request,
+            RequestOptions? options = null,
+            CancellationToken cancellationToken = default)
+        {
+            MonoPath.NotNull(request, nameof(request));
+            var monoRequest = MonoRequest.Post("/v1/prove/customers/whitelist").WithBody(request);
+            return _transport.SendAsync<WhitelistCustomerData>(monoRequest, options, cancellationToken);
+        }
+    }
+}

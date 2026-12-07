@@ -1,0 +1,77 @@
+using System.Threading;
+using System.Threading.Tasks;
+using Withmono.Sdk.Models.Lookup;
+using Newtonsoft.Json.Linq;
+
+namespace Withmono.Sdk.Lookup
+{
+    /// <summary>
+    /// BVN lookup: initiate, verify OTP and fetch BVN details.
+    /// </summary>
+    /// <remarks>
+    /// The consent flow has three steps that share one session: <see cref="InitiateBvnLookupAsync"/> returns
+    /// <see cref="InitiateBvnLookupData.SessionId"/>, which is passed as the <c>sessionId</c> argument of
+    /// <see cref="VerifyBvnOtpAsync"/> (sends the OTP to the user) and then <see cref="FetchBvnDetailsAsync"/>
+    /// (exchanges the OTP for the BVN details).
+    /// </remarks>
+    public interface ILookupBvnResource
+    {
+        /// <summary>
+        /// Fetch BVN Details: retrieves the BVN information requested, using the OTP the user received.
+        /// <para><c>POST /v3/lookup/bvn/details</c> - https://docs.mono.co/api/bvn/fetch-bvn</para>
+        /// </summary>
+        /// <param name="sessionId">
+        /// The session id returned by <see cref="InitiateBvnLookupAsync"/>
+        /// (<see cref="InitiateBvnLookupData.SessionId"/>); sent as the required <c>x-session-id</c> header.
+        /// </param>
+        /// <param name="request">The request body.</param>
+        /// <param name="options">Per-request options.</param>
+        /// <param name="cancellationToken">Cancels the request.</param>
+        Task<MonoResponse<FetchBvnDetailsData>> FetchBvnDetailsAsync(
+            string sessionId,
+            FetchBvnDetailsRequest request,
+            RequestOptions? options = null,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Fetch BVN Details on the bare <c>/v3/lookup/bvn</c> route. Mono lists this operation but publishes no
+        /// API reference page for it: the request fields and the response shape are undocumented, so the body is
+        /// whatever is put in <see cref="MonoModel.AdditionalProperties"/> of the request and the response data
+        /// is returned untyped. Prefer <see cref="FetchBvnDetailsAsync"/>, the documented operation. If the route
+        /// needs a session id, set <see cref="RequestOptions.SessionId"/>.
+        /// <para><c>POST /v3/lookup/bvn</c> - no API reference page</para>
+        /// </summary>
+        Task<MonoResponse<JToken>> FetchBvnAsync(
+            FetchBvnRequest request,
+            RequestOptions? options = null,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Initiate BVN Lookup: starts a BVN consent request and returns the session id and the available OTP
+        /// verification methods. All BVN lookup requests are billable, including failed ones.
+        /// <para><c>POST /v3/lookup/bvn/initiate</c> - https://docs.mono.co/api/bvn/initiate</para>
+        /// </summary>
+        Task<MonoResponse<InitiateBvnLookupData>> InitiateBvnLookupAsync(
+            InitiateBvnLookupRequest request,
+            RequestOptions? options = null,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Verify BVN OTP: chooses the verification method and sends the OTP to the user. The documented response
+        /// has no <c>data</c>; the masked destination of the OTP is in <see cref="MonoResponse.Message"/>.
+        /// <para><c>POST /v3/lookup/bvn/verify</c> - https://docs.mono.co/api/bvn/verify-otp</para>
+        /// </summary>
+        /// <param name="sessionId">
+        /// The session id returned by <see cref="InitiateBvnLookupAsync"/>
+        /// (<see cref="InitiateBvnLookupData.SessionId"/>); sent as the required <c>x-session-id</c> header.
+        /// </param>
+        /// <param name="request">The request body.</param>
+        /// <param name="options">Per-request options.</param>
+        /// <param name="cancellationToken">Cancels the request.</param>
+        Task<MonoResponse<JToken>> VerifyBvnOtpAsync(
+            string sessionId,
+            VerifyBvnOtpRequest request,
+            RequestOptions? options = null,
+            CancellationToken cancellationToken = default);
+    }
+}

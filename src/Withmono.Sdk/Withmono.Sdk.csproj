@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;net8.0</TargetFrameworks>
+    <RootNamespace>Withmono.Sdk</RootNamespace>
+    <AssemblyName>Withmono.Sdk</AssemblyName>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- CS1591: XML docs are required on operations and types by convention (docs/CONTRIBUTING-SDK.md), not on every DTO property. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- https://learn.microsoft.com/nuget/reference/msbuild-targets#pack-target -->
+    <PackageId>Withmono.Sdk</PackageId>
+    <Version>1.0.0</Version>
+    <Title>Mono .NET SDK</Title>
+    <Description>.NET SDK for the Mono open-banking API (https://docs.mono.co): Customers, Connect (financial data), Payments, Direct Debit, Disburse, Lookup, Prove, Telco and WhatsApp Payments, with typed responses that preserve the raw JSON, typed errors and webhook verification.</Description>
+    <AssemblyTitle>Withmono.Sdk</AssemblyTitle>
+    <NeutralLanguage>en-GB</NeutralLanguage>
+    <Authors>Mono</Authors>
+    <Copyright>Copyright (c) 2026 Mono</Copyright>
+    <PackageProjectUrl>https://github.com/withmono/mono-dotnet</PackageProjectUrl>
+    <PackageTags>mono;withmono;mono.co;open-banking;financial;data;sdk;dotnet</PackageTags>
+    <RepositoryType>git</RepositoryType>
+    <RepositoryUrl>https://github.com/withmono/mono-dotnet</RepositoryUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageIcon>logo.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageReleaseNotes>Initial release of the .NET SDK for the Mono API (v1, v2, v3 and /owo/v1 endpoints).
+- MonoClient with resource groups: Customers, Connect, Payments, DirectDebit, Disburse, MoneyOperations, Lookup, Prove, Telco, WhatsAppPayments, Misc.
+- Every response is typed (MonoResponse&lt;T&gt;) and keeps the raw JSON body.
+- Typed exceptions for authentication, permission, validation, not-found, conflict, rate-limit, server, network and timeout failures.
+- Webhook secret verification and event parsing.
+- Targets netstandard2.0 and net8.0.</PackageReleaseNotes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\assets\logo.png" Pack="true" PackagePath="\" Visible="false" />
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Withmono.Sdk.Tests" />
+    <!-- Lets Moq create proxies for internal interfaces such as IMonoTransport. -->
+    <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
+  </ItemGroup>
+
+</Project>
