@@ -17,8 +17,9 @@ namespace Withmono.Sdk.Lookup
         /// <para><c>POST /v3/lookup/watchlist/batch</c> - https://docs.mono.co/api/watchlist/batch-screening</para>
         /// </summary>
         /// <param name="request">The screenings to submit.</param>
-        /// <param name="options">Per-request options.</param>
-        /// <param name="cancellationToken">Cancels the request.</param>
+        /// <param name="options">Optional per-call settings.</param>
+        /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<IReadOnlyList<string>>> BatchScreeningAsync(
             BatchScreeningRequest request,
             RequestOptions? options = null,
@@ -29,8 +30,9 @@ namespace Withmono.Sdk.Lookup
         /// <para><c>GET /v3/lookup/watchlist/{id}/audit-log</c> - https://docs.mono.co/api/watchlist/get-audit-log</para>
         /// </summary>
         /// <param name="id">The screening id returned when the screening was created.</param>
-        /// <param name="options">Per-request options.</param>
-        /// <param name="cancellationToken">Cancels the request.</param>
+        /// <param name="options">Optional per-call settings.</param>
+        /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<GetAuditLogData>> GetAuditLogAsync(
             string id,
             RequestOptions? options = null,
@@ -48,8 +50,9 @@ namespace Withmono.Sdk.Lookup
         /// </para>
         /// </summary>
         /// <param name="id">The screening id returned when the screening was created.</param>
-        /// <param name="options">Per-request options.</param>
-        /// <param name="cancellationToken">Cancels the request.</param>
+        /// <param name="options">Optional per-call settings.</param>
+        /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoFileResponse> GetScreeningReportAsync(
             string id,
             RequestOptions? options = null,
@@ -60,8 +63,9 @@ namespace Withmono.Sdk.Lookup
         /// <para><c>GET /v3/lookup/watchlist/{id}</c> - https://docs.mono.co/api/watchlist/get-screening-result</para>
         /// </summary>
         /// <param name="id">The screening id returned when the screening was created.</param>
-        /// <param name="options">Per-request options.</param>
-        /// <param name="cancellationToken">Cancels the request.</param>
+        /// <param name="options">Optional per-call settings.</param>
+        /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<GetScreeningResultData>> GetScreeningResultAsync(
             string id,
             RequestOptions? options = null,
@@ -72,8 +76,9 @@ namespace Withmono.Sdk.Lookup
         /// <para><c>POST /v3/lookup/watchlist/monitor</c> - https://docs.mono.co/api/watchlist/start-monitoring</para>
         /// </summary>
         /// <param name="request">The profile to monitor.</param>
-        /// <param name="options">Per-request options.</param>
-        /// <param name="cancellationToken">Cancels the request.</param>
+        /// <param name="options">Optional per-call settings.</param>
+        /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<StartMonitoringData>> StartMonitoringAsync(
             StartMonitoringRequest request,
             RequestOptions? options = null,
@@ -84,8 +89,9 @@ namespace Withmono.Sdk.Lookup
         /// <para><c>DELETE /v3/lookup/watchlist/monitor/{id}</c> - https://docs.mono.co/api/watchlist/stop-monitoring</para>
         /// </summary>
         /// <param name="id">The monitoring id returned when monitoring was created.</param>
-        /// <param name="options">Per-request options.</param>
-        /// <param name="cancellationToken">Cancels the request.</param>
+        /// <param name="options">Optional per-call settings.</param>
+        /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<StopMonitoringData>> StopMonitoringAsync(
             string id,
             RequestOptions? options = null,
@@ -96,8 +102,9 @@ namespace Withmono.Sdk.Lookup
         /// <para><c>POST /v3/lookup/watchlist</c> - https://docs.mono.co/api/watchlist/submit-screening</para>
         /// </summary>
         /// <param name="request">The individual or entity to screen.</param>
-        /// <param name="options">Per-request options.</param>
-        /// <param name="cancellationToken">Cancels the request.</param>
+        /// <param name="options">Optional per-call settings.</param>
+        /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<SubmitScreeningData>> SubmitScreeningAsync(
             SubmitScreeningRequest request,
             RequestOptions? options = null,

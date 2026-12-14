@@ -4,7 +4,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Withmono.Sdk.Http;
 using Withmono.Sdk.Models.Lookup;
-using Newtonsoft.Json.Linq;
 
 namespace Withmono.Sdk.Lookup
 {
@@ -25,8 +24,8 @@ namespace Withmono.Sdk.Lookup
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v3/lookup/watchlist/batch").WithBody(request);
-            return _transport.SendAsync<IReadOnlyList<string>>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post("/v3/lookup/watchlist/batch").WithBody(request);
+            return _transport.SendAsync<IReadOnlyList<string>>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -35,8 +34,9 @@ namespace Withmono.Sdk.Lookup
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var request = MonoRequest.Get($"/v3/lookup/watchlist/{MonoPath.Segment(id, nameof(id))}/audit-log");
-            return _transport.SendAsync<GetAuditLogData>(request, options, cancellationToken);
+            var path = $"/v3/lookup/watchlist/{MonoPath.Segment(id, nameof(id))}/audit-log";
+            var httpRequest = MonoRequest.Get(path);
+            return _transport.SendAsync<GetAuditLogData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -45,8 +45,10 @@ namespace Withmono.Sdk.Lookup
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var request = MonoRequest.Get($"/v3/lookup/watchlist/{MonoPath.Segment(id, nameof(id))}/report");
-            return _transport.SendFileAsync(request, options, cancellationToken);
+            // The success response is a PDF, so the raw bytes are returned instead of a JSON envelope.
+            var path = $"/v3/lookup/watchlist/{MonoPath.Segment(id, nameof(id))}/report";
+            var httpRequest = MonoRequest.Get(path);
+            return _transport.SendFileAsync(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -55,8 +57,9 @@ namespace Withmono.Sdk.Lookup
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var request = MonoRequest.Get($"/v3/lookup/watchlist/{MonoPath.Segment(id, nameof(id))}");
-            return _transport.SendAsync<GetScreeningResultData>(request, options, cancellationToken);
+            var path = $"/v3/lookup/watchlist/{MonoPath.Segment(id, nameof(id))}";
+            var httpRequest = MonoRequest.Get(path);
+            return _transport.SendAsync<GetScreeningResultData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -66,8 +69,8 @@ namespace Withmono.Sdk.Lookup
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v3/lookup/watchlist/monitor").WithBody(request);
-            return _transport.SendAsync<StartMonitoringData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post("/v3/lookup/watchlist/monitor").WithBody(request);
+            return _transport.SendAsync<StartMonitoringData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -76,8 +79,9 @@ namespace Withmono.Sdk.Lookup
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var request = MonoRequest.Delete($"/v3/lookup/watchlist/monitor/{MonoPath.Segment(id, nameof(id))}");
-            return _transport.SendAsync<StopMonitoringData>(request, options, cancellationToken);
+            var path = $"/v3/lookup/watchlist/monitor/{MonoPath.Segment(id, nameof(id))}";
+            var httpRequest = MonoRequest.Delete(path);
+            return _transport.SendAsync<StopMonitoringData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -87,8 +91,8 @@ namespace Withmono.Sdk.Lookup
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v3/lookup/watchlist").WithBody(request);
-            return _transport.SendAsync<SubmitScreeningData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post("/v3/lookup/watchlist").WithBody(request);
+            return _transport.SendAsync<SubmitScreeningData>(httpRequest, options, cancellationToken);
         }
     }
 }

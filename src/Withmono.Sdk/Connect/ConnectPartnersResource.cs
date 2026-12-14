@@ -9,6 +9,8 @@ namespace Withmono.Sdk.Connect
     /// <inheritdoc cref="IConnectPartnersResource"/>
     public sealed class ConnectPartnersResource : IConnectPartnersResource
     {
+        // Required header of the operations that continue an existing connect session. RequestOptions.SessionId
+        // and RequestOptions.Headers can still override the value set here.
         private const string SessionIdHeader = "x-session-id";
 
         private readonly IMonoTransport _transport;
@@ -20,59 +22,81 @@ namespace Withmono.Sdk.Connect
 
         /// <inheritdoc/>
         public Task<MonoResponse<CommitSessionData>> CommitSessionAsync(
-            string sessionId, CommitSessionRequest request, RequestOptions? options = null, CancellationToken cancellationToken = default)
+            string sessionId,
+            CommitSessionRequest request,
+            RequestOptions? options = null,
+            CancellationToken cancellationToken = default)
         {
             MonoPath.NotNullOrEmpty(sessionId, nameof(sessionId));
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v2/connect/commit").WithHeader(SessionIdHeader, sessionId).WithBody(request);
-            return _transport.SendAsync<CommitSessionData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post("/v2/connect/commit")
+                .WithHeader(SessionIdHeader, sessionId)
+                .WithBody(request);
+            return _transport.SendAsync<CommitSessionData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
         public Task<MonoResponse<CreateAccountLinkingSessionData>> CreateAccountLinkingSessionAsync(
-            CreateAccountLinkingSessionRequest request, RequestOptions? options = null, CancellationToken cancellationToken = default)
+            CreateAccountLinkingSessionRequest request,
+            RequestOptions? options = null,
+            CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v2/connect/session").WithBody(request);
-            return _transport.SendAsync<CreateAccountLinkingSessionData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post("/v2/connect/session").WithBody(request);
+            return _transport.SendAsync<CreateAccountLinkingSessionData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
         public Task<MonoResponse<LoginData>> LoginAsync(
-            string sessionId, LoginRequest request, RequestOptions? options = null, CancellationToken cancellationToken = default)
+            string sessionId,
+            LoginRequest request,
+            RequestOptions? options = null,
+            CancellationToken cancellationToken = default)
         {
             MonoPath.NotNullOrEmpty(sessionId, nameof(sessionId));
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v2/connect/login").WithHeader(SessionIdHeader, sessionId).WithBody(request);
-            return _transport.SendAsync<LoginData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post("/v2/connect/login")
+                .WithHeader(SessionIdHeader, sessionId)
+                .WithBody(request);
+            return _transport.SendAsync<LoginData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
         public Task<MonoResponse<ReauthLoginData>> ReauthLoginAsync(
-            string sessionId, ReauthLoginRequest request, RequestOptions? options = null, CancellationToken cancellationToken = default)
+            string sessionId,
+            ReauthLoginRequest request,
+            RequestOptions? options = null,
+            CancellationToken cancellationToken = default)
         {
             MonoPath.NotNullOrEmpty(sessionId, nameof(sessionId));
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v2/connect/reauth/login").WithHeader(SessionIdHeader, sessionId).WithBody(request);
-            return _transport.SendAsync<ReauthLoginData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post("/v2/connect/reauth/login")
+                .WithHeader(SessionIdHeader, sessionId)
+                .WithBody(request);
+            return _transport.SendAsync<ReauthLoginData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
         public Task<MonoResponse<ReauthSessionData>> ReauthSessionAsync(
-            ReauthSessionRequest request, RequestOptions? options = null, CancellationToken cancellationToken = default)
+            ReauthSessionRequest request,
+            RequestOptions? options = null,
+            CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v2/connect/reauth/session").WithBody(request);
-            return _transport.SendAsync<ReauthSessionData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post("/v2/connect/reauth/session").WithBody(request);
+            return _transport.SendAsync<ReauthSessionData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
         public Task<MonoResponse<RetrieveSandboxCredentialsData>> RetrieveSandboxCredentialsAsync(
-            string sessionId, RequestOptions? options = null, CancellationToken cancellationToken = default)
+            string sessionId,
+            RequestOptions? options = null,
+            CancellationToken cancellationToken = default)
         {
             MonoPath.NotNullOrEmpty(sessionId, nameof(sessionId));
-            var monoRequest = MonoRequest.Post("/v2/connect/sandbox").WithHeader(SessionIdHeader, sessionId);
-            return _transport.SendAsync<RetrieveSandboxCredentialsData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post("/v2/connect/sandbox")
+                .WithHeader(SessionIdHeader, sessionId);
+            return _transport.SendAsync<RetrieveSandboxCredentialsData>(httpRequest, options, cancellationToken);
         }
     }
 }

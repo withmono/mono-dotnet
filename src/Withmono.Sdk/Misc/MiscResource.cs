@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Newtonsoft.Json.Linq;
 using Withmono.Sdk.Http;
 using Withmono.Sdk.Models.Misc;
-using Newtonsoft.Json.Linq;
 
 namespace Withmono.Sdk.Misc
 {
@@ -24,12 +24,12 @@ namespace Withmono.Sdk.Misc
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var monoRequest = MonoRequest.Get("/v3/institutions")
+            var httpRequest = MonoRequest.Get("/v3/institutions")
                 .WithQuery("type", query?.Type)
                 .WithQuery("country", query?.Country)
                 .WithQuery("scope", query?.Scope)
                 .WithQuery("auth_method", query?.AuthMethod);
-            return _transport.SendAsync<IReadOnlyList<BankCoverageItem>>(monoRequest, options, cancellationToken);
+            return _transport.SendAsync<IReadOnlyList<BankCoverageItem>>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -39,8 +39,8 @@ namespace Withmono.Sdk.Misc
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v1/misc/verify/account").WithBody(request);
-            return _transport.SendAsync<JToken>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post("/v1/misc/verify/account").WithBody(request);
+            return _transport.SendAsync<JToken>(httpRequest, options, cancellationToken);
         }
     }
 }

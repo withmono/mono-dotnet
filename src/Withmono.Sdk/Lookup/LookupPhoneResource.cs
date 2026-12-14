@@ -1,9 +1,9 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Newtonsoft.Json.Linq;
 using Withmono.Sdk.Http;
 using Withmono.Sdk.Models.Lookup;
-using Newtonsoft.Json.Linq;
 
 namespace Withmono.Sdk.Lookup
 {
@@ -24,8 +24,8 @@ namespace Withmono.Sdk.Lookup
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v3/lookup/phone/initiate").WithBody(request);
-            return _transport.SendAsync<InitiatePhoneNumberNinLookupData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post("/v3/lookup/phone/initiate").WithBody(request);
+            return _transport.SendAsync<InitiatePhoneNumberNinLookupData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -35,8 +35,8 @@ namespace Withmono.Sdk.Lookup
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v3/lookup/phone").WithBody(request);
-            return _transport.SendAsync<JToken>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post("/v3/lookup/phone").WithBody(request);
+            return _transport.SendAsync<JToken>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -46,8 +46,8 @@ namespace Withmono.Sdk.Lookup
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v3/lookup/phone/verify").WithBody(request);
-            return _transport.SendAsync<VerifyPhoneNumberNinOtpData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post("/v3/lookup/phone/verify").WithBody(request);
+            return _transport.SendAsync<VerifyPhoneNumberNinOtpData>(httpRequest, options, cancellationToken);
         }
     }
 }

@@ -17,7 +17,7 @@ namespace Withmono.Sdk.Connect
         /// <param name="id">The account id returned from token exchange.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error response.</exception>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<CreditsData>> CreditsAsync(
             string id,
             RequestOptions? options = null,
@@ -30,7 +30,7 @@ namespace Withmono.Sdk.Connect
         /// <param name="id">The account id returned from token exchange.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error response.</exception>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<DebitsData>> DebitsAsync(
             string id,
             RequestOptions? options = null,
@@ -48,7 +48,7 @@ namespace Withmono.Sdk.Connect
         /// <see cref="MonoResponse.JobId"/> and <see cref="MonoResponse.JobStatus"/>.
         /// </param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error response.</exception>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<IReadOnlyList<TransactionsItem>>> TransactionsAsync(
             string id,
             TransactionsQuery? query = null,

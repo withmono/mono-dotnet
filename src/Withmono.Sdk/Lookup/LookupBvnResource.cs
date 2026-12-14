@@ -1,15 +1,17 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Newtonsoft.Json.Linq;
 using Withmono.Sdk.Http;
 using Withmono.Sdk.Models.Lookup;
-using Newtonsoft.Json.Linq;
 
 namespace Withmono.Sdk.Lookup
 {
     /// <inheritdoc cref="ILookupBvnResource"/>
     public sealed class LookupBvnResource : ILookupBvnResource
     {
+        // Required header carrying the session id from Initiate BVN Lookup. RequestOptions.SessionId and
+        // RequestOptions.Headers can still override the value set here.
         private const string SessionIdHeader = "x-session-id";
 
         private readonly IMonoTransport _transport;
@@ -28,10 +30,10 @@ namespace Withmono.Sdk.Lookup
         {
             MonoPath.NotNullOrEmpty(sessionId, nameof(sessionId));
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v3/lookup/bvn/details")
+            var httpRequest = MonoRequest.Post("/v3/lookup/bvn/details")
                 .WithHeader(SessionIdHeader, sessionId)
                 .WithBody(request);
-            return _transport.SendAsync<FetchBvnDetailsData>(monoRequest, options, cancellationToken);
+            return _transport.SendAsync<FetchBvnDetailsData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -40,9 +42,10 @@ namespace Withmono.Sdk.Lookup
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
+            // Undocumented route: no session header is added here (callers can set RequestOptions.SessionId).
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v3/lookup/bvn").WithBody(request);
-            return _transport.SendAsync<JToken>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post("/v3/lookup/bvn").WithBody(request);
+            return _transport.SendAsync<JToken>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -52,8 +55,8 @@ namespace Withmono.Sdk.Lookup
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v3/lookup/bvn/initiate").WithBody(request);
-            return _transport.SendAsync<InitiateBvnLookupData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post("/v3/lookup/bvn/initiate").WithBody(request);
+            return _transport.SendAsync<InitiateBvnLookupData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -65,10 +68,10 @@ namespace Withmono.Sdk.Lookup
         {
             MonoPath.NotNullOrEmpty(sessionId, nameof(sessionId));
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v3/lookup/bvn/verify")
+            var httpRequest = MonoRequest.Post("/v3/lookup/bvn/verify")
                 .WithHeader(SessionIdHeader, sessionId)
                 .WithBody(request);
-            return _transport.SendAsync<JToken>(monoRequest, options, cancellationToken);
+            return _transport.SendAsync<JToken>(httpRequest, options, cancellationToken);
         }
     }
 }

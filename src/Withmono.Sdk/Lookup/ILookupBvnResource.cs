@@ -24,9 +24,10 @@ namespace Withmono.Sdk.Lookup
         /// The session id returned by <see cref="InitiateBvnLookupAsync"/>
         /// (<see cref="InitiateBvnLookupData.SessionId"/>); sent as the required <c>x-session-id</c> header.
         /// </param>
-        /// <param name="request">The request body.</param>
-        /// <param name="options">Per-request options.</param>
-        /// <param name="cancellationToken">Cancels the request.</param>
+        /// <param name="request">The OTP the user received.</param>
+        /// <param name="options">Optional per-call settings.</param>
+        /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<FetchBvnDetailsData>> FetchBvnDetailsAsync(
             string sessionId,
             FetchBvnDetailsRequest request,
@@ -41,6 +42,10 @@ namespace Withmono.Sdk.Lookup
         /// needs a session id, set <see cref="RequestOptions.SessionId"/>.
         /// <para><c>POST /v3/lookup/bvn</c> - no API reference page</para>
         /// </summary>
+        /// <param name="request">The request body; its fields are undocumented, so set them through <see cref="MonoModel.AdditionalProperties"/>.</param>
+        /// <param name="options">Optional per-call settings.</param>
+        /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<JToken>> FetchBvnAsync(
             FetchBvnRequest request,
             RequestOptions? options = null,
@@ -51,6 +56,10 @@ namespace Withmono.Sdk.Lookup
         /// verification methods. All BVN lookup requests are billable, including failed ones.
         /// <para><c>POST /v3/lookup/bvn/initiate</c> - https://docs.mono.co/api/bvn/initiate</para>
         /// </summary>
+        /// <param name="request">The BVN to look up and the scope (<c>identity</c> or <c>bank_accounts</c>).</param>
+        /// <param name="options">Optional per-call settings.</param>
+        /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<InitiateBvnLookupData>> InitiateBvnLookupAsync(
             InitiateBvnLookupRequest request,
             RequestOptions? options = null,
@@ -65,9 +74,10 @@ namespace Withmono.Sdk.Lookup
         /// The session id returned by <see cref="InitiateBvnLookupAsync"/>
         /// (<see cref="InitiateBvnLookupData.SessionId"/>); sent as the required <c>x-session-id</c> header.
         /// </param>
-        /// <param name="request">The request body.</param>
-        /// <param name="options">Per-request options.</param>
-        /// <param name="cancellationToken">Cancels the request.</param>
+        /// <param name="request">The verification method (and, for <c>alternate_phone</c>, the phone number).</param>
+        /// <param name="options">Optional per-call settings.</param>
+        /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<JToken>> VerifyBvnOtpAsync(
             string sessionId,
             VerifyBvnOtpRequest request,

@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Newtonsoft.Json.Linq;
 using Withmono.Sdk.Http;
 using Withmono.Sdk.Models.Customers;
-using Newtonsoft.Json.Linq;
 
 namespace Withmono.Sdk.Customers
 {
@@ -18,6 +18,8 @@ namespace Withmono.Sdk.Customers
             _transport = transport ?? throw new ArgumentNullException(nameof(transport));
         }
 
+        // The individual and business variants share POST /v2/customers; the request DTO carries the "type".
+
         /// <inheritdoc/>
         public Task<MonoResponse<CreateACustomerIndividualData>> CreateACustomerIndividualAsync(
             CreateACustomerIndividualRequest request,
@@ -25,8 +27,8 @@ namespace Withmono.Sdk.Customers
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v2/customers").WithBody(request);
-            return _transport.SendAsync<CreateACustomerIndividualData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post("/v2/customers").WithBody(request);
+            return _transport.SendAsync<CreateACustomerIndividualData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -36,8 +38,8 @@ namespace Withmono.Sdk.Customers
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v2/customers").WithBody(request);
-            return _transport.SendAsync<CreateACustomerBusinessData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post("/v2/customers").WithBody(request);
+            return _transport.SendAsync<CreateACustomerBusinessData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -46,11 +48,11 @@ namespace Withmono.Sdk.Customers
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var request = MonoRequest.Get("/v2/customers")
+            var httpRequest = MonoRequest.Get("/v2/customers")
                 .WithQuery("page", query?.Page)
                 .WithQuery("phone", query?.Phone)
                 .WithQuery("email", query?.Email);
-            return _transport.SendAsync<IReadOnlyList<ListAllCustomersItem>>(request, options, cancellationToken);
+            return _transport.SendAsync<IReadOnlyList<ListAllCustomersItem>>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -59,8 +61,9 @@ namespace Withmono.Sdk.Customers
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var request = MonoRequest.Get($"/v2/customers/{MonoPath.Segment(id, nameof(id))}");
-            return _transport.SendAsync<RetrieveACustomerData>(request, options, cancellationToken);
+            var path = $"/v2/customers/{MonoPath.Segment(id, nameof(id))}";
+            var httpRequest = MonoRequest.Get(path);
+            return _transport.SendAsync<RetrieveACustomerData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -72,8 +75,8 @@ namespace Withmono.Sdk.Customers
         {
             var path = $"/v2/customers/{MonoPath.Segment(id, nameof(id))}";
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Patch(path).WithBody(request);
-            return _transport.SendAsync<JToken>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Patch(path).WithBody(request);
+            return _transport.SendAsync<JToken>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -82,8 +85,9 @@ namespace Withmono.Sdk.Customers
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var request = MonoRequest.Delete($"/v2/customers/{MonoPath.Segment(id, nameof(id))}");
-            return _transport.SendAsync<JToken>(request, options, cancellationToken);
+            var path = $"/v2/customers/{MonoPath.Segment(id, nameof(id))}";
+            var httpRequest = MonoRequest.Delete(path);
+            return _transport.SendAsync<JToken>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -93,11 +97,12 @@ namespace Withmono.Sdk.Customers
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var request = MonoRequest.Get($"/v2/customers/{MonoPath.Segment(id, nameof(id))}/transactions")
+            var path = $"/v2/customers/{MonoPath.Segment(id, nameof(id))}/transactions";
+            var httpRequest = MonoRequest.Get(path)
                 .WithQuery("period", query?.Period)
                 .WithQuery("page", query?.Page)
                 .WithQuery("account", query?.Account);
-            return _transport.SendAsync<IReadOnlyList<GetAllCustomerTransactionsItem>>(request, options, cancellationToken);
+            return _transport.SendAsync<IReadOnlyList<GetAllCustomerTransactionsItem>>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -106,12 +111,12 @@ namespace Withmono.Sdk.Customers
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var request = MonoRequest.Get("/v2/accounts")
+            var httpRequest = MonoRequest.Get("/v2/accounts")
                 .WithQuery("account_number", query?.AccountNumber)
                 .WithQuery("page", query?.Page)
                 .WithQuery("name", query?.Name)
                 .WithQuery("institution", query?.Institution);
-            return _transport.SendAsync<IReadOnlyList<FetchAllLinkedAccountsItem>>(request, options, cancellationToken);
+            return _transport.SendAsync<IReadOnlyList<FetchAllLinkedAccountsItem>>(httpRequest, options, cancellationToken);
         }
     }
 }

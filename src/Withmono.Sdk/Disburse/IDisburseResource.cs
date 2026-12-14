@@ -18,10 +18,10 @@ namespace Withmono.Sdk.Disburse
         /// Create Source Account: creates a source account to be used for disbursements.
         /// <para><c>POST /v3/payments/disburse/source-accounts</c> - https://docs.mono.co/api/disburse/create-source-account</para>
         /// </summary>
-        /// <param name="request">The request body.</param>
+        /// <param name="request">The app id, the account number and bank code to link, and the email of a dashboard member.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error response.</exception>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<CreateSourceAccountData>> CreateSourceAccountAsync(
             CreateSourceAccountRequest request,
             RequestOptions? options = null,
@@ -34,7 +34,7 @@ namespace Withmono.Sdk.Disburse
         /// <remarks>The docs list no query parameters. The response's paging details are in the <c>pagination</c> object of the data, which is also exposed as <see cref="MonoResponse.Pagination"/>.</remarks>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error response.</exception>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<FetchAllSourceAccountsData>> FetchAllSourceAccountsAsync(
             RequestOptions? options = null,
             CancellationToken cancellationToken = default);
@@ -46,7 +46,7 @@ namespace Withmono.Sdk.Disburse
         /// <param name="accountId">The unique identifier for the source account (<c>account_id</c>).</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error response.</exception>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<FetchSourceAccountData>> FetchSourceAccountAsync(
             string accountId,
             RequestOptions? options = null,
@@ -57,10 +57,10 @@ namespace Withmono.Sdk.Disburse
         /// <para><c>PUT /v3/payments/disburse/source-accounts/{account_id}/status</c> - https://docs.mono.co/api/disburse/update-source-account</para>
         /// </summary>
         /// <param name="accountId">The unique identifier for the source account (<c>account_id</c>).</param>
-        /// <param name="request">The request body.</param>
+        /// <param name="request">The action to perform: <c>enable</c> or <c>disable</c>.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error response.</exception>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<UpdateSourceAccountData>> UpdateSourceAccountAsync(
             string accountId,
             UpdateSourceAccountRequest request,
@@ -72,10 +72,10 @@ namespace Withmono.Sdk.Disburse
         /// <para><c>POST /v3/payments/disburse/disbursements</c> - https://docs.mono.co/api/disburse/create-instant-disbursement</para>
         /// </summary>
         /// <remarks>This operation moves money: the SDK sends exactly one request and never retries it.</remarks>
-        /// <param name="request">The request body.</param>
+        /// <param name="request">The disbursement and its distributions. <see cref="CreateInstantDisbursementRequest.Type"/> is already <c>instant</c>.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error response.</exception>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<CreateInstantDisbursementData>> CreateInstantDisbursementAsync(
             CreateInstantDisbursementRequest request,
             RequestOptions? options = null,
@@ -86,10 +86,10 @@ namespace Withmono.Sdk.Disburse
         /// <para><c>POST /v3/payments/disburse/disbursements</c> - https://docs.mono.co/api/disburse/create-scheduled-disbursement</para>
         /// </summary>
         /// <remarks>This operation moves money: the SDK sends exactly one request and never retries it.</remarks>
-        /// <param name="request">The request body.</param>
+        /// <param name="request">The disbursement and its distributions. <see cref="CreateScheduledDisbursementRequest.Type"/> is already <c>scheduled</c>.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error response.</exception>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<CreateScheduledDisbursementData>> CreateScheduledDisbursementAsync(
             CreateScheduledDisbursementRequest request,
             RequestOptions? options = null,
@@ -102,7 +102,7 @@ namespace Withmono.Sdk.Disburse
         /// <remarks>The docs list no query parameters. The response's paging details are in the <c>pagination</c> object of the data, which is also exposed as <see cref="MonoResponse.Pagination"/>.</remarks>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error response.</exception>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<FetchAllDisbursementsData>> FetchAllDisbursementsAsync(
             RequestOptions? options = null,
             CancellationToken cancellationToken = default);
@@ -114,7 +114,7 @@ namespace Withmono.Sdk.Disburse
         /// <param name="batchId">The unique identifier for the disbursement batch (<c>batch_id</c>).</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error response.</exception>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<FetchADisbursementData>> FetchADisbursementAsync(
             string batchId,
             RequestOptions? options = null,
@@ -126,10 +126,10 @@ namespace Withmono.Sdk.Disburse
         /// </summary>
         /// <remarks>This operation moves money: the SDK sends exactly one request and never retries it.</remarks>
         /// <param name="batchId">The unique identifier for the disbursement batch (<c>batch_id</c>).</param>
-        /// <param name="request">The request body.</param>
+        /// <param name="request">The action to perform: <c>trigger</c> or <c>cancel</c>.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error response.</exception>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<TransitionDisbursementData>> TransitionDisbursementAsync(
             string batchId,
             TransitionDisbursementRequest request,
@@ -142,10 +142,10 @@ namespace Withmono.Sdk.Disburse
         /// </summary>
         /// <remarks>This operation moves money: the SDK sends exactly one request and never retries it.</remarks>
         /// <param name="batchId">The unique identifier for the disbursement batch (<c>batch_id</c>).</param>
-        /// <param name="request">The request body.</param>
+        /// <param name="request">The distributions to add to the batch.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error response.</exception>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<AddDistributionsToBatchData>> AddDistributionsToBatchAsync(
             string batchId,
             AddDistributionsToBatchRequest request,
@@ -160,7 +160,7 @@ namespace Withmono.Sdk.Disburse
         /// <param name="batchId">The unique identifier for the disbursement batch (<c>batch_id</c>).</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error response.</exception>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<FetchAllDistributionsInBatchData>> FetchAllDistributionsInBatchAsync(
             string batchId,
             RequestOptions? options = null,
@@ -174,7 +174,7 @@ namespace Withmono.Sdk.Disburse
         /// <param name="distributionId">The unique identifier for the distribution within the batch (<c>distribution_id</c>).</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error response.</exception>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<FetchASingleDistributionData>> FetchASingleDistributionAsync(
             string batchId,
             string distributionId,
@@ -188,10 +188,10 @@ namespace Withmono.Sdk.Disburse
         /// <remarks>This operation moves money: the SDK sends exactly one request and never retries it.</remarks>
         /// <param name="batchId">The unique identifier for the disbursement batch (<c>batch_id</c>).</param>
         /// <param name="distributionId">The unique identifier for the distribution within the batch (<c>distribution_id</c>).</param>
-        /// <param name="request">The request body.</param>
+        /// <param name="request">The distribution with its updated details.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error response.</exception>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<UpdateDistributionInBatchData>> UpdateDistributionInBatchAsync(
             string batchId,
             string distributionId,
@@ -207,7 +207,7 @@ namespace Withmono.Sdk.Disburse
         /// <param name="distributionId">The unique identifier for the distribution within the batch (<c>distribution_id</c>).</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error response.</exception>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<JToken>> DeleteDistributionInBatchAsync(
             string batchId,
             string distributionId,

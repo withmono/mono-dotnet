@@ -1,21 +1,26 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Newtonsoft.Json.Linq;
 using Withmono.Sdk.Http;
 using Withmono.Sdk.Models.Disburse;
-using Newtonsoft.Json.Linq;
 
 namespace Withmono.Sdk.Disburse
 {
     /// <inheritdoc cref="IDisburseResource"/>
     public sealed class DisburseResource : IDisburseResource
     {
+        private const string SourceAccountsPath = "/v3/payments/disburse/source-accounts";
+        private const string DisbursementsPath = "/v3/payments/disburse/disbursements";
+
         private readonly IMonoTransport _transport;
 
         internal DisburseResource(IMonoTransport transport)
         {
             _transport = transport ?? throw new ArgumentNullException(nameof(transport));
         }
+
+        // Source accounts
 
         /// <inheritdoc/>
         public Task<MonoResponse<CreateSourceAccountData>> CreateSourceAccountAsync(
@@ -24,8 +29,8 @@ namespace Withmono.Sdk.Disburse
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v3/payments/disburse/source-accounts").WithBody(request);
-            return _transport.SendAsync<CreateSourceAccountData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post(SourceAccountsPath).WithBody(request);
+            return _transport.SendAsync<CreateSourceAccountData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -33,8 +38,8 @@ namespace Withmono.Sdk.Disburse
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var monoRequest = MonoRequest.Get("/v3/payments/disburse/source-accounts");
-            return _transport.SendAsync<FetchAllSourceAccountsData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Get(SourceAccountsPath);
+            return _transport.SendAsync<FetchAllSourceAccountsData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -43,8 +48,9 @@ namespace Withmono.Sdk.Disburse
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var monoRequest = MonoRequest.Get($"/v3/payments/disburse/source-accounts/{MonoPath.Segment(accountId, nameof(accountId))}");
-            return _transport.SendAsync<FetchSourceAccountData>(monoRequest, options, cancellationToken);
+            var path = $"{SourceAccountsPath}/{MonoPath.Segment(accountId, nameof(accountId))}";
+            var httpRequest = MonoRequest.Get(path);
+            return _transport.SendAsync<FetchSourceAccountData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -55,9 +61,13 @@ namespace Withmono.Sdk.Disburse
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Put($"/v3/payments/disburse/source-accounts/{MonoPath.Segment(accountId, nameof(accountId))}/status").WithBody(request);
-            return _transport.SendAsync<UpdateSourceAccountData>(monoRequest, options, cancellationToken);
+            var path = $"{SourceAccountsPath}/{MonoPath.Segment(accountId, nameof(accountId))}/status";
+            var httpRequest = MonoRequest.Put(path).WithBody(request);
+            return _transport.SendAsync<UpdateSourceAccountData>(httpRequest, options, cancellationToken);
         }
+
+        // Disbursement batches
+        // Instant and scheduled disbursements share POST .../disbursements; the request DTO carries the "type".
 
         /// <inheritdoc/>
         public Task<MonoResponse<CreateInstantDisbursementData>> CreateInstantDisbursementAsync(
@@ -66,8 +76,8 @@ namespace Withmono.Sdk.Disburse
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v3/payments/disburse/disbursements").WithBody(request);
-            return _transport.SendAsync<CreateInstantDisbursementData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post(DisbursementsPath).WithBody(request);
+            return _transport.SendAsync<CreateInstantDisbursementData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -77,8 +87,8 @@ namespace Withmono.Sdk.Disburse
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v3/payments/disburse/disbursements").WithBody(request);
-            return _transport.SendAsync<CreateScheduledDisbursementData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post(DisbursementsPath).WithBody(request);
+            return _transport.SendAsync<CreateScheduledDisbursementData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -86,8 +96,8 @@ namespace Withmono.Sdk.Disburse
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var monoRequest = MonoRequest.Get("/v3/payments/disburse/disbursements");
-            return _transport.SendAsync<FetchAllDisbursementsData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Get(DisbursementsPath);
+            return _transport.SendAsync<FetchAllDisbursementsData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -96,8 +106,9 @@ namespace Withmono.Sdk.Disburse
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var monoRequest = MonoRequest.Get($"/v3/payments/disburse/disbursements/{MonoPath.Segment(batchId, nameof(batchId))}");
-            return _transport.SendAsync<FetchADisbursementData>(monoRequest, options, cancellationToken);
+            var path = $"{DisbursementsPath}/{MonoPath.Segment(batchId, nameof(batchId))}";
+            var httpRequest = MonoRequest.Get(path);
+            return _transport.SendAsync<FetchADisbursementData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -108,9 +119,12 @@ namespace Withmono.Sdk.Disburse
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post($"/v3/payments/disburse/disbursements/{MonoPath.Segment(batchId, nameof(batchId))}/transition").WithBody(request);
-            return _transport.SendAsync<TransitionDisbursementData>(monoRequest, options, cancellationToken);
+            var path = $"{DisbursementsPath}/{MonoPath.Segment(batchId, nameof(batchId))}/transition";
+            var httpRequest = MonoRequest.Post(path).WithBody(request);
+            return _transport.SendAsync<TransitionDisbursementData>(httpRequest, options, cancellationToken);
         }
+
+        // Distributions within a batch
 
         /// <inheritdoc/>
         public Task<MonoResponse<AddDistributionsToBatchData>> AddDistributionsToBatchAsync(
@@ -120,8 +134,9 @@ namespace Withmono.Sdk.Disburse
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post($"/v3/payments/disburse/disbursements/{MonoPath.Segment(batchId, nameof(batchId))}/distributions").WithBody(request);
-            return _transport.SendAsync<AddDistributionsToBatchData>(monoRequest, options, cancellationToken);
+            var path = $"{DisbursementsPath}/{MonoPath.Segment(batchId, nameof(batchId))}/distributions";
+            var httpRequest = MonoRequest.Post(path).WithBody(request);
+            return _transport.SendAsync<AddDistributionsToBatchData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -130,8 +145,9 @@ namespace Withmono.Sdk.Disburse
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var monoRequest = MonoRequest.Get($"/v3/payments/disburse/disbursements/{MonoPath.Segment(batchId, nameof(batchId))}/distributions");
-            return _transport.SendAsync<FetchAllDistributionsInBatchData>(monoRequest, options, cancellationToken);
+            var path = $"{DisbursementsPath}/{MonoPath.Segment(batchId, nameof(batchId))}/distributions";
+            var httpRequest = MonoRequest.Get(path);
+            return _transport.SendAsync<FetchAllDistributionsInBatchData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -141,8 +157,9 @@ namespace Withmono.Sdk.Disburse
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var monoRequest = MonoRequest.Get($"/v3/payments/disburse/disbursements/{MonoPath.Segment(batchId, nameof(batchId))}/distributions/{MonoPath.Segment(distributionId, nameof(distributionId))}");
-            return _transport.SendAsync<FetchASingleDistributionData>(monoRequest, options, cancellationToken);
+            var path = DistributionPath(batchId, distributionId);
+            var httpRequest = MonoRequest.Get(path);
+            return _transport.SendAsync<FetchASingleDistributionData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -154,8 +171,9 @@ namespace Withmono.Sdk.Disburse
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Patch($"/v3/payments/disburse/disbursements/{MonoPath.Segment(batchId, nameof(batchId))}/distributions/{MonoPath.Segment(distributionId, nameof(distributionId))}").WithBody(request);
-            return _transport.SendAsync<UpdateDistributionInBatchData>(monoRequest, options, cancellationToken);
+            var path = DistributionPath(batchId, distributionId);
+            var httpRequest = MonoRequest.Patch(path).WithBody(request);
+            return _transport.SendAsync<UpdateDistributionInBatchData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -165,8 +183,19 @@ namespace Withmono.Sdk.Disburse
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var monoRequest = MonoRequest.Delete($"/v3/payments/disburse/disbursements/{MonoPath.Segment(batchId, nameof(batchId))}/distributions/{MonoPath.Segment(distributionId, nameof(distributionId))}");
-            return _transport.SendAsync<JToken>(monoRequest, options, cancellationToken);
+            var path = DistributionPath(batchId, distributionId);
+            var httpRequest = MonoRequest.Delete(path);
+            return _transport.SendAsync<JToken>(httpRequest, options, cancellationToken);
+        }
+
+        /// <summary>
+        /// <c>/v3/payments/disburse/disbursements/{batch_id}/distributions/{distribution_id}</c>, shared by the
+        /// fetch, update and delete operations on a single distribution. Validates <paramref name="batchId"/>
+        /// first, then <paramref name="distributionId"/>.
+        /// </summary>
+        private static string DistributionPath(string batchId, string distributionId)
+        {
+            return $"{DisbursementsPath}/{MonoPath.Segment(batchId, nameof(batchId))}/distributions/{MonoPath.Segment(distributionId, nameof(distributionId))}";
         }
     }
 }

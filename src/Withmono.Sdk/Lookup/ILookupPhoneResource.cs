@@ -21,6 +21,10 @@ namespace Withmono.Sdk.Lookup
         /// with <see cref="VerifyPhoneNumberNinOtpAsync"/>.
         /// <para><c>POST /v3/lookup/phone/initiate</c> - https://docs.mono.co/api/phone/initiate</para>
         /// </summary>
+        /// <param name="request">The phone number to send the OTP to.</param>
+        /// <param name="options">Optional per-call settings.</param>
+        /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<InitiatePhoneNumberNinLookupData>> InitiatePhoneNumberNinLookupAsync(
             InitiatePhoneNumberNinLookupRequest request,
             RequestOptions? options = null,
@@ -34,6 +38,10 @@ namespace Withmono.Sdk.Lookup
         /// <see cref="InitiatePhoneNumberNinLookupAsync"/> followed by <see cref="VerifyPhoneNumberNinOtpAsync"/>.
         /// <para><c>POST /v3/lookup/phone</c> - no API reference page</para>
         /// </summary>
+        /// <param name="request">The request body; its fields are undocumented, so set them through <see cref="MonoModel.AdditionalProperties"/>.</param>
+        /// <param name="options">Optional per-call settings.</param>
+        /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<JToken>> PhoneNumberNinLookupAsync(
             PhoneNumberNinLookupRequest request,
             RequestOptions? options = null,
@@ -44,6 +52,10 @@ namespace Withmono.Sdk.Lookup
         /// number with the NIN holder's identity details.
         /// <para><c>POST /v3/lookup/phone/verify</c> - https://docs.mono.co/api/phone/verify</para>
         /// </summary>
+        /// <param name="request">The reference returned by <see cref="InitiatePhoneNumberNinLookupAsync"/> and the OTP the user received.</param>
+        /// <param name="options">Optional per-call settings.</param>
+        /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<VerifyPhoneNumberNinOtpData>> VerifyPhoneNumberNinOtpAsync(
             VerifyPhoneNumberNinOtpRequest request,
             RequestOptions? options = null,

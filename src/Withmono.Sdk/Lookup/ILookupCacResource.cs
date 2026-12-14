@@ -18,8 +18,9 @@ namespace Withmono.Sdk.Lookup
         /// <para><c>GET /v3/lookup/cac</c> - https://docs.mono.co/api/cac/business</para>
         /// </summary>
         /// <param name="query">The query parameters; <see cref="LookupABusinessQuery.Search"/> is required by Mono.</param>
-        /// <param name="options">Per-request options.</param>
-        /// <param name="cancellationToken">Cancels the request.</param>
+        /// <param name="options">Optional per-call settings.</param>
+        /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<IReadOnlyList<LookupABusinessItem>>> LookupABusinessAsync(
             LookupABusinessQuery? query = null,
             RequestOptions? options = null,
@@ -34,8 +35,9 @@ namespace Withmono.Sdk.Lookup
         /// </para>
         /// </summary>
         /// <param name="id">The company id returned by <see cref="LookupABusinessAsync"/>.</param>
-        /// <param name="options">Per-request options.</param>
-        /// <param name="cancellationToken">Cancels the request.</param>
+        /// <param name="options">Optional per-call settings.</param>
+        /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         [Obsolete(LookupCacResource.DeprecatedByMono)]
         Task<MonoResponse<JToken>> LookupChangeOfNameAsync(
             string id,
@@ -47,8 +49,9 @@ namespace Withmono.Sdk.Lookup
         /// <para><c>GET /v3/lookup/cac/company/{id}/directors</c> - https://docs.mono.co/api/cac/directors</para>
         /// </summary>
         /// <param name="id">The company id returned by <see cref="LookupABusinessAsync"/>.</param>
-        /// <param name="options">Per-request options.</param>
-        /// <param name="cancellationToken">Cancels the request.</param>
+        /// <param name="options">Optional per-call settings.</param>
+        /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<IReadOnlyList<LookupTheDirectorsItem>>> LookupTheDirectorsAsync(
             string id,
             RequestOptions? options = null,
@@ -63,8 +66,9 @@ namespace Withmono.Sdk.Lookup
         /// </para>
         /// </summary>
         /// <param name="id">The company id returned by <see cref="LookupABusinessAsync"/>.</param>
-        /// <param name="options">Per-request options.</param>
-        /// <param name="cancellationToken">Cancels the request.</param>
+        /// <param name="options">Optional per-call settings.</param>
+        /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         [Obsolete(LookupCacResource.DeprecatedByMono)]
         Task<MonoResponse<JToken>> LookupPreviousAddressAsync(
             string id,
@@ -77,8 +81,9 @@ namespace Withmono.Sdk.Lookup
         /// <para><c>GET /v3/lookup/cac/profile/{rcnumber}</c> - https://docs.mono.co/api/cac/profile</para>
         /// </summary>
         /// <param name="rcnumber">The RC number of the company.</param>
-        /// <param name="options">Per-request options.</param>
-        /// <param name="cancellationToken">Cancels the request.</param>
+        /// <param name="options">Optional per-call settings.</param>
+        /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<LookupCompanyProfileData>> LookupCompanyProfileAsync(
             string rcnumber,
             RequestOptions? options = null,
@@ -89,8 +94,9 @@ namespace Withmono.Sdk.Lookup
         /// <para><c>GET /v3/lookup/cac/company/{id}/psc</c> - https://docs.mono.co/api/cac/psc</para>
         /// </summary>
         /// <param name="id">The company id returned by <see cref="LookupABusinessAsync"/>.</param>
-        /// <param name="options">Per-request options.</param>
-        /// <param name="cancellationToken">Cancels the request.</param>
+        /// <param name="options">Optional per-call settings.</param>
+        /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<IReadOnlyList<LookupPersonsWithSignificantControlItem>>> LookupPersonsWithSignificantControlAsync(
             string id,
             RequestOptions? options = null,
@@ -101,8 +107,9 @@ namespace Withmono.Sdk.Lookup
         /// <para><c>GET /v3/lookup/cac/company/{id}/secretary</c> - https://docs.mono.co/api/cac/secretary</para>
         /// </summary>
         /// <param name="id">The company id returned by <see cref="LookupABusinessAsync"/>.</param>
-        /// <param name="options">Per-request options.</param>
-        /// <param name="cancellationToken">Cancels the request.</param>
+        /// <param name="options">Optional per-call settings.</param>
+        /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<IReadOnlyList<LookupASecretaryItem>>> LookupASecretaryAsync(
             string id,
             RequestOptions? options = null,
@@ -113,8 +120,9 @@ namespace Withmono.Sdk.Lookup
         /// <para><c>GET /v3/lookup/cac/company/{id}</c> - https://docs.mono.co/api/cac/shareholder</para>
         /// </summary>
         /// <param name="id">The company id returned by <see cref="LookupABusinessAsync"/>.</param>
-        /// <param name="options">Per-request options.</param>
-        /// <param name="cancellationToken">Cancels the request.</param>
+        /// <param name="options">Optional per-call settings.</param>
+        /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<IReadOnlyList<LookupShareholderDetailsItem>>> LookupShareholderDetailsAsync(
             string id,
             RequestOptions? options = null,
@@ -131,8 +139,9 @@ namespace Withmono.Sdk.Lookup
         /// </para>
         /// </summary>
         /// <param name="id">The company id returned by <see cref="LookupABusinessAsync"/>.</param>
-        /// <param name="options">Per-request options.</param>
-        /// <param name="cancellationToken">Cancels the request.</param>
+        /// <param name="options">Optional per-call settings.</param>
+        /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoFileResponse> CacStatusReportAsync(
             string id,
             RequestOptions? options = null,

@@ -14,6 +14,7 @@ namespace Withmono.Sdk.Lookup
         internal LookupResource(IMonoTransport transport)
         {
             _transport = transport ?? throw new ArgumentNullException(nameof(transport));
+
             Bvn = new LookupBvnResource(transport);
             Cac = new LookupCacResource(transport);
             Phone = new LookupPhoneResource(transport);
@@ -39,8 +40,8 @@ namespace Withmono.Sdk.Lookup
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v3/lookup/account-number").WithBody(request);
-            return _transport.SendAsync<AccountNumberLookupData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post("/v3/lookup/account-number").WithBody(request);
+            return _transport.SendAsync<AccountNumberLookupData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -50,8 +51,8 @@ namespace Withmono.Sdk.Lookup
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v3/lookup/address").WithBody(request);
-            return _transport.SendAsync<HouseAddressVerificationData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post("/v3/lookup/address").WithBody(request);
+            return _transport.SendAsync<HouseAddressVerificationData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -59,8 +60,8 @@ namespace Withmono.Sdk.Lookup
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var monoRequest = MonoRequest.Get("/v3/lookup/banks");
-            return _transport.SendAsync<BanksListingNipData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Get("/v3/lookup/banks");
+            return _transport.SendAsync<BanksListingNipData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -72,8 +73,8 @@ namespace Withmono.Sdk.Lookup
         {
             var path = $"/v3/lookup/credit-history/{MonoPath.Segment(provider, nameof(provider))}";
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post(path).WithBody(request);
-            return _transport.SendAsync<CreditHistoryData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post(path).WithBody(request);
+            return _transport.SendAsync<CreditHistoryData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -82,9 +83,10 @@ namespace Withmono.Sdk.Lookup
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
+            // The documented path uses an underscore: /driver_license.
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v3/lookup/driver_license").WithBody(request);
-            return _transport.SendAsync<DriversLicenseLookupData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post("/v3/lookup/driver_license").WithBody(request);
+            return _transport.SendAsync<DriversLicenseLookupData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -94,8 +96,8 @@ namespace Withmono.Sdk.Lookup
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v3/lookup/passport").WithBody(request);
-            return _transport.SendAsync<InternationalPassportLookupData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post("/v3/lookup/passport").WithBody(request);
+            return _transport.SendAsync<InternationalPassportLookupData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -105,8 +107,8 @@ namespace Withmono.Sdk.Lookup
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v3/lookup/mashup").WithBody(request);
-            return _transport.SendAsync<MashupLookupData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post("/v3/lookup/mashup").WithBody(request);
+            return _transport.SendAsync<MashupLookupData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -115,8 +117,9 @@ namespace Withmono.Sdk.Lookup
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var monoRequest = MonoRequest.Get($"/v3/lookup/nin/{MonoPath.Segment(jobId, nameof(jobId))}/job");
-            return _transport.SendAsync<PollNinJobData>(monoRequest, options, cancellationToken);
+            var path = $"/v3/lookup/nin/{MonoPath.Segment(jobId, nameof(jobId))}/job";
+            var httpRequest = MonoRequest.Get(path);
+            return _transport.SendAsync<PollNinJobData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -126,11 +129,12 @@ namespace Withmono.Sdk.Lookup
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
+            // A POST with both a JSON body and a query parameter (?output=pdf).
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v3/lookup/nin")
+            var httpRequest = MonoRequest.Post("/v3/lookup/nin")
                 .WithQuery("output", query?.Output)
                 .WithBody(request);
-            return _transport.SendAsync<NinLookupData>(monoRequest, options, cancellationToken);
+            return _transport.SendAsync<NinLookupData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -140,8 +144,8 @@ namespace Withmono.Sdk.Lookup
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v3/lookup/tin").WithBody(request);
-            return _transport.SendAsync<TinLookupData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post("/v3/lookup/tin").WithBody(request);
+            return _transport.SendAsync<TinLookupData>(httpRequest, options, cancellationToken);
         }
     }
 }

@@ -10,6 +10,13 @@ namespace Withmono.Sdk.Telco
     /// <inheritdoc cref="ITelcoResource"/>
     public sealed class TelcoResource : ITelcoResource
     {
+        // Several Telco routes are the same as Connect routes (/v2/accounts/...) but stay separate methods
+        // because the documented responses differ. Responses documented without the usual
+        // {status, message, data} envelope are requested with AsUnenveloped().
+
+        // Required header of OTP verification, carrying the session id returned by Login.
+        private const string SessionIdHeader = "x-session-id";
+
         private readonly IMonoTransport _transport;
 
         internal TelcoResource(IMonoTransport transport)
@@ -24,8 +31,9 @@ namespace Withmono.Sdk.Telco
             CancellationToken cancellationToken = default)
         {
             // Documented as a bare JSON array.
-            var monoRequest = MonoRequest.Get($"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/balances").AsUnenveloped();
-            return _transport.SendAsync<IReadOnlyList<TelcoBalancesItem>>(monoRequest, options, cancellationToken);
+            var path = $"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/balances";
+            var httpRequest = MonoRequest.Get(path).AsUnenveloped();
+            return _transport.SendAsync<IReadOnlyList<TelcoBalancesItem>>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -35,8 +43,9 @@ namespace Withmono.Sdk.Telco
             CancellationToken cancellationToken = default)
         {
             // Documented as { "meta": {...}, "account": {...} } with no envelope.
-            var monoRequest = MonoRequest.Get($"/v2/accounts/{MonoPath.Segment(id, nameof(id))}").AsUnenveloped();
-            return _transport.SendAsync<TelcoDetailsData>(monoRequest, options, cancellationToken);
+            var path = $"/v2/accounts/{MonoPath.Segment(id, nameof(id))}";
+            var httpRequest = MonoRequest.Get(path).AsUnenveloped();
+            return _transport.SendAsync<TelcoDetailsData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -46,8 +55,9 @@ namespace Withmono.Sdk.Telco
             CancellationToken cancellationToken = default)
         {
             // Documented as a bare identity object.
-            var monoRequest = MonoRequest.Get($"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/identity").AsUnenveloped();
-            return _transport.SendAsync<TelcoIdentityData>(monoRequest, options, cancellationToken);
+            var path = $"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/identity";
+            var httpRequest = MonoRequest.Get(path).AsUnenveloped();
+            return _transport.SendAsync<TelcoIdentityData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -57,8 +67,8 @@ namespace Withmono.Sdk.Telco
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v2/telecom/auth").WithBody(request);
-            return _transport.SendAsync<TelcoLoginData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post("/v2/telecom/auth").WithBody(request);
+            return _transport.SendAsync<TelcoLoginData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -70,10 +80,10 @@ namespace Withmono.Sdk.Telco
         {
             MonoPath.NotNullOrEmpty(sessionId, nameof(sessionId));
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v2/telecom/verify")
-                .WithHeader("x-session-id", sessionId)
+            var httpRequest = MonoRequest.Post("/v2/telecom/verify")
+                .WithHeader(SessionIdHeader, sessionId)
                 .WithBody(request);
-            return _transport.SendAsync<TelcoOtpVerificationData>(monoRequest, options, cancellationToken);
+            return _transport.SendAsync<TelcoOtpVerificationData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -82,11 +92,10 @@ namespace Withmono.Sdk.Telco
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            MonoPath.NotNull(request, nameof(request));
-
             // Documented as a bare { "id": "..." } object.
-            var monoRequest = MonoRequest.Post("/v2/accounts/auth").WithBody(request).AsUnenveloped();
-            return _transport.SendAsync<TelcoTokenExchangeData>(monoRequest, options, cancellationToken);
+            MonoPath.NotNull(request, nameof(request));
+            var httpRequest = MonoRequest.Post("/v2/accounts/auth").WithBody(request).AsUnenveloped();
+            return _transport.SendAsync<TelcoTokenExchangeData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -97,8 +106,9 @@ namespace Withmono.Sdk.Telco
             CancellationToken cancellationToken = default)
         {
             // Documented as { "paging": {...}, "data": [...] }: no status or message, but data and paging sit
-            // where the standard envelope has them, so the envelope reader is used.
-            var monoRequest = MonoRequest.Get($"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/transactions")
+            // where the standard envelope has them, so this one is read as enveloped.
+            var path = $"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/transactions";
+            var httpRequest = MonoRequest.Get(path)
                 .WithQuery("start", query?.Start)
                 .WithQuery("end", query?.End)
                 .WithQuery("narration", query?.Narration)
@@ -106,7 +116,7 @@ namespace Withmono.Sdk.Telco
                 .WithQuery("paginate", query?.Paginate)
                 .WithQuery("limit", query?.Limit)
                 .WithQuery("page", query?.Page);
-            return _transport.SendAsync<IReadOnlyList<TelcoTransactionsItem>>(monoRequest, options, cancellationToken);
+            return _transport.SendAsync<IReadOnlyList<TelcoTransactionsItem>>(httpRequest, options, cancellationToken);
         }
     }
 }

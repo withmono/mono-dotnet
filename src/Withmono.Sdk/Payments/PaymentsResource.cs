@@ -23,8 +23,8 @@ namespace Withmono.Sdk.Payments
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v2/payments/initiate").WithBody(request);
-            return _transport.SendAsync<InitiateOnetimePaymentData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post("/v2/payments/initiate").WithBody(request);
+            return _transport.SendAsync<InitiateOnetimePaymentData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -33,8 +33,9 @@ namespace Withmono.Sdk.Payments
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var request = MonoRequest.Get($"/v2/payments/verify/{MonoPath.Segment(reference, nameof(reference))}");
-            return _transport.SendAsync<VerifyPaymentStatusData>(request, options, cancellationToken);
+            var path = $"/v2/payments/verify/{MonoPath.Segment(reference, nameof(reference))}";
+            var httpRequest = MonoRequest.Get(path);
+            return _transport.SendAsync<VerifyPaymentStatusData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -43,7 +44,7 @@ namespace Withmono.Sdk.Payments
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var request = MonoRequest.Get("/v2/payments/transactions")
+            var httpRequest = MonoRequest.Get("/v2/payments/transactions")
                 .WithQuery("limit", query?.Limit)
                 .WithQuery("page", query?.Page)
                 .WithQuery("start", query?.Start)
@@ -51,7 +52,7 @@ namespace Withmono.Sdk.Payments
                 .WithQuery("status", query?.Status)
                 .WithQuery("account", query?.Account)
                 .WithQuery("customer", query?.Customer);
-            return _transport.SendAsync<FetchAllPaymentsData>(request, options, cancellationToken);
+            return _transport.SendAsync<FetchAllPaymentsData>(httpRequest, options, cancellationToken);
         }
     }
 }

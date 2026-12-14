@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Newtonsoft.Json.Linq;
 using Withmono.Sdk.Http;
 using Withmono.Sdk.Models.Connect;
-using Newtonsoft.Json.Linq;
 
 namespace Withmono.Sdk.Connect
 {
@@ -24,8 +24,9 @@ namespace Withmono.Sdk.Connect
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var monoRequest = MonoRequest.Get($"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/assets");
-            return _transport.SendAsync<AssetsData>(monoRequest, options, cancellationToken);
+            var path = $"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/assets";
+            var httpRequest = MonoRequest.Get(path);
+            return _transport.SendAsync<AssetsData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -34,8 +35,9 @@ namespace Withmono.Sdk.Connect
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var monoRequest = MonoRequest.Get($"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/earnings");
-            return _transport.SendAsync<IReadOnlyList<EarningsItem>>(monoRequest, options, cancellationToken);
+            var path = $"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/earnings";
+            var httpRequest = MonoRequest.Get(path);
+            return _transport.SendAsync<IReadOnlyList<EarningsItem>>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -44,8 +46,9 @@ namespace Withmono.Sdk.Connect
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var monoRequest = MonoRequest.Get($"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/liabilities");
-            return _transport.SendAsync<JToken>(monoRequest, options, cancellationToken);
+            var path = $"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/liabilities";
+            var httpRequest = MonoRequest.Get(path);
+            return _transport.SendAsync<JToken>(httpRequest, options, cancellationToken);
         }
     }
 }

@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Newtonsoft.Json.Linq;
 using Withmono.Sdk.Http;
 using Withmono.Sdk.Models.Connect;
-using Newtonsoft.Json.Linq;
 
 namespace Withmono.Sdk.Connect
 {
@@ -24,8 +24,9 @@ namespace Withmono.Sdk.Connect
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var monoRequest = MonoRequest.Get($"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/balance");
-            return _transport.SendAsync<AccountBalanceData>(monoRequest, options, cancellationToken);
+            var path = $"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/balance";
+            var httpRequest = MonoRequest.Get(path);
+            return _transport.SendAsync<AccountBalanceData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -36,8 +37,9 @@ namespace Withmono.Sdk.Connect
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post($"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/creditworthiness").WithBody(request);
-            return _transport.SendAsync<JToken>(monoRequest, options, cancellationToken);
+            var path = $"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/creditworthiness";
+            var httpRequest = MonoRequest.Post(path).WithBody(request);
+            return _transport.SendAsync<JToken>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -46,8 +48,9 @@ namespace Withmono.Sdk.Connect
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var monoRequest = MonoRequest.Get($"/v2/accounts/{MonoPath.Segment(id, nameof(id))}");
-            return _transport.SendAsync<AccountDetailsData>(monoRequest, options, cancellationToken);
+            var path = $"/v2/accounts/{MonoPath.Segment(id, nameof(id))}";
+            var httpRequest = MonoRequest.Get(path);
+            return _transport.SendAsync<AccountDetailsData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -56,8 +59,9 @@ namespace Withmono.Sdk.Connect
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var monoRequest = MonoRequest.Get("/v2/accounts").WithQuery("page", query?.Page);
-            return _transport.SendAsync<IReadOnlyList<GetCustomerAccountsItem>>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Get("/v2/accounts")
+                .WithQuery("page", query?.Page);
+            return _transport.SendAsync<IReadOnlyList<GetCustomerAccountsItem>>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -66,8 +70,9 @@ namespace Withmono.Sdk.Connect
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var monoRequest = MonoRequest.Get($"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/identity");
-            return _transport.SendAsync<AccountIdentityData>(monoRequest, options, cancellationToken);
+            var path = $"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/identity";
+            var httpRequest = MonoRequest.Get(path);
+            return _transport.SendAsync<AccountIdentityData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -77,9 +82,10 @@ namespace Withmono.Sdk.Connect
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var monoRequest = MonoRequest.Get($"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/income")
+            var path = $"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/income";
+            var httpRequest = MonoRequest.Get(path)
                 .WithQuery("period", query?.Period);
-            return _transport.SendAsync<JToken>(monoRequest, options, cancellationToken);
+            return _transport.SendAsync<JToken>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -89,9 +95,10 @@ namespace Withmono.Sdk.Connect
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var monoRequest = MonoRequest.Get($"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/income-records")
+            var path = $"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/income-records";
+            var httpRequest = MonoRequest.Get(path)
                 .WithQuery("page", query?.Page);
-            return _transport.SendAsync<IReadOnlyList<IncomeRecordsItem>>(monoRequest, options, cancellationToken);
+            return _transport.SendAsync<IReadOnlyList<IncomeRecordsItem>>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -100,8 +107,9 @@ namespace Withmono.Sdk.Connect
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var monoRequest = MonoRequest.Post($"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/unlink");
-            return _transport.SendAsync<JToken>(monoRequest, options, cancellationToken);
+            var path = $"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/unlink";
+            var httpRequest = MonoRequest.Post(path);
+            return _transport.SendAsync<JToken>(httpRequest, options, cancellationToken);
         }
     }
 }

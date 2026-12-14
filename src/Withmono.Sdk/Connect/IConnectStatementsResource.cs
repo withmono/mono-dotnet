@@ -22,7 +22,7 @@ namespace Withmono.Sdk.Connect
         /// <see cref="MonoResponse.JobId"/> and <see cref="MonoResponse.JobStatus"/>.
         /// </param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error response.</exception>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<StatementsData>> StatementsAsync(
             string id,
             StatementsQuery query,
@@ -37,7 +37,7 @@ namespace Withmono.Sdk.Connect
         /// <param name="jobId">The job id returned by the Statements operation with the PDF output.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error response.</exception>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<PollPdfStatusData>> PollPdfStatusAsync(
             string id,
             string jobId,

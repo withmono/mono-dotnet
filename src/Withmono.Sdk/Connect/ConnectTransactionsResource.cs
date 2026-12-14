@@ -23,8 +23,9 @@ namespace Withmono.Sdk.Connect
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var monoRequest = MonoRequest.Get($"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/credits");
-            return _transport.SendAsync<CreditsData>(monoRequest, options, cancellationToken);
+            var path = $"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/credits";
+            var httpRequest = MonoRequest.Get(path);
+            return _transport.SendAsync<CreditsData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -33,8 +34,9 @@ namespace Withmono.Sdk.Connect
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var monoRequest = MonoRequest.Get($"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/debits");
-            return _transport.SendAsync<DebitsData>(monoRequest, options, cancellationToken);
+            var path = $"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/debits";
+            var httpRequest = MonoRequest.Get(path);
+            return _transport.SendAsync<DebitsData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -44,7 +46,8 @@ namespace Withmono.Sdk.Connect
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var monoRequest = MonoRequest.Get($"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/transactions")
+            var path = $"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/transactions";
+            var httpRequest = MonoRequest.Get(path)
                 .WithQuery("start", query?.Start)
                 .WithQuery("end", query?.End)
                 .WithQuery("narration", query?.Narration)
@@ -52,7 +55,7 @@ namespace Withmono.Sdk.Connect
                 .WithQuery("paginate", query?.Paginate)
                 .WithQuery("limit", query?.Limit)
                 .WithQuery("page", query?.Page);
-            return _transport.SendAsync<IReadOnlyList<TransactionsItem>>(monoRequest, options, cancellationToken);
+            return _transport.SendAsync<IReadOnlyList<TransactionsItem>>(httpRequest, options, cancellationToken);
         }
     }
 }

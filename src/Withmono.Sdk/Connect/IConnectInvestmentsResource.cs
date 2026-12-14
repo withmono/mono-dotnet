@@ -18,7 +18,7 @@ namespace Withmono.Sdk.Connect
         /// <param name="id">The account id returned from token exchange.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error response.</exception>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<AssetsData>> AssetsAsync(
             string id,
             RequestOptions? options = null,
@@ -31,7 +31,7 @@ namespace Withmono.Sdk.Connect
         /// <param name="id">The account id returned from token exchange.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error response.</exception>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<IReadOnlyList<EarningsItem>>> EarningsAsync(
             string id,
             RequestOptions? options = null,
@@ -45,7 +45,7 @@ namespace Withmono.Sdk.Connect
         /// <param name="id">The account id returned from token exchange.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error response.</exception>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<JToken>> LiabilitiesAsync(
             string id,
             RequestOptions? options = null,

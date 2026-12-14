@@ -35,7 +35,7 @@ namespace Withmono.Sdk.Misc
         /// raw JSON (the standard <c>status</c>/<c>message</c>/<c>data</c> envelope is assumed; the whole body
         /// is always available as <see cref="MonoResponse.Json"/>).
         /// </remarks>
-        /// <param name="request">The request body.</param>
+        /// <param name="request">The request body; its fields are undocumented, so set them through <see cref="MonoModel.AdditionalProperties"/>.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>

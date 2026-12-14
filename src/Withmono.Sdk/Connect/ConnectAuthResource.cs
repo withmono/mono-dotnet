@@ -23,9 +23,11 @@ namespace Withmono.Sdk.Connect
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v2/accounts/auth").WithBody(request);
-            return _transport.SendAsync<ExchangeTokenData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post("/v2/accounts/auth").WithBody(request);
+            return _transport.SendAsync<ExchangeTokenData>(httpRequest, options, cancellationToken);
         }
+
+        // Account linking and reauthorisation share POST /v2/accounts/initiate; the request DTO carries the "scope".
 
         /// <inheritdoc/>
         public Task<MonoResponse<InitiateAccountLinkingData>> InitiateAccountLinkingAsync(
@@ -34,8 +36,8 @@ namespace Withmono.Sdk.Connect
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v2/accounts/initiate").WithBody(request);
-            return _transport.SendAsync<InitiateAccountLinkingData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post("/v2/accounts/initiate").WithBody(request);
+            return _transport.SendAsync<InitiateAccountLinkingData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -45,8 +47,8 @@ namespace Withmono.Sdk.Connect
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v2/accounts/initiate").WithBody(request);
-            return _transport.SendAsync<AccountReauthorisationData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post("/v2/accounts/initiate").WithBody(request);
+            return _transport.SendAsync<AccountReauthorisationData>(httpRequest, options, cancellationToken);
         }
     }
 }

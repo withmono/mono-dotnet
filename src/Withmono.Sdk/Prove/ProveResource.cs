@@ -24,8 +24,8 @@ namespace Withmono.Sdk.Prove
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v1/prove/customers/blacklist").WithBody(request);
-            return _transport.SendAsync<BlacklistCustomerData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post("/v1/prove/customers/blacklist").WithBody(request);
+            return _transport.SendAsync<BlacklistCustomerData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -34,11 +34,13 @@ namespace Withmono.Sdk.Prove
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var monoRequest = MonoRequest.Get("/v1/prove/customers")
+            var httpRequest = MonoRequest.Get("/v1/prove/customers")
                 .WithQuery("page", query?.Page)
                 .WithQuery("include_identity_images", query?.IncludeIdentityImages);
-            return _transport.SendAsync<IReadOnlyList<ProveCustomer>>(monoRequest, options, cancellationToken);
+            return _transport.SendAsync<IReadOnlyList<ProveCustomer>>(httpRequest, options, cancellationToken);
         }
+
+        // Fetch Customer Details and Revoke Data Access share /v1/prove/customers/{reference} (GET vs DELETE).
 
         /// <inheritdoc/>
         public Task<MonoResponse<ProveCustomer>> FetchCustomerDetailsAsync(
@@ -46,8 +48,9 @@ namespace Withmono.Sdk.Prove
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var monoRequest = MonoRequest.Get($"/v1/prove/customers/{MonoPath.Segment(reference, nameof(reference))}");
-            return _transport.SendAsync<ProveCustomer>(monoRequest, options, cancellationToken);
+            var path = $"/v1/prove/customers/{MonoPath.Segment(reference, nameof(reference))}";
+            var httpRequest = MonoRequest.Get(path);
+            return _transport.SendAsync<ProveCustomer>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -57,8 +60,8 @@ namespace Withmono.Sdk.Prove
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v1/prove/initiate").WithBody(request);
-            return _transport.SendAsync<InitiateProveData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post("/v1/prove/initiate").WithBody(request);
+            return _transport.SendAsync<InitiateProveData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -67,8 +70,9 @@ namespace Withmono.Sdk.Prove
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var monoRequest = MonoRequest.Delete($"/v1/prove/customers/{MonoPath.Segment(reference, nameof(reference))}");
-            return _transport.SendAsync<RevokeDataAccessData>(monoRequest, options, cancellationToken);
+            var path = $"/v1/prove/customers/{MonoPath.Segment(reference, nameof(reference))}";
+            var httpRequest = MonoRequest.Delete(path);
+            return _transport.SendAsync<RevokeDataAccessData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -78,8 +82,8 @@ namespace Withmono.Sdk.Prove
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
-            var monoRequest = MonoRequest.Post("/v1/prove/customers/whitelist").WithBody(request);
-            return _transport.SendAsync<WhitelistCustomerData>(monoRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Post("/v1/prove/customers/whitelist").WithBody(request);
+            return _transport.SendAsync<WhitelistCustomerData>(httpRequest, options, cancellationToken);
         }
     }
 }

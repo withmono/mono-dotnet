@@ -23,12 +23,14 @@ namespace Withmono.Sdk.Connect
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
+            // The query is a required argument here (not optional) because it carries the mandatory "period".
             MonoPath.NotNull(query, nameof(query));
-            var monoRequest = MonoRequest.Get($"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/statement")
+            var path = $"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/statement";
+            var httpRequest = MonoRequest.Get(path)
                 .WithQuery("period", query.Period)
                 .WithQuery("output", query.Output)
                 .WithQuery("format", query.Format);
-            return _transport.SendAsync<StatementsData>(monoRequest, options, cancellationToken);
+            return _transport.SendAsync<StatementsData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -38,8 +40,9 @@ namespace Withmono.Sdk.Connect
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var monoRequest = MonoRequest.Get($"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/statement/jobs/{MonoPath.Segment(jobId, nameof(jobId))}");
-            return _transport.SendAsync<PollPdfStatusData>(monoRequest, options, cancellationToken);
+            var path = $"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/statement/jobs/{MonoPath.Segment(jobId, nameof(jobId))}";
+            var httpRequest = MonoRequest.Get(path);
+            return _transport.SendAsync<PollPdfStatusData>(httpRequest, options, cancellationToken);
         }
     }
 }

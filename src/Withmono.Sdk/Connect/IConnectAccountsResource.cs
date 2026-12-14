@@ -22,7 +22,7 @@ namespace Withmono.Sdk.Connect
         /// <see cref="MonoResponse.JobId"/> and <see cref="MonoResponse.JobStatus"/>.
         /// </param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error response.</exception>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<AccountBalanceData>> AccountBalanceAsync(
             string id,
             RequestOptions? options = null,
@@ -37,7 +37,7 @@ namespace Withmono.Sdk.Connect
         /// <param name="request">The loan to assess.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error response.</exception>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<JToken>> CreditWorthinessAsync(
             string id,
             CreditWorthinessRequest request,
@@ -55,7 +55,7 @@ namespace Withmono.Sdk.Connect
         /// <see cref="MonoResponse.JobId"/> and <see cref="MonoResponse.JobStatus"/>.
         /// </param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error response.</exception>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<AccountDetailsData>> AccountDetailsAsync(
             string id,
             RequestOptions? options = null,
@@ -68,7 +68,7 @@ namespace Withmono.Sdk.Connect
         /// <param name="query">Optional paging settings.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error response.</exception>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<IReadOnlyList<GetCustomerAccountsItem>>> GetCustomerAccountsAsync(
             GetCustomerAccountsQuery? query = null,
             RequestOptions? options = null,
@@ -81,7 +81,7 @@ namespace Withmono.Sdk.Connect
         /// <param name="id">The account id returned from token exchange.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error response.</exception>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<AccountIdentityData>> AccountIdentityAsync(
             string id,
             RequestOptions? options = null,
@@ -96,7 +96,7 @@ namespace Withmono.Sdk.Connect
         /// <param name="query">Optional period to consider.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error response.</exception>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<JToken>> IncomeAsync(
             string id,
             IncomeQuery? query = null,
@@ -111,7 +111,7 @@ namespace Withmono.Sdk.Connect
         /// <param name="query">Optional page number.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error response.</exception>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<IReadOnlyList<IncomeRecordsItem>>> IncomeRecordsAsync(
             string id,
             IncomeRecordsQuery? query = null,
@@ -125,7 +125,7 @@ namespace Withmono.Sdk.Connect
         /// <param name="id">The account id returned from token exchange.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error response.</exception>
+        /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<JToken>> UnlinkAsync(
             string id,
             RequestOptions? options = null,
