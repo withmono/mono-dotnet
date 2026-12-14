@@ -73,6 +73,7 @@ static async Task AccountBalanceAsync(IMonoClient client, string? accountId)
                       $"job = {response.JobId ?? "n/a"}, job status = {response.JobStatus ?? "n/a"}");
 }
 
+// A call with no arguments. The typed data (banks) is on response.Data; status, HTTP code and body are on the response.
 static async Task ListLookupBanksAsync(IMonoClient client)
 {
     var response = await client.Lookup.BanksListingNipAsync();
