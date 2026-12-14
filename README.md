@@ -1,20 +1,50 @@
 # Withmono.Sdk
 
-A .NET SDK for the [Mono](https://mono.co) open-banking API. It covers Customers, Connect (financial data), Payments, Direct Debit, Disburse, Money Operations, Lookup, Prove, Telco, WhatsApp Payments and Misc, with typed responses that keep the raw JSON, typed exceptions, and webhook verification.
+A .NET SDK for the [Mono](https://mono.co) open-banking API. It is for .NET developers who want to call Mono from server-side code without hand-writing HTTP requests.
+
+It covers Customers, Connect (financial data), Payments, Direct Debit, Disburse, Money Operations, Lookup, Prove, Telco, WhatsApp Payments and Misc. You get:
+
+- Typed responses that also keep the raw JSON.
+- Typed exceptions.
+- Webhook verification.
 
 API reference: <https://docs.mono.co/api>
 
+## Contents
+
+- [Quick start](#quick-start)
 - [Installation](#installation)
 - [Creating a client](#creating-a-client)
 - [Examples by resource](#examples-by-resource)
 - [Responses](#responses)
 - [Per-request options](#per-request-options)
-- [Errors](#error-handling)
+- [Error handling](#error-handling)
 - [No automatic retries](#no-automatic-retries)
 - [Webhooks](#webhooks)
 - [Amounts](#amounts)
 - [Coverage](#coverage)
 - [Build and test](#build-and-test)
+
+## Quick start
+
+1. Install the package:
+
+   ```sh
+   dotnet add package Withmono.Sdk
+   ```
+
+2. Create a client with your secret key from the [Mono dashboard](https://app.withmono.com/apps), then make a call:
+
+   ```csharp
+   using Withmono.Sdk;
+   using Withmono.Sdk.Models.Customers;
+
+   using var client = new MonoClient("test_sk_xxxxxxxxxx");
+
+   var customers = await client.Customers.ListAllCustomersAsync(new ListAllCustomersQuery { Page = 1 });
+   ```
+
+More examples for each resource are in [Examples by resource](#examples-by-resource).
 
 ## Installation
 
@@ -22,7 +52,8 @@ API reference: <https://docs.mono.co/api>
 dotnet add package Withmono.Sdk
 ```
 
-Supported targets: `netstandard2.0` and `net8.0`. The only dependency is Newtonsoft.Json.
+- Supported targets: `netstandard2.0` and `net8.0`.
+- The only dependency is Newtonsoft.Json.
 
 ## Creating a client
 
@@ -44,13 +75,18 @@ var client = new MonoClient(new MonoClientOptions("live_sk_xxxxxxxxxx")
 });
 ```
 
-**Sandbox and production use the same host** (`https://api.withmono.com`). The key you use selects the environment; there is no separate sandbox URL.
+Good to know:
 
-`MonoClient` is thread-safe. Create one and reuse it. Depend on `IMonoClient` in your own code so you can substitute it in tests.
+- **Sandbox and production use the same host** (`https://api.withmono.com`). The key you use selects the environment. There is no separate sandbox URL.
+- `MonoClient` is thread-safe. Create one and reuse it.
+- Depend on `IMonoClient` in your own code so you can substitute it in tests.
 
 ### Injecting an `HttpClient`
 
-`new MonoClient(options, httpClient)` sends through an `HttpClient` you supply. The SDK does not modify or dispose it: it leaves `BaseAddress` and default headers alone and sends absolute URIs with per-request headers. The supplied client's own `HttpClient.Timeout` (100 seconds unless you change it) still applies in addition to `MonoClientOptions.Timeout`.
+`new MonoClient(options, httpClient)` sends through an `HttpClient` you supply.
+
+- The SDK does not modify or dispose it. It leaves `BaseAddress` and default headers alone and sends absolute URIs with per-request headers.
+- The supplied client's own `HttpClient.Timeout` (100 seconds unless you change it) still applies, in addition to `MonoClientOptions.Timeout`.
 
 With `IHttpClientFactory` (the `Microsoft.Extensions.Http` package, included in ASP.NET Core), register `MonoClient` as a typed client:
 
@@ -61,11 +97,21 @@ builder.Services.AddHttpClient<IMonoClient, MonoClient>((httpClient, sp) =>
         httpClient));
 ```
 
-A typed client is transient: each time `IMonoClient` is resolved, the factory builds a `MonoClient` around a new `HttpClient` that shares the factory's pooled, rotated handlers. Constructing a `MonoClient` is cheap. Inject it into scoped or transient services (controllers, minimal-API handlers); do not store it in a singleton or build one yourself around a single `CreateClient()` result and keep it for the life of the process, because a factory-created `HttpClient` that is held indefinitely stops benefiting from handler rotation (DNS changes are not picked up). If you want one long-lived client, use `new MonoClient(options)` instead, or pass an `HttpClient` whose `SocketsHttpHandler.PooledConnectionLifetime` you have set.
+A typed client is transient. Each time `IMonoClient` is resolved, the factory builds a `MonoClient` around a new `HttpClient` that shares the factory's pooled, rotated handlers. Constructing a `MonoClient` is cheap.
+
+- Inject it into scoped or transient services (controllers, minimal-API handlers).
+- Do not store it in a singleton. Do not build one yourself around a single `CreateClient()` result and keep it for the life of the process. A factory-created `HttpClient` that is held indefinitely stops benefiting from handler rotation, so DNS changes are not picked up.
+- If you want one long-lived client, use `new MonoClient(options)` instead, or pass an `HttpClient` whose `SocketsHttpHandler.PooledConnectionLifetime` you have set.
 
 ## Examples by resource
 
-Every operation is an asynchronous method that returns `Task<MonoResponse<T>>` (the two PDF downloads under [Lookup](#lookup) return `Task<MonoFileResponse>`), takes an optional `RequestOptions? options` and a `CancellationToken`, and is named after the operation in the API reference. Request and response types live in `Withmono.Sdk.Models.<Resource>`.
+How operations work:
+
+- Every operation is an asynchronous method that returns `Task<MonoResponse<T>>`.
+- The two PDF downloads under [Lookup](#lookup) return `Task<MonoFileResponse>`.
+- Every operation takes an optional `RequestOptions? options` and a `CancellationToken`.
+- Methods are named after the operation in the API reference.
+- Request and response types live in `Withmono.Sdk.Models.<Resource>`.
 
 ### Customers
 
@@ -275,7 +321,11 @@ Every operation returns `MonoResponse<T>`, except the two PDF downloads, which r
 | `HasNewData`, `JobId`, `JobStatus` | The realtime response headers (see below). |
 | `DeserializationWarnings` | Values that could not be converted to the typed model. They are left at their default instead of failing the call. |
 
-Response DTOs derive from `MonoModel`. Every property is nullable, and fields the SDK does not model are kept in `AdditionalProperties` (a `Dictionary<string, JToken>`), so new fields from Mono never break deserialization and are never lost. Request DTOs derive from `MonoModel` too, so `AdditionalProperties` is also how you send a field the SDK does not model yet.
+Response DTOs derive from `MonoModel`.
+
+- Every property is nullable.
+- Fields the SDK does not model are kept in `AdditionalProperties` (a `Dictionary<string, JToken>`). New fields from Mono never break deserialization and are never lost.
+- Request DTOs derive from `MonoModel` too, so `AdditionalProperties` is also how you send a field the SDK does not model yet.
 
 ```csharp
 var response = await client.Connect.Accounts.AccountDetailsAsync(accountId);
@@ -324,7 +374,12 @@ Non-2xx responses and transport failures throw subclasses of `MonoException` (na
 | `MonoTimeoutException` | The configured timeout elapsed (`Timeout` property), or the `Timeout` of an injected `HttpClient` |
 | `MonoWebhookException`, `MonoWebhookVerificationException` | Webhook handling (see below) |
 
-A `MonoApiException` carries `StatusCode`, `ApiMessage`, `Status`, `ResponseCode`, `RawBody`, `Json` and `Headers`. Invalid arguments (a null request, an empty path argument) throw the standard `ArgumentException` types before any request is sent, and cancelling the `CancellationToken` you passed throws `OperationCanceledException`, not a `MonoException`.
+A `MonoApiException` carries `StatusCode`, `ApiMessage`, `Status`, `ResponseCode`, `RawBody`, `Json` and `Headers`.
+
+Two cases are not `MonoException`s:
+
+- Invalid arguments (a null request, an empty path argument) throw the standard `ArgumentException` types before any request is sent.
+- Cancelling the `CancellationToken` you passed throws `OperationCanceledException`.
 
 ```csharp
 try
@@ -356,11 +411,19 @@ Catch the more specific exceptions before `MonoApiException`.
 
 The SDK sends each call exactly once and never retries, whatever the failure. One method call is one HTTP request.
 
-This matters for payments. If a debit, a payout or a disbursement times out, Mono may already have processed it. A blind retry could move money twice. Retrying is your decision: after a `MonoTimeoutException` or `MonoNetworkException`, look the operation up by its `reference` (for example `Payments.VerifyPaymentStatusAsync` or `DirectDebit.RetrieveADebitAsync`) before you send it again, and use unique references so Mono can reject duplicates. For read-only calls, wrapping the call in your own retry policy is safe.
+This matters for payments. If a debit, a payout or a disbursement times out, Mono may already have processed it. A blind retry could move money twice.
+
+Retrying is your decision:
+
+- After a `MonoTimeoutException` or `MonoNetworkException`, look the operation up by its `reference` (for example `Payments.VerifyPaymentStatusAsync` or `DirectDebit.RetrieveADebitAsync`) before you send it again.
+- Use unique references so Mono can reject duplicates.
+- For read-only calls, wrapping the call in your own retry policy is safe.
 
 ## Webhooks
 
-Mono sends the secret you configured for the webhook in the `mono-webhook-secret` header of each delivery. It is a shared secret, not a signature of the payload. `MonoWebhook` compares it to yours in constant time and parses the payload.
+Mono sends the secret you configured for the webhook in the `mono-webhook-secret` header of each delivery. It is a shared secret, not a signature of the payload.
+
+`MonoWebhook` compares it to yours in constant time and parses the payload.
 
 ```csharp
 using Withmono.Sdk;
@@ -395,11 +458,20 @@ app.MapPost("/webhooks/mono", async (HttpRequest request) =>
 });
 ```
 
-`MonoWebhookEvent` exposes `Event`, `EventId`, `Timestamp`, `Data`, `RawBody` and `Json`. `MonoWebhook.VerifySecret(received, expected)` does the check alone, and `MonoWebhook.ParseEvent(payload)` parses without verifying; prefer `ConstructEvent`.
+`MonoWebhookEvent` exposes `Event`, `EventId`, `Timestamp`, `Data`, `RawBody` and `Json`.
+
+| Method | What it does |
+| --- | --- |
+| `MonoWebhook.ConstructEvent` | Verifies the secret and parses the payload. Prefer this. |
+| `MonoWebhook.VerifySecret(received, expected)` | Does the check alone. |
+| `MonoWebhook.ParseEvent(payload)` | Parses without verifying. |
 
 ## Amounts
 
-Amounts are passed through in the units the API uses and are never converted, scaled or rounded. Mono generally uses minor currency units (kobo), but not every page states the unit; where it does not, the XML docs say so. They are `decimal?` on the models.
+Amounts are passed through in the units the API uses and are never converted, scaled or rounded.
+
+- Mono generally uses minor currency units (kobo). Not every page states the unit; where it does not, the XML docs say so.
+- Amounts are `decimal?` on the models.
 
 ## Coverage
 
@@ -420,7 +492,10 @@ Amounts are passed through in the units the API uses and are never converted, sc
 | Misc | `Misc` | 2 |
 | **Total** | | **140** |
 
-A few operations in this list have no reference page and may not exist on the live API. `DirectDebit.SignedMandateApiReferenceDeprecatedAsync` is `[Obsolete]`: Mono stopped supporting new signed mandates on 4 May 2026.
+Notes:
+
+- A few operations in this list have no reference page and may not exist on the live API.
+- `DirectDebit.SignedMandateApiReferenceDeprecatedAsync` is `[Obsolete]`: Mono stopped supporting new signed mandates on 4 May 2026.
 
 ## Build and test
 
@@ -430,7 +505,9 @@ dotnet build --configuration Release --no-restore
 dotnet test test/Withmono.Sdk.Tests --configuration Release --no-build
 ```
 
-Building the solution needs the .NET 10 SDK: the library targets `netstandard2.0` and `net8.0`, and the test project and the sample target `net10.0`. The tests use in-memory fakes and need no credentials or network. [`samples/SampleApp`](samples/SampleApp) is a console example that reads `MONO_SECRET_KEY` from the environment.
+- Building the solution needs the .NET 10 SDK. The library targets `netstandard2.0` and `net8.0`, and the test project and the sample target `net10.0`.
+- The tests use in-memory fakes and need no credentials or network.
+- [`samples/SampleApp`](samples/SampleApp) is a console example that reads `MONO_SECRET_KEY` from the environment.
 
 ## License
 
