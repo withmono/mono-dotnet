@@ -15,7 +15,8 @@ namespace Withmono.Sdk.Http
 {
     /// <summary>
     /// <see cref="IMonoTransport"/> over <see cref="HttpClient"/>. It never changes the client it is given:
-    /// URIs are absolute and every header is set on the individual request.
+    /// URIs are absolute and every header is set on the individual request, so a shared or
+    /// factory-managed client is safe to pass in.
     /// </summary>
     internal sealed class MonoTransport : IMonoTransport, IDisposable
     {
@@ -38,7 +39,7 @@ namespace Withmono.Sdk.Http
         private readonly bool _ownsHttpClient;
         private readonly string _secretKey;
         private readonly string _baseUrl;
-        private readonly TimeSpan _timeout;
+        private readonly TimeSpan _defaultTimeout;
 
         /// <param name="options">Options already validated with <see cref="MonoClientOptions.ValidatedCopy"/>.</param>
         /// <param name="httpClient">The client to send with.</param>
@@ -49,35 +50,92 @@ namespace Withmono.Sdk.Http
             _ownsHttpClient = ownsHttpClient;
             _secretKey = options.SecretKey;
             _baseUrl = options.BaseUrl;
-            _timeout = options.Timeout;
+            _defaultTimeout = options.Timeout;
         }
 
         public async Task<MonoResponse<T>> SendAsync<T>(
             MonoRequest request, RequestOptions? options, CancellationToken cancellationToken)
         {
-            var raw = await SendCoreAsync(request, options, JsonMediaType, cancellationToken).ConfigureAwait(false);
-            var rawBody = DecodeBody(raw.Body);
-            if (!raw.IsSuccess)
+            var response = await SendCoreAsync(request, options, JsonMediaType, cancellationToken).ConfigureAwait(false);
+            var rawBody = DecodeBody(response.Body);
+            if (!response.IsSuccess)
             {
-                throw MonoApiException.FromResponse(raw.StatusCode, rawBody, raw.Headers);
+                throw MonoApiException.FromResponse(response.StatusCode, rawBody, response.Headers);
             }
 
-            return BuildResponse<T>(raw.StatusCode, raw.Headers, rawBody, request.Unenveloped);
+            return BuildResponse<T>(response.StatusCode, response.Headers, rawBody, request.Unenveloped);
         }
 
         public async Task<MonoFileResponse> SendFileAsync(
             MonoRequest request, RequestOptions? options, CancellationToken cancellationToken)
         {
-            var raw = await SendCoreAsync(request, options, AnyMediaType, cancellationToken).ConfigureAwait(false);
-            if (!raw.IsSuccess)
+            var response = await SendCoreAsync(request, options, AnyMediaType, cancellationToken).ConfigureAwait(false);
+            if (!response.IsSuccess)
             {
-                // Errors are JSON even on file endpoints; only here is the body decoded as text.
-                throw MonoApiException.FromResponse(raw.StatusCode, DecodeBody(raw.Body), raw.Headers);
+                // Errors are JSON even on file endpoints, so only an error body is decoded as text.
+                throw MonoApiException.FromResponse(response.StatusCode, DecodeBody(response.Body), response.Headers);
             }
 
-            return new MonoFileResponse(raw.Body, raw.ContentType, raw.FileName, raw.StatusCode, raw.Headers);
+            return new MonoFileResponse(
+                response.Body, response.ContentType, response.FileName, response.StatusCode, response.Headers);
         }
 
+        public void Dispose()
+        {
+            if (_ownsHttpClient)
+            {
+                _httpClient.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Turns a decoded 2xx body into a <see cref="MonoResponse{T}"/>. Data that does not fit
+        /// <typeparamref name="T"/> becomes a deserialization warning instead of an exception.
+        /// </summary>
+        /// <exception cref="MonoInvalidResponseException">The body is not empty and not valid JSON.</exception>
+        internal static MonoResponse<T> BuildResponse<T>(
+            HttpStatusCode statusCode, IReadOnlyDictionary<string, string> headers, string rawBody, bool unenveloped)
+        {
+            var enveloped = !unenveloped;
+            if (string.IsNullOrWhiteSpace(rawBody))
+            {
+                return new MonoResponse<T>(default, statusCode, headers, rawBody, null, enveloped, null);
+            }
+
+            JToken json;
+            try
+            {
+                json = MonoJson.Parse(rawBody);
+            }
+            catch (JsonException ex)
+            {
+                throw new MonoInvalidResponseException(statusCode, rawBody, headers, ex);
+            }
+
+            var warnings = new List<string>();
+            T? data;
+            if (unenveloped)
+            {
+                data = MonoJson.ToObject<T>(json, warnings);
+            }
+            else if (json is JObject envelope)
+            {
+                data = MonoJson.ToObject<T>(envelope["data"], warnings);
+            }
+            else
+            {
+                data = default;
+                warnings.Add("The response body is not a JSON object, so no envelope could be read.");
+            }
+
+            return new MonoResponse<T>(
+                data, statusCode, headers, rawBody, json, enveloped, warnings.Count == 0 ? null : warnings.ToArray());
+        }
+
+        /// <summary>
+        /// Sends the request exactly once and buffers the whole response. Failures to send or read become
+        /// SDK exceptions; the HTTP status is not checked here.
+        /// </summary>
         private async Task<RawResponse> SendCoreAsync(
             MonoRequest request, RequestOptions? options, string accept, CancellationToken cancellationToken)
         {
@@ -86,11 +144,7 @@ namespace Withmono.Sdk.Http
                 throw new ArgumentNullException(nameof(request));
             }
 
-            var timeout = options?.Timeout ?? _timeout;
-            if (options?.Timeout != null)
-            {
-                MonoClientOptions.ValidateTimeout(timeout, nameof(RequestOptions.Timeout));
-            }
+            var timeout = ResolveTimeout(options);
 
             // Do not start a request the caller has already given up on.
             cancellationToken.ThrowIfCancellationRequested();
@@ -110,15 +164,7 @@ namespace Withmono.Sdk.Http
                                .SendAsync(message, HttpCompletionOption.ResponseContentRead, timeoutSource.Token)
                                .ConfigureAwait(false))
                     {
-                        var body = response.Content == null
-                            ? EmptyBody
-                            : await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
-                        return new RawResponse(
-                            response.StatusCode,
-                            ReadHeaders(response),
-                            body,
-                            ReadContentType(response),
-                            ReadFileName(response));
+                        return await ReadResponseAsync(response).ConfigureAwait(false);
                     }
                 }
                 catch (OperationCanceledException ex)
@@ -143,49 +189,29 @@ namespace Withmono.Sdk.Http
             }
         }
 
-        public void Dispose()
+        /// <summary>The per-call timeout when one is given (validated here), otherwise the client's.</summary>
+        private TimeSpan ResolveTimeout(RequestOptions? options)
         {
-            if (_ownsHttpClient)
+            if (options?.Timeout is TimeSpan perCallTimeout)
             {
-                _httpClient.Dispose();
+                MonoClientOptions.ValidateTimeout(perCallTimeout, nameof(RequestOptions.Timeout));
+                return perCallTimeout;
             }
+
+            return _defaultTimeout;
         }
 
-        internal static MonoResponse<T> BuildResponse<T>(
-            HttpStatusCode statusCode, IReadOnlyDictionary<string, string> headers, string rawBody, bool unenveloped)
+        private static async Task<RawResponse> ReadResponseAsync(HttpResponseMessage response)
         {
-            if (string.IsNullOrWhiteSpace(rawBody))
-            {
-                return new MonoResponse<T>(default, statusCode, headers, rawBody, null, !unenveloped, null);
-            }
-
-            JToken json;
-            try
-            {
-                json = MonoJson.Parse(rawBody);
-            }
-            catch (JsonException ex)
-            {
-                throw new MonoInvalidResponseException(statusCode, rawBody, headers, ex);
-            }
-
-            var warnings = new List<string>();
-            T? data;
-            if (unenveloped)
-            {
-                data = MonoJson.ToObject<T>(json, warnings);
-            }
-            else
-            {
-                data = json is JObject envelope ? MonoJson.ToObject<T>(envelope["data"], warnings) : default;
-                if (!(json is JObject))
-                {
-                    warnings.Add("The response body is not a JSON object, so no envelope could be read.");
-                }
-            }
-
-            return new MonoResponse<T>(
-                data, statusCode, headers, rawBody, json, !unenveloped, warnings.Count == 0 ? null : warnings.ToArray());
+            var body = response.Content == null
+                ? EmptyBody
+                : await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
+            return new RawResponse(
+                response.StatusCode,
+                ReadHeaders(response),
+                body,
+                ReadContentType(response),
+                ReadFileName(response));
         }
 
         private HttpRequestMessage BuildMessage(MonoRequest request, RequestOptions? options, string accept)
@@ -194,38 +220,7 @@ namespace Withmono.Sdk.Http
             try
             {
                 message.Content = BuildContent(request);
-
-                message.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(accept));
-                if (_httpClient.DefaultRequestHeaders.UserAgent.Count == 0)
-                {
-                    message.Headers.UserAgent.Add(new ProductInfoHeaderValue("Withmono.Sdk", UserAgentVersion));
-                }
-
-                SetHeader(message, SecretKeyHeader, _secretKey);
-
-                foreach (var header in request.Headers)
-                {
-                    SetHeader(message, header.Key, header.Value);
-                }
-
-                if (options != null)
-                {
-                    if (options.Realtime)
-                    {
-                        SetHeader(message, RealtimeHeader, "true");
-                    }
-
-                    if (options.SessionId != null)
-                    {
-                        SetHeader(message, SessionIdHeader, options.SessionId);
-                    }
-
-                    foreach (var header in options.Headers)
-                    {
-                        SetHeader(message, header.Key, header.Value);
-                    }
-                }
-
+                ApplyHeaders(message, request, options, accept);
                 return message;
             }
             catch
@@ -235,34 +230,88 @@ namespace Withmono.Sdk.Http
             }
         }
 
-        private Uri BuildUri(MonoRequest request, RequestOptions? options)
+        /// <summary>
+        /// Sets the request headers from least to most specific, each one replacing an earlier header of the
+        /// same name: SDK defaults and the secret key, then operation headers, then <see cref="RequestOptions"/>.
+        /// </summary>
+        private void ApplyHeaders(HttpRequestMessage message, MonoRequest request, RequestOptions? options, string accept)
         {
-            var query = request.Query;
-            if (options != null && options.QueryParameters.Count > 0)
-            {
-                query = new List<KeyValuePair<string, string>>(request.Query);
-                foreach (var extra in options.QueryParameters)
-                {
-                    if (extra.Value == null)
-                    {
-                        continue;
-                    }
+            message.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(accept));
 
-                    query.RemoveAll(existing => existing.Key == extra.Key);
-                    query.Add(extra);
-                }
+            // Respect a User-Agent the caller configured on an injected HttpClient.
+            if (_httpClient.DefaultRequestHeaders.UserAgent.Count == 0)
+            {
+                message.Headers.UserAgent.Add(new ProductInfoHeaderValue("Withmono.Sdk", UserAgentVersion));
             }
 
-            var builder = new StringBuilder(_baseUrl).Append(request.Path);
+            SetHeader(message, SecretKeyHeader, _secretKey);
+
+            foreach (var header in request.Headers)
+            {
+                SetHeader(message, header.Key, header.Value);
+            }
+
+            if (options == null)
+            {
+                return;
+            }
+
+            if (options.Realtime)
+            {
+                SetHeader(message, RealtimeHeader, "true");
+            }
+
+            if (options.SessionId != null)
+            {
+                SetHeader(message, SessionIdHeader, options.SessionId);
+            }
+
+            foreach (var header in options.Headers)
+            {
+                SetHeader(message, header.Key, header.Value);
+            }
+        }
+
+        private Uri BuildUri(MonoRequest request, RequestOptions? options)
+        {
+            var query = MergeQuery(request, options);
+            var url = new StringBuilder(_baseUrl).Append(request.Path);
             for (var i = 0; i < query.Count; i++)
             {
-                builder.Append(i == 0 ? '?' : '&')
+                url.Append(i == 0 ? '?' : '&')
                     .Append(Uri.EscapeDataString(query[i].Key))
                     .Append('=')
                     .Append(Uri.EscapeDataString(query[i].Value));
             }
 
-            return new Uri(builder.ToString(), UriKind.Absolute);
+            return new Uri(url.ToString(), UriKind.Absolute);
+        }
+
+        /// <summary>
+        /// The operation's query parameters, with each non-null <see cref="RequestOptions.QueryParameters"/>
+        /// entry replacing every operation parameter of the same name.
+        /// </summary>
+        private static List<KeyValuePair<string, string>> MergeQuery(MonoRequest request, RequestOptions? options)
+        {
+            if (options == null || options.QueryParameters.Count == 0)
+            {
+                return request.Query;
+            }
+
+            // Copy so the extra parameters do not leak into the MonoRequest.
+            var query = new List<KeyValuePair<string, string>>(request.Query);
+            foreach (var extra in options.QueryParameters)
+            {
+                if (extra.Value == null)
+                {
+                    continue;
+                }
+
+                query.RemoveAll(existing => existing.Key == extra.Key);
+                query.Add(extra);
+            }
+
+            return query;
         }
 
         private static HttpContent? BuildContent(MonoRequest request)
@@ -274,31 +323,38 @@ namespace Withmono.Sdk.Http
                     throw new InvalidOperationException("A request cannot have both a JSON body and multipart parts.");
                 }
 
-                var multipart = new MultipartFormDataContent();
-                foreach (var field in request.FormFields)
-                {
-                    multipart.Add(new StringContent(field.Value, Encoding.UTF8), field.Key);
-                }
-
-                foreach (var part in request.Files)
-                {
-                    var fileContent = new LeaveOpenStreamContent(part.Value.Content);
-                    if (MediaTypeHeaderValue.TryParse(part.Value.ContentType, out var mediaType))
-                    {
-                        fileContent.Headers.ContentType = mediaType;
-                    }
-
-                    multipart.Add(fileContent, part.Key, part.Value.FileName);
-                }
-
-                return multipart;
+                return BuildMultipartContent(request);
             }
 
             return request.Body == null
                 ? null
-                : new StringContent(MonoJson.Serialize(request.Body), Encoding.UTF8, "application/json");
+                : new StringContent(MonoJson.Serialize(request.Body), Encoding.UTF8, JsonMediaType);
         }
 
+        private static MultipartFormDataContent BuildMultipartContent(MonoRequest request)
+        {
+            var multipart = new MultipartFormDataContent();
+            foreach (var field in request.FormFields)
+            {
+                multipart.Add(new StringContent(field.Value, Encoding.UTF8), field.Key);
+            }
+
+            foreach (var part in request.Files)
+            {
+                var file = part.Value;
+                var fileContent = new LeaveOpenStreamContent(file.Content);
+                if (MediaTypeHeaderValue.TryParse(file.ContentType, out var mediaType))
+                {
+                    fileContent.Headers.ContentType = mediaType;
+                }
+
+                multipart.Add(fileContent, part.Key, file.FileName);
+            }
+
+            return multipart;
+        }
+
+        /// <summary>Replaces a request header. A null value leaves the header untouched.</summary>
         private static void SetHeader(HttpRequestMessage message, string name, string? value)
         {
             if (value == null)
@@ -320,6 +376,7 @@ namespace Withmono.Sdk.Http
             }
             catch (Exception ex) when (ex is InvalidOperationException || ex is FormatException)
             {
+                // Thrown for invalid names and for content headers (e.g. Content-Type), which cannot go here.
                 added = false;
             }
 
@@ -329,23 +386,28 @@ namespace Withmono.Sdk.Http
             }
         }
 
+        /// <summary>
+        /// Response and content headers in one case-insensitive dictionary; repeated values are joined
+        /// with <c>", "</c>.
+        /// </summary>
         private static IReadOnlyDictionary<string, string> ReadHeaders(HttpResponseMessage response)
         {
             var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var header in response.Headers)
-            {
-                headers[header.Key] = string.Join(", ", header.Value);
-            }
-
+            CopyHeaders(response.Headers, headers);
             if (response.Content != null)
             {
-                foreach (var header in response.Content.Headers)
-                {
-                    headers[header.Key] = string.Join(", ", header.Value);
-                }
+                CopyHeaders(response.Content.Headers, headers);
             }
 
             return new ReadOnlyDictionary<string, string>(headers);
+        }
+
+        private static void CopyHeaders(HttpHeaders source, Dictionary<string, string> destination)
+        {
+            foreach (var header in source)
+            {
+                destination[header.Key] = string.Join(", ", header.Value);
+            }
         }
 
         private static string? ReadContentType(HttpResponseMessage response)
@@ -354,7 +416,10 @@ namespace Withmono.Sdk.Http
             return string.IsNullOrWhiteSpace(mediaType) ? null : mediaType;
         }
 
-        /// <summary>The file name of a Content-Disposition header, reduced to its last path segment.</summary>
+        /// <summary>
+        /// The file name of the Content-Disposition header, reduced to its last path segment because the
+        /// server chooses it and callers may use it to build a local path. Null when absent or unusable.
+        /// </summary>
         private static string? ReadFileName(HttpResponseMessage response)
         {
             ContentDispositionHeaderValue? disposition;
@@ -364,6 +429,7 @@ namespace Withmono.Sdk.Http
             }
             catch (Exception ex) when (ex is FormatException || ex is InvalidOperationException)
             {
+                // A malformed header only costs the file name, not the download.
                 return null;
             }
 
@@ -374,16 +440,20 @@ namespace Withmono.Sdk.Http
             }
 
             name = name.Trim().Trim('"');
-            var separator = name.LastIndexOfAny(new[] { '/', '\\' });
-            if (separator >= 0)
+            var lastSeparator = name.LastIndexOfAny(new[] { '/', '\\' });
+            if (lastSeparator >= 0)
             {
-                name = name.Substring(separator + 1);
+                name = name.Substring(lastSeparator + 1);
             }
 
             name = name.Trim();
             return name.Length == 0 || name == "." || name == ".." ? null : name;
         }
 
+        /// <summary>
+        /// Decodes a body as UTF-8. A leading byte order mark is dropped: <see cref="Encoding.GetString(byte[])"/>
+        /// would keep it as U+FEFF, which the JSON parser rejects.
+        /// </summary>
         private static string DecodeBody(byte[] bytes)
         {
             var hasBom = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
@@ -392,6 +462,7 @@ namespace Withmono.Sdk.Http
                 : Encoding.UTF8.GetString(bytes);
         }
 
+        /// <summary>A fully buffered HTTP response, before its status is checked.</summary>
         private readonly struct RawResponse
         {
             public RawResponse(
@@ -421,26 +492,29 @@ namespace Withmono.Sdk.Http
             public bool IsSuccess => (int)StatusCode >= 200 && (int)StatusCode <= 299;
         }
 
-        /// <summary>Stream content that leaves the caller's stream open when the request is disposed.</summary>
+        /// <summary>
+        /// Stream content that leaves the caller's stream open: <see cref="StreamContent"/> would dispose the
+        /// <see cref="MonoFile"/> stream along with the request, and the SDK does not own it.
+        /// </summary>
         private sealed class LeaveOpenStreamContent : HttpContent
         {
-            private readonly Stream _stream;
+            private readonly Stream _source;
 
-            public LeaveOpenStreamContent(Stream stream)
+            public LeaveOpenStreamContent(Stream source)
             {
-                _stream = stream;
+                _source = source;
             }
 
             protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context)
             {
-                return _stream.CopyToAsync(stream);
+                return _source.CopyToAsync(stream);
             }
 
             protected override bool TryComputeLength(out long length)
             {
-                if (_stream.CanSeek)
+                if (_source.CanSeek)
                 {
-                    length = _stream.Length - _stream.Position;
+                    length = _source.Length - _source.Position;
                     return true;
                 }
 

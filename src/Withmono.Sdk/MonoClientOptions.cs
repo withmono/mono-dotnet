@@ -52,35 +52,8 @@ namespace Withmono.Sdk
         /// <summary>Validates the options and returns a private, normalised copy.</summary>
         internal MonoClientOptions ValidatedCopy()
         {
-            // Messages below must never include the secret key value.
-            if (SecretKey == null)
-            {
-                throw new ArgumentNullException(nameof(SecretKey), "A Mono secret key is required.");
-            }
-
-            if (string.IsNullOrWhiteSpace(SecretKey))
-            {
-                throw new ArgumentException("A Mono secret key is required.", nameof(SecretKey));
-            }
-
-            foreach (var c in SecretKey)
-            {
-                if (char.IsControl(c))
-                {
-                    throw new ArgumentException("The Mono secret key contains invalid control characters.", nameof(SecretKey));
-                }
-            }
-
-            if (string.IsNullOrWhiteSpace(BaseUrl)
-                || !Uri.TryCreate(BaseUrl.Trim(), UriKind.Absolute, out var baseUri)
-                || (baseUri.Scheme != Uri.UriSchemeHttps && baseUri.Scheme != Uri.UriSchemeHttp)
-                || !string.IsNullOrEmpty(baseUri.Query)
-                || !string.IsNullOrEmpty(baseUri.Fragment))
-            {
-                throw new ArgumentException(
-                    "BaseUrl must be an absolute http or https URL without a query string or fragment.", nameof(BaseUrl));
-            }
-
+            ValidateSecretKey(SecretKey);
+            ValidateBaseUrl(BaseUrl);
             ValidateTimeout(Timeout, nameof(Timeout));
 
             return new MonoClientOptions
@@ -91,6 +64,10 @@ namespace Withmono.Sdk
             };
         }
 
+        /// <summary>
+        /// Accepts a positive timeout that fits <see cref="System.Threading.CancellationTokenSource.CancelAfter(TimeSpan)"/>
+        /// (at most <see cref="int.MaxValue"/> milliseconds), or <see cref="System.Threading.Timeout.InfiniteTimeSpan"/>.
+        /// </summary>
         internal static void ValidateTimeout(TimeSpan timeout, string paramName)
         {
             if (timeout != System.Threading.Timeout.InfiniteTimeSpan
@@ -98,6 +75,43 @@ namespace Withmono.Sdk
             {
                 throw new ArgumentOutOfRangeException(
                     paramName, "The timeout must be positive (at most about 24 days) or Timeout.InfiniteTimeSpan.");
+            }
+        }
+
+        private static void ValidateSecretKey(string secretKey)
+        {
+            // These messages must never include the key itself.
+            if (secretKey == null)
+            {
+                throw new ArgumentNullException(nameof(SecretKey), "A Mono secret key is required.");
+            }
+
+            if (string.IsNullOrWhiteSpace(secretKey))
+            {
+                throw new ArgumentException("A Mono secret key is required.", nameof(SecretKey));
+            }
+
+            // A control character (e.g. CR/LF) could inject extra headers next to mono-sec-key.
+            foreach (var character in secretKey)
+            {
+                if (char.IsControl(character))
+                {
+                    throw new ArgumentException("The Mono secret key contains invalid control characters.", nameof(SecretKey));
+                }
+            }
+        }
+
+        private static void ValidateBaseUrl(string baseUrl)
+        {
+            // Request paths are appended to the base URL as text, so a query or fragment would swallow them.
+            if (string.IsNullOrWhiteSpace(baseUrl)
+                || !Uri.TryCreate(baseUrl.Trim(), UriKind.Absolute, out var baseUri)
+                || (baseUri.Scheme != Uri.UriSchemeHttps && baseUri.Scheme != Uri.UriSchemeHttp)
+                || !string.IsNullOrEmpty(baseUri.Query)
+                || !string.IsNullOrEmpty(baseUri.Fragment))
+            {
+                throw new ArgumentException(
+                    "BaseUrl must be an absolute http or https URL without a query string or fragment.", nameof(BaseUrl));
             }
         }
     }

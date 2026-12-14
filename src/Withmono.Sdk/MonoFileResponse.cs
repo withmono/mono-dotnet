@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.IO;
 using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
+using Withmono.Sdk.Http;
 
 namespace Withmono.Sdk
 {
@@ -20,9 +20,6 @@ namespace Withmono.Sdk
     /// </remarks>
     public sealed class MonoFileResponse
     {
-        private static readonly IReadOnlyDictionary<string, string> NoHeaders =
-            new ReadOnlyDictionary<string, string>(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
-
         /// <summary>
         /// Creates a file response by hand, for test doubles of the SDK's resource interfaces.
         /// </summary>
@@ -42,7 +39,7 @@ namespace Withmono.Sdk
             ContentType = contentType;
             FileName = fileName;
             StatusCode = statusCode;
-            Headers = headers ?? NoHeaders;
+            Headers = headers ?? MonoHeaders.Empty;
         }
 
         /// <summary>The response body exactly as received (empty when there was none).</summary>

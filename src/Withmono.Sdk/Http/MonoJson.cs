@@ -22,6 +22,9 @@ namespace Withmono.Sdk.Http
 
         private static readonly IContractResolver ResponseContractResolver = new NullTokenContractResolver();
 
+        // response_code wins over the Partners API's camelCase responseCode when both are present.
+        private static readonly string[] ResponseCodeKeys = { "response_code", "responseCode" };
+
         /// <summary>
         /// Serializes a request body, omitting null properties. Whole decimals are written without a
         /// fraction (<c>20000</c>, not <c>20000.0</c>) so minor-unit amounts reach Mono as integers.
@@ -82,30 +85,14 @@ namespace Withmono.Sdk.Http
                 return alreadyTyped;
             }
 
-            var serializer = JsonSerializer.Create(new JsonSerializerSettings
-            {
-                DateParseHandling = DateParseHandling.None,
-                MissingMemberHandling = MissingMemberHandling.Ignore,
-                ContractResolver = ResponseContractResolver,
-                Culture = CultureInfo.InvariantCulture,
-                Error = (sender, args) =>
-                {
-                    args.ErrorContext.Handled = true;
-                    var note = args.ErrorContext.Error.Message;
-                    if (warnings != null && !warnings.Contains(note))
-                    {
-                        warnings.Add(note);
-                    }
-                },
-            });
-
             try
             {
-                return token.ToObject<T>(serializer);
+                return token.ToObject<T>(CreateTolerantSerializer(warnings));
             }
             catch (Exception ex) when (ex is JsonException || ex is InvalidCastException || ex is FormatException
                                        || ex is ArgumentException || ex is OverflowException)
             {
+                // The error handler did not catch it (e.g. the token is the wrong shape for T itself).
                 warnings?.Add(ex.Message);
                 return default;
             }
@@ -134,6 +121,10 @@ namespace Withmono.Sdk.Http
             }
         }
 
+        /// <summary>
+        /// Reads a whole number written as a JSON number or a string (<c>10</c>, <c>"10"</c>, <c>10.0</c>,
+        /// <c>1e3</c>); null when absent, fractional, out of range or not a number.
+        /// </summary>
         public static long? AsLong(JToken? token)
         {
             var text = AsString(token);
@@ -142,32 +133,16 @@ namespace Withmono.Sdk.Http
                 return null;
             }
 
-            if (long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number))
+            if (long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var integer))
             {
-                return number;
+                return integer;
             }
 
-            return decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var dec)
-                   && dec == decimal.Truncate(dec) && dec >= long.MinValue && dec <= long.MaxValue
-                ? (long)dec
+            var isWholeDecimal = decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)
+                                 && number == decimal.Truncate(number);
+            return isWholeDecimal && number >= long.MinValue && number <= long.MaxValue
+                ? (long)number
                 : (long?)null;
-        }
-
-        /// <summary>
-        /// The top-level response code of a body: <c>response_code</c>, or the camelCase <c>responseCode</c>
-        /// the Partners API uses. Only scalar values count.
-        /// </summary>
-        public static JToken? ResponseCodeToken(JObject body)
-        {
-            foreach (var name in new[] { "response_code", "responseCode" })
-            {
-                if (body[name] is JValue value && value.Type != JTokenType.Null && value.Type != JTokenType.Undefined)
-                {
-                    return value;
-                }
-            }
-
-            return null;
         }
 
         /// <summary>Reads a boolean: JSON booleans, or the strings <c>true</c>/<c>false</c>; null otherwise.</summary>
@@ -188,13 +163,63 @@ namespace Withmono.Sdk.Http
                 : (bool?)null;
         }
 
+        /// <summary>
+        /// Reads a date string; a value without an offset is taken as UTC. Null when absent, not a string, or
+        /// not a date.
+        /// </summary>
         public static DateTimeOffset? AsDateTimeOffset(JToken? token)
         {
             var text = token != null && token.Type == JTokenType.String ? (string?)token : null;
-            return text != null && DateTimeOffset.TryParse(
-                text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var value)
+            if (text == null)
+            {
+                return null;
+            }
+
+            const DateTimeStyles AsUtc = DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal;
+            return DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, AsUtc, out var value)
                 ? value
                 : (DateTimeOffset?)null;
+        }
+
+        /// <summary>
+        /// The top-level response code of a body: <c>response_code</c>, or the camelCase <c>responseCode</c>
+        /// the Partners API uses. Only non-null scalar values count.
+        /// </summary>
+        public static JToken? ResponseCodeToken(JObject body)
+        {
+            foreach (var key in ResponseCodeKeys)
+            {
+                if (body[key] is JValue value && value.Type != JTokenType.Null && value.Type != JTokenType.Undefined)
+                {
+                    return value;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Settings for reading responses: unknown members are ignored and conversion errors are recorded in
+        /// <paramref name="warnings"/> (once each) and skipped, leaving the member at its default.
+        /// </summary>
+        private static JsonSerializer CreateTolerantSerializer(ICollection<string>? warnings)
+        {
+            return JsonSerializer.Create(new JsonSerializerSettings
+            {
+                DateParseHandling = DateParseHandling.None,
+                MissingMemberHandling = MissingMemberHandling.Ignore,
+                ContractResolver = ResponseContractResolver,
+                Culture = CultureInfo.InvariantCulture,
+                Error = (sender, args) =>
+                {
+                    args.ErrorContext.Handled = true;
+                    var note = args.ErrorContext.Error.Message;
+                    if (warnings != null && !warnings.Contains(note))
+                    {
+                        warnings.Add(note);
+                    }
+                },
+            });
         }
 
         private static JToken Parse(string json, FloatParseHandling floatHandling)
@@ -204,6 +229,8 @@ namespace Withmono.Sdk.Http
                 reader.DateParseHandling = DateParseHandling.None;
                 reader.FloatParseHandling = floatHandling;
                 var token = JToken.ReadFrom(reader);
+
+                // ReadFrom stops after the first value; anything but comments after it means the body is invalid.
                 while (reader.Read())
                 {
                     if (reader.TokenType != JsonToken.Comment)
@@ -237,6 +264,10 @@ namespace Withmono.Sdk.Http
             }
         }
 
+        /// <summary>
+        /// Reads JSON null as C# null for <see cref="JToken"/> properties, and fails (as a conversion warning)
+        /// when the JSON value is not the declared token type, e.g. an array for a <see cref="JObject"/>.
+        /// </summary>
         private sealed class NullAsNullTokenConverter : JsonConverter
         {
             public override bool CanWrite => false;
@@ -264,6 +295,10 @@ namespace Withmono.Sdk.Http
                 throw new NotSupportedException();
         }
 
+        /// <summary>
+        /// Writes decimals without trailing fractional zeros: a decimal keeps its scale, so <c>20000.0m</c>
+        /// would otherwise be written as <c>20000.0</c>, which integer-only amount fields can reject.
+        /// </summary>
         private sealed class PlainDecimalConverter : JsonConverter
         {
             public override bool CanRead => false;

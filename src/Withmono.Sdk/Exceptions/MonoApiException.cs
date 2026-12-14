@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Net;
 using Withmono.Sdk.Http;
@@ -19,9 +18,6 @@ namespace Withmono.Sdk
     /// </remarks>
     public class MonoApiException : MonoException
     {
-        private static readonly IReadOnlyDictionary<string, string> NoHeaders =
-            new ReadOnlyDictionary<string, string>(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
-
         /// <summary>Creates the exception from an HTTP status and the raw error body.</summary>
         /// <param name="statusCode">The HTTP status code.</param>
         /// <param name="rawBody">The response body as received; may be null, empty or not JSON.</param>
@@ -34,7 +30,7 @@ namespace Withmono.Sdk
         {
             StatusCode = statusCode;
             RawBody = rawBody ?? string.Empty;
-            Headers = headers ?? NoHeaders;
+            Headers = headers ?? MonoHeaders.Empty;
             Json = MonoJson.TryParse(rawBody);
 
             if (Json is JObject body)
@@ -74,8 +70,8 @@ namespace Withmono.Sdk
         internal static MonoApiException FromResponse(
             HttpStatusCode statusCode, string? rawBody, IReadOnlyDictionary<string, string>? headers)
         {
-            var code = (int)statusCode;
-            switch (code)
+            var status = (int)statusCode;
+            switch (status)
             {
                 case 400:
                 case 422:
@@ -93,12 +89,16 @@ namespace Withmono.Sdk
                 case 429:
                     return new MonoRateLimitException(statusCode, rawBody, headers);
                 default:
-                    return code >= 500
+                    return status >= 500
                         ? new MonoServerException(statusCode, rawBody, headers)
                         : new MonoApiException(statusCode, rawBody, headers);
             }
         }
 
+        /// <summary>
+        /// "Mono API request failed with HTTP 404 (NotFound): {message}". Static because the base constructor
+        /// needs the message before <see cref="Json"/> is set, so the body is parsed here as well.
+        /// </summary>
         private static string BuildMessage(HttpStatusCode statusCode, string? rawBody)
         {
             var prefix = string.Format(
@@ -107,6 +107,7 @@ namespace Withmono.Sdk
             return string.IsNullOrWhiteSpace(apiMessage) ? prefix + "." : prefix + ": " + apiMessage;
         }
 
+        /// <summary>The body's <c>message</c>, falling back to <c>error.message</c> or a scalar <c>error</c>.</summary>
         private static string? ReadApiMessage(JObject body)
         {
             var message = MonoJson.AsString(body["message"]);
@@ -235,8 +236,7 @@ namespace Withmono.Sdk
         {
             StatusCode = statusCode;
             RawBody = rawBody ?? string.Empty;
-            Headers = headers ?? new ReadOnlyDictionary<string, string>(
-                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
+            Headers = headers ?? MonoHeaders.Empty;
         }
 
         /// <summary>The HTTP status code.</summary>

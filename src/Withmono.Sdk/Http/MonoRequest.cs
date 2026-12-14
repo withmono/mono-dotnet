@@ -17,6 +17,7 @@ namespace Withmono.Sdk.Http
     /// </summary>
     internal sealed class MonoRequest
     {
+        // netstandard2.0 has no HttpMethod.Patch.
         private static readonly HttpMethod PatchMethod = new HttpMethod("PATCH");
 
         private MonoRequest(HttpMethod method, string path)
@@ -86,30 +87,21 @@ namespace Withmono.Sdk.Http
         /// </summary>
         public MonoRequest WithQuery(string name, object? value)
         {
-            if (string.IsNullOrEmpty(name))
-            {
-                throw new ArgumentException("A query parameter name is required.", nameof(name));
-            }
+            RequireName(name, "A query parameter name is required.");
 
-            if (value == null)
-            {
-                return this;
-            }
-
+            // A string is also an IEnumerable (of chars), so it must be ruled out before the sequence case.
             if (!(value is string) && value is IEnumerable sequence)
             {
                 foreach (var item in sequence)
                 {
-                    if (item != null)
-                    {
-                        Query.Add(new KeyValuePair<string, string>(name, FormatValue(item)));
-                    }
+                    AddQueryValue(name, item);
                 }
-
-                return this;
+            }
+            else
+            {
+                AddQueryValue(name, value);
             }
 
-            Query.Add(new KeyValuePair<string, string>(name, FormatValue(value)));
             return this;
         }
 
@@ -123,10 +115,7 @@ namespace Withmono.Sdk.Http
         /// <summary>Adds an operation-specific header. A null value is skipped.</summary>
         public MonoRequest WithHeader(string name, string? value)
         {
-            if (string.IsNullOrEmpty(name))
-            {
-                throw new ArgumentException("A header name is required.", nameof(name));
-            }
+            RequireName(name, "A header name is required.");
 
             if (value != null)
             {
@@ -139,10 +128,7 @@ namespace Withmono.Sdk.Http
         /// <summary>Adds a text field to a multipart/form-data body. A null value is skipped.</summary>
         public MonoRequest WithFormField(string name, object? value)
         {
-            if (string.IsNullOrEmpty(name))
-            {
-                throw new ArgumentException("A form field name is required.", nameof(name));
-            }
+            RequireName(name, "A form field name is required.");
 
             if (value != null)
             {
@@ -155,10 +141,7 @@ namespace Withmono.Sdk.Http
         /// <summary>Adds a file part to a multipart/form-data body.</summary>
         public MonoRequest WithFile(string name, MonoFile file)
         {
-            if (string.IsNullOrEmpty(name))
-            {
-                throw new ArgumentException("A form field name is required.", nameof(name));
-            }
+            RequireName(name, "A form field name is required.");
 
             Files.Add(new KeyValuePair<string, MonoFile>(name, file ?? throw new ArgumentNullException(nameof(file))));
             return this;
@@ -171,6 +154,7 @@ namespace Withmono.Sdk.Http
             return this;
         }
 
+        /// <summary>Formats a query or form value the same way on every platform and culture.</summary>
         internal static string FormatValue(object value)
         {
             switch (value)
@@ -187,6 +171,22 @@ namespace Withmono.Sdk.Http
                     return formattable.ToString(null, CultureInfo.InvariantCulture);
                 default:
                     return value.ToString() ?? string.Empty;
+            }
+        }
+
+        private static void RequireName(string name, string message)
+        {
+            if (string.IsNullOrEmpty(name))
+            {
+                throw new ArgumentException(message, nameof(name));
+            }
+        }
+
+        private void AddQueryValue(string name, object? value)
+        {
+            if (value != null)
+            {
+                Query.Add(new KeyValuePair<string, string>(name, FormatValue(value)));
             }
         }
     }

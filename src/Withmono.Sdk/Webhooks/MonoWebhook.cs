@@ -48,15 +48,9 @@ namespace Withmono.Sdk
             // Hashing first gives equal-length inputs, so neither the length nor the content leaks via timing.
             using (var sha = SHA256.Create())
             {
-                var received = sha.ComputeHash(Encoding.UTF8.GetBytes(receivedSecret));
-                var expected = sha.ComputeHash(Encoding.UTF8.GetBytes(expectedSecret));
-                var difference = 0;
-                for (var i = 0; i < expected.Length; i++)
-                {
-                    difference |= received[i] ^ expected[i];
-                }
-
-                return difference == 0;
+                var receivedHash = sha.ComputeHash(Encoding.UTF8.GetBytes(receivedSecret));
+                var expectedHash = sha.ComputeHash(Encoding.UTF8.GetBytes(expectedSecret));
+                return FixedTimeEquals(receivedHash, expectedHash);
             }
         }
 
@@ -104,6 +98,21 @@ namespace Withmono.Sdk
             }
 
             return new MonoWebhookEvent(payload, body);
+        }
+
+        /// <summary>
+        /// Compares two equal-length byte arrays without stopping at the first difference.
+        /// (<c>CryptographicOperations.FixedTimeEquals</c> is not available on netstandard2.0.)
+        /// </summary>
+        private static bool FixedTimeEquals(byte[] left, byte[] right)
+        {
+            var difference = 0;
+            for (var i = 0; i < right.Length; i++)
+            {
+                difference |= left[i] ^ right[i];
+            }
+
+            return difference == 0;
         }
     }
 }

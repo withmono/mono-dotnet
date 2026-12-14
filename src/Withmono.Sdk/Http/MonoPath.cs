@@ -15,22 +15,15 @@ namespace Withmono.Sdk.Http
         /// </exception>
         public static string Segment(string? value, string paramName)
         {
-            if (value == null)
-            {
-                throw new ArgumentNullException(paramName);
-            }
+            var segment = NotNullOrEmpty(value, paramName);
 
-            if (string.IsNullOrWhiteSpace(value))
-            {
-                throw new ArgumentException("The value cannot be empty.", paramName);
-            }
-
-            if (value == "." || value == "..")
+            // Escaping leaves dots alone, so "." or ".." would change which resource the path points at.
+            if (segment == "." || segment == "..")
             {
                 throw new ArgumentException("The value cannot be a relative path segment.", paramName);
             }
 
-            return Uri.EscapeDataString(value);
+            return Uri.EscapeDataString(segment);
         }
 
         /// <summary>Throws <see cref="ArgumentNullException"/> when a required argument (e.g. a request DTO) is null.</summary>
@@ -43,6 +36,8 @@ namespace Withmono.Sdk.Http
         /// <summary>
         /// Validates a required string that is not a path argument (e.g. a required header value) and returns it.
         /// </summary>
+        /// <exception cref="ArgumentNullException"><paramref name="value"/> is null.</exception>
+        /// <exception cref="ArgumentException"><paramref name="value"/> is empty or whitespace.</exception>
         public static string NotNullOrEmpty(string? value, string paramName)
         {
             if (value == null)

@@ -16,7 +16,10 @@ namespace Withmono.Sdk
     /// </remarks>
     public sealed class MonoPagination
     {
-        private static readonly string[] KnownKeys = { "total", "pages", "page", "previous", "next", "limit", "offset", "has_more" };
+        private static readonly string[] PaginationKeys =
+        {
+            "total", "pages", "page", "previous", "next", "limit", "offset", "has_more",
+        };
 
         internal MonoPagination(JObject json)
         {
@@ -68,6 +71,8 @@ namespace Withmono.Sdk
         {
             var data = envelope["data"] as JObject;
             var meta = envelope["meta"] as JObject;
+
+            // Checked in this order; the first match wins.
             var candidates = new[]
             {
                 meta, meta?["paging"], envelope["paging"], envelope["pagination"],
@@ -75,20 +80,20 @@ namespace Withmono.Sdk
             };
             foreach (var candidate in candidates)
             {
-                if (candidate is JObject obj && LooksLikePagination(obj))
+                if (candidate is JObject pagination && HasPaginationKey(pagination))
                 {
-                    return new MonoPagination(obj);
+                    return new MonoPagination(pagination);
                 }
             }
 
             return null;
         }
 
-        private static bool LooksLikePagination(JObject obj)
+        private static bool HasPaginationKey(JObject candidate)
         {
-            foreach (var key in KnownKeys)
+            foreach (var key in PaginationKeys)
             {
-                if (obj.ContainsKey(key))
+                if (candidate.ContainsKey(key))
                 {
                     return true;
                 }

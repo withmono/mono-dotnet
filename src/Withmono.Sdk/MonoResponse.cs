@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Net;
 using Withmono.Sdk.Http;
 using Newtonsoft.Json.Linq;
@@ -17,9 +16,6 @@ namespace Withmono.Sdk
         internal const string JobIdHeader = "x-job-id";
         internal const string JobStatusHeader = "x-job-status";
 
-        private static readonly IReadOnlyDictionary<string, string> NoHeaders =
-            new ReadOnlyDictionary<string, string>(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
-
         private static readonly IReadOnlyList<string> NoWarnings = new string[0];
 
         private protected MonoResponse(
@@ -31,7 +27,7 @@ namespace Withmono.Sdk
             IReadOnlyList<string>? warnings)
         {
             StatusCode = statusCode;
-            Headers = headers ?? NoHeaders;
+            Headers = headers ?? MonoHeaders.Empty;
             RawBody = rawBody ?? string.Empty;
             Json = json;
             DeserializationWarnings = warnings ?? NoWarnings;
@@ -40,14 +36,7 @@ namespace Withmono.Sdk
             {
                 Status = MonoJson.AsString(envelope["status"]);
                 Message = MonoJson.AsString(envelope["message"]);
-                var timestamp = envelope["timestamp"];
-                if (timestamp == null || timestamp.Type == JTokenType.Null)
-                {
-                    // Some Direct Debit bodies spell the key "timestamps".
-                    timestamp = envelope["timestamps"];
-                }
-
-                Timestamp = MonoJson.AsDateTimeOffset(timestamp);
+                Timestamp = ReadTimestamp(envelope);
                 ResponseCode = MonoJson.AsString(MonoJson.ResponseCodeToken(envelope));
                 Pagination = MonoPagination.FromEnvelope(envelope);
             }
@@ -121,6 +110,18 @@ namespace Withmono.Sdk
         /// Empty when the body mapped cleanly.
         /// </summary>
         public IReadOnlyList<string> DeserializationWarnings { get; }
+
+        private static DateTimeOffset? ReadTimestamp(JObject envelope)
+        {
+            var timestamp = envelope["timestamp"];
+            if (timestamp == null || timestamp.Type == JTokenType.Null)
+            {
+                // Some Direct Debit bodies spell the key "timestamps".
+                timestamp = envelope["timestamps"];
+            }
+
+            return MonoJson.AsDateTimeOffset(timestamp);
+        }
     }
 
     /// <summary>

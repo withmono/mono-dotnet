@@ -33,7 +33,9 @@ namespace Withmono.Sdk
     /// </example>
     public sealed class MonoClient : IMonoClient, IDisposable
     {
-        private readonly MonoTransport? _ownedTransport;
+        // The HTTP transport behind the public constructors; null when built over a test transport. Disposing
+        // it releases the HttpClient only when the transport created it.
+        private readonly MonoTransport? _httpTransport;
 
         /// <summary>Creates a client with default options.</summary>
         /// <param name="secretKey">Your Mono app's secret key.</param>
@@ -45,7 +47,7 @@ namespace Withmono.Sdk
         /// <summary>Creates a client that owns its <see cref="HttpClient"/>; dispose the client to release it.</summary>
         /// <param name="options">The client options. They are copied; later changes have no effect.</param>
         public MonoClient(MonoClientOptions options)
-            : this(Validate(options), CreateHttpClient(), ownsHttpClient: true)
+            : this(new MonoTransport(Validate(options), CreateHttpClient(), ownsHttpClient: true))
         {
         }
 
@@ -59,17 +61,17 @@ namespace Withmono.Sdk
         /// <param name="options">The client options. They are copied; later changes have no effect.</param>
         /// <param name="httpClient">The HTTP client to send requests with.</param>
         public MonoClient(MonoClientOptions options, HttpClient httpClient)
-            : this(Validate(options), httpClient ?? throw new ArgumentNullException(nameof(httpClient)), ownsHttpClient: false)
+            : this(new MonoTransport(
+                Validate(options),
+                httpClient ?? throw new ArgumentNullException(nameof(httpClient)),
+                ownsHttpClient: false))
         {
         }
 
-        private MonoClient(MonoClientOptions validatedOptions, HttpClient httpClient, bool ownsHttpClient)
-            : this(new MonoTransport(validatedOptions, httpClient, ownsHttpClient))
+        private MonoClient(MonoTransport httpTransport)
+            : this((IMonoTransport)httpTransport)
         {
-            if (ownsHttpClient)
-            {
-                _ownedTransport = (MonoTransport)Transport;
-            }
+            _httpTransport = httpTransport;
         }
 
         /// <summary>Creates a client over a custom transport. For tests.</summary>
@@ -128,7 +130,7 @@ namespace Withmono.Sdk
         /// Releases the <see cref="HttpClient"/> when this client created it. A client constructed with an
         /// injected <see cref="HttpClient"/> leaves it untouched.
         /// </summary>
-        public void Dispose() => _ownedTransport?.Dispose();
+        public void Dispose() => _httpTransport?.Dispose();
 
         private static MonoClientOptions Validate(MonoClientOptions options)
         {
