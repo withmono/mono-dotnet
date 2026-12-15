@@ -63,7 +63,7 @@ namespace Withmono.Sdk.Http
                 throw MonoApiException.FromResponse(response.StatusCode, rawBody, response.Headers);
             }
 
-            return BuildResponse<T>(response.StatusCode, response.Headers, rawBody, request.Unenveloped);
+            return BuildResponse<T>(response.StatusCode, response.Headers, rawBody, request.EnvelopeMode);
         }
 
         public async Task<MonoFileResponse> SendFileAsync(
@@ -94,12 +94,12 @@ namespace Withmono.Sdk.Http
         /// </summary>
         /// <exception cref="MonoInvalidResponseException">The body is not empty and not valid JSON.</exception>
         internal static MonoResponse<T> BuildResponse<T>(
-            HttpStatusCode statusCode, IReadOnlyDictionary<string, string> headers, string rawBody, bool unenveloped)
+            HttpStatusCode statusCode, IReadOnlyDictionary<string, string> headers, string rawBody, MonoEnvelopeMode envelopeMode)
         {
-            var enveloped = !unenveloped;
             if (string.IsNullOrWhiteSpace(rawBody))
             {
-                return new MonoResponse<T>(default, statusCode, headers, rawBody, null, enveloped, null);
+                return new MonoResponse<T>(
+                    default, statusCode, headers, rawBody, null, envelopeMode == MonoEnvelopeMode.Enveloped, null);
             }
 
             JToken json;
@@ -112,9 +112,11 @@ namespace Withmono.Sdk.Http
                 throw new MonoInvalidResponseException(statusCode, rawBody, headers, ex);
             }
 
+            var enveloped = envelopeMode == MonoEnvelopeMode.Enveloped
+                || (envelopeMode == MonoEnvelopeMode.Detect && HasEnvelope(json));
             var warnings = new List<string>();
             T? data;
-            if (unenveloped)
+            if (!enveloped)
             {
                 data = MonoJson.ToObject<T>(json, warnings);
             }
@@ -131,6 +133,15 @@ namespace Withmono.Sdk.Http
             return new MonoResponse<T>(
                 data, statusCode, headers, rawBody, json, enveloped, warnings.Count == 0 ? null : warnings.ToArray());
         }
+
+        /// <summary>
+        /// Whether a body read with <see cref="MonoEnvelopeMode.Detect"/> carries the standard envelope: a JSON
+        /// object with a <c>data</c> key alongside <c>status</c> and/or <c>message</c>.
+        /// </summary>
+        private static bool HasEnvelope(JToken json) =>
+            json is JObject body
+            && body.Property("data") != null
+            && (body.Property("status") != null || body.Property("message") != null);
 
         /// <summary>
         /// Sends the request exactly once and buffers the whole response. Failures to send or read become

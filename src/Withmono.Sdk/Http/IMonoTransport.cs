@@ -13,8 +13,8 @@ namespace Withmono.Sdk.Http
     {
         /// <summary>Sends a request and deserializes the response data into <typeparamref name="T"/>.</summary>
         /// <typeparam name="T">
-        /// The type of the envelope's <c>data</c> field, or of the whole body when the request is
-        /// <see cref="MonoRequest.Unenveloped"/>. Use <see cref="Newtonsoft.Json.Linq.JToken"/> for untyped data.
+        /// The type of the envelope's <c>data</c> field, or of the whole body when the request's
+        /// <see cref="MonoRequest.EnvelopeMode"/> reads it un-enveloped. Use <see cref="Newtonsoft.Json.Linq.JToken"/> for untyped data.
         /// </typeparam>
         /// <exception cref="MonoApiException">Mono returned a non-2xx status (see its subclasses).</exception>
         /// <exception cref="MonoInvalidResponseException">A 2xx response had a non-JSON body.</exception>

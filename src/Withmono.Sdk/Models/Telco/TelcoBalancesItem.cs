@@ -7,8 +7,8 @@ namespace Withmono.Sdk.Models.Telco
     /// </summary>
     public sealed class TelcoBalancesItem : MonoModel
     {
-        /// <summary>The balance id (<c>_id</c>).</summary>
-        [JsonProperty("_id")]
+        /// <summary>The balance id (<c>id</c>, as the sandbox returns it; the docs show <c>_id</c>).</summary>
+        [JsonProperty("id")]
         public string? Id { get; set; }
 
         /// <summary>The balance name, e.g. <c>Main Balance</c>, <c>Data Bundle</c>.</summary>

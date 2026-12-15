@@ -20,40 +20,41 @@ namespace Withmono.Sdk.Tests.Telco
             }
             """;
 
-        // Example response from https://docs.mono.co/api/telco-data/balances. The page prints it as a
-        // JavaScript literal (unquoted keys, trailing commas and semicolon); this is the same data as JSON.
+        // Example response from https://docs.mono.co/api/telco-data/balances: a bare array without the envelope.
+        // The page prints it as a JavaScript literal (unquoted keys, trailing commas and semicolon); this is the
+        // same data as JSON, with "id" where the docs show "_id" because the models follow the sandbox's names.
         private const string BalancesJson = """
             [
                 {
-                    "_id": "630df07fefa85f123c84ce84",
+                    "id": "630df07fefa85f123c84ce84",
                     "name": "Main Balance",
                     "type": "currency",
                     "value": 7659,
                     "unit": "ngn"
                 },
                 {
-                    "_id": "630df07fefa85f123c84ce85",
+                    "id": "630df07fefa85f123c84ce85",
                     "name": "Roaming Bundle",
                     "type": "voice",
                     "value": 300,
                     "unit": "minutes"
                 },
                 {
-                    "_id": "630df07fefa85f123c84ce86",
+                    "id": "630df07fefa85f123c84ce86",
                     "name": "GoodyBag Social Bundle",
                     "type": "data",
                     "value": 11.15,
                     "unit": "gb"
                 },
                 {
-                    "_id": "630df07fefa85f123c84ce87",
+                    "id": "630df07fefa85f123c84ce87",
                     "name": "Airtime Bonus",
                     "type": "currency",
                     "value": 1550000,
                     "unit": "ngn"
                 },
                 {
-                    "_id": "630df07fefa85f123c84ce88",
+                    "id": "630df07fefa85f123c84ce88",
                     "name": "Data Bundle",
                     "type": "data",
                     "value": 16.39,
@@ -62,7 +63,8 @@ namespace Withmono.Sdk.Tests.Telco
             ]
             """;
 
-        // Example response from https://docs.mono.co/api/telco-data/details
+        // Example response from https://docs.mono.co/api/telco-data/details: no envelope. "id" and
+        // "account_number" replace the docs' "_id" and "accountNumber", as the models follow the sandbox's names.
         private const string DetailsJson = """
             {
               "meta": {
@@ -70,13 +72,13 @@ namespace Withmono.Sdk.Tests.Telco
                 "auth_method": "mobile_banking"
               },
               "account": {
-                "_id": "630484cdca8f9f1a91234567",
+                "id": "630484cdca8f9f1a91234567",
                 "institution": {
                   "name": "Mtn",
                   "type": "PERSONAL_BANKING"
                 },
                 "name": "KING KUNTA",
-                "accountNumber": "+2347012345678",
+                "account_number": "+2347012345678",
                 "type": "telecom_account",
                 "balance": 7659,
                 "currency": "NGN",
@@ -85,10 +87,11 @@ namespace Withmono.Sdk.Tests.Telco
             }
             """;
 
-        // Example response from https://docs.mono.co/api/telco-data/identity
+        // Example response from https://docs.mono.co/api/telco-data/identity: no envelope. "full_name" replaces
+        // the docs' "fullName", as the models follow the sandbox's names.
         private const string IdentityJson = """
             {
-                "fullName": "SAMUEL OLAMIDE NOMO",
+                "full_name": "SAMUEL OLAMIDE NOMO",
                 "phone": "+2347033445599",
                 "gender": "male",
                 "bvn": null,
@@ -98,7 +101,8 @@ namespace Withmono.Sdk.Tests.Telco
             }
             """;
 
-        // Example response from https://docs.mono.co/api/telco-data/login
+        // Example response from https://docs.mono.co/api/telco-data/login, with the form field names the sandbox
+        // returns ("content_type", "min_length", "max_length") instead of the docs' camelCase ones.
         private const string LoginJson = """
             {
               "status": "successful",
@@ -111,9 +115,9 @@ namespace Withmono.Sdk.Tests.Telco
                       "type": "elements.input",
                       "name": "otp",
                       "hint": "Enter OTP",
-                      "contentType": "password",
-                      "minLength": 6,
-                      "maxLength": 6
+                      "content_type": "password",
+                      "min_length": 6,
+                      "max_length": 6
                     }
                   ]
                 }
@@ -131,12 +135,95 @@ namespace Withmono.Sdk.Tests.Telco
             }
             """;
 
-        // Example response from https://docs.mono.co/api/telco-data/token-exchange
+        // Example response from https://docs.mono.co/api/telco-data/token-exchange: no envelope.
         private const string TokenExchangeJson = """
             {
               "id": "5f171a530295e231abca1153"
             }
             """;
+
+        // The shapes the sandbox returned for the four operations documented without the envelope: the usual
+        // {status, message, timestamp, data} envelope around the data. Values are synthetic.
+        private const string SandboxBalancesJson = """
+            {
+              "status": "successful",
+              "message": "Request was succesfully completed",
+              "timestamp": "2026-01-02T03:04:05.678Z",
+              "data": [
+                { "id": "bal_000000000000000000000001", "name": "Main Balance", "type": "currency", "value": 180401, "unit": "ngn" },
+                { "id": "bal_000000000000000000000002", "name": "Extra Value", "type": "data", "value": 8.77, "unit": "mb" }
+              ]
+            }
+            """;
+
+        private const string SandboxDetailsJson = """
+            {
+              "status": "successful",
+              "message": "Request was succesfully completed",
+              "timestamp": "2026-01-02T03:04:05.678Z",
+              "data": {
+                "account": {
+                  "id": "acc_000000000000000000000001",
+                  "name": "TEST USER",
+                  "account_number": "+2348000000000",
+                  "currency": "NGN",
+                  "balance": 100000,
+                  "type": "telecom_account",
+                  "institution": { "name": "Mtn", "type": "PERSONAL_BANKING" },
+                  "bvn": null
+                },
+                "customer": {},
+                "meta": {
+                  "data_status": "AVAILABLE",
+                  "auth_method": "mobile_banking",
+                  "retrieved_data": ["identity", "balance"]
+                }
+              }
+            }
+            """;
+
+        private const string SandboxIdentityJson = """
+            {
+              "status": "successful",
+              "message": "Request was succesfully completed",
+              "timestamp": "2026-01-02T03:04:05.678Z",
+              "data": {
+                "full_name": "TEST USER",
+                "email": "test.user@example.com",
+                "phone": "08000000000",
+                "nin": null,
+                "gender": "Male",
+                "bvn": null,
+                "verified": false,
+                "dob": "2000-01-01",
+                "marital_status": "Single",
+                "address_line1": "1 Example Street",
+                "address_line2": null,
+                "created_at": "2025-01-01T00:00:00.000Z",
+                "updated_at": "2026-01-01T00:00:00.000Z"
+              }
+            }
+            """;
+
+        private const string SandboxTokenExchangeJson = """
+            {
+              "status": "successful",
+              "message": "Request was succesfully completed",
+              "timestamp": "2026-01-02T03:04:05.678Z",
+              "data": { "id": "acc_000000000000000000000001" }
+            }
+            """;
+
+        private static readonly DateTimeOffset SandboxTimestamp = new DateTimeOffset(2026, 1, 2, 3, 4, 5, 678, TimeSpan.Zero);
+
+        private static void ShouldHaveTheSandboxEnvelope(MonoResponse response)
+        {
+            response.Status.ShouldBe("successful");
+            response.Message.ShouldBe("Request was succesfully completed");
+            response.Timestamp.ShouldBe(SandboxTimestamp);
+            response.Pagination.ShouldBeNull();
+            response.DeserializationWarnings.ShouldBeEmpty();
+        }
 
         // Example response from https://docs.mono.co/api/telco-data/transactions
         private const string TransactionsJson = """
@@ -206,6 +293,7 @@ namespace Withmono.Sdk.Tests.Telco
             request.Body.ShouldBeNull();
 
             response.Status.ShouldBeNull();
+            response.Timestamp.ShouldBeNull();
             response.Message.ShouldBeNull();
             response.Pagination.ShouldBeNull();
             var data = response.Data.ShouldNotBeNull();
@@ -236,6 +324,30 @@ namespace Withmono.Sdk.Tests.Telco
             data[4].Unit.ShouldBe("gb");
             response.RawBody.ShouldBe(BalancesJson);
             response.DeserializationWarnings.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task TelcoBalancesAsync_unwraps_the_enveloped_sandbox_reply()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(SandboxBalancesJson);
+
+            var response = await client.Telco.TelcoBalancesAsync("acc_000000000000000000000001");
+
+            http.SingleRequest.PathAndQuery.ShouldBe("/v2/accounts/acc_000000000000000000000001/balances");
+            ShouldHaveTheSandboxEnvelope(response);
+            var data = response.Data.ShouldNotBeNull();
+            data.Count.ShouldBe(2);
+            data[0].Id.ShouldBe("bal_000000000000000000000001");
+            data[0].Name.ShouldBe("Main Balance");
+            data[0].Type.ShouldBe("currency");
+            data[0].Value.ShouldBe(180401m);
+            data[0].Unit.ShouldBe("ngn");
+            data[0].AdditionalProperties.ShouldBeEmpty();
+            data[1].Id.ShouldBe("bal_000000000000000000000002");
+            data[1].Value.ShouldBe(8.77m);
+            data[1].Unit.ShouldBe("mb");
+            response.Json.ShouldBeOfType<JObject>();
         }
 
         [Theory]
@@ -280,6 +392,7 @@ namespace Withmono.Sdk.Tests.Telco
             request.Body.ShouldBeNull();
 
             response.Status.ShouldBeNull();
+            response.Timestamp.ShouldBeNull();
             response.Message.ShouldBeNull();
             response.Pagination.ShouldBeNull();
             var data = response.Data.ShouldNotBeNull();
@@ -302,6 +415,38 @@ namespace Withmono.Sdk.Tests.Telco
             institution.Type.ShouldBe("PERSONAL_BANKING");
             institution.AdditionalProperties.ShouldBeEmpty();
             response.DeserializationWarnings.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task TelcoDetailsAsync_unwraps_the_enveloped_sandbox_reply()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(SandboxDetailsJson);
+
+            var response = await client.Telco.TelcoDetailsAsync("acc_000000000000000000000001");
+
+            http.SingleRequest.PathAndQuery.ShouldBe("/v2/accounts/acc_000000000000000000000001");
+            ShouldHaveTheSandboxEnvelope(response);
+            var data = response.Data.ShouldNotBeNull();
+            data.AdditionalProperties.ShouldBeEmpty();
+            var account = data.Account.ShouldNotBeNull();
+            account.Id.ShouldBe("acc_000000000000000000000001");
+            account.Name.ShouldBe("TEST USER");
+            account.AccountNumber.ShouldBe("+2348000000000");
+            account.Currency.ShouldBe("NGN");
+            account.Balance.ShouldBe(100000m);
+            account.Type.ShouldBe("telecom_account");
+            account.Bvn.ShouldBeNull();
+            account.AdditionalProperties.ShouldBeEmpty();
+            var institution = account.Institution.ShouldNotBeNull();
+            institution.Name.ShouldBe("Mtn");
+            institution.Type.ShouldBe("PERSONAL_BANKING");
+            data.Customer.ShouldBeOfType<JObject>().Count.ShouldBe(0);
+            var meta = data.Meta.ShouldNotBeNull();
+            meta.DataStatus.ShouldBe("AVAILABLE");
+            meta.AuthMethod.ShouldBe("mobile_banking");
+            meta.RetrievedData.ShouldBe(new[] { "identity", "balance" });
+            meta.AdditionalProperties.ShouldBeEmpty();
         }
 
         [Theory]
@@ -346,6 +491,8 @@ namespace Withmono.Sdk.Tests.Telco
             request.Body.ShouldBeNull();
 
             response.Status.ShouldBeNull();
+            response.Message.ShouldBeNull();
+            response.Timestamp.ShouldBeNull();
             var data = response.Data.ShouldNotBeNull();
             data.FullName.ShouldBe("SAMUEL OLAMIDE NOMO");
             data.Phone.ShouldBe("+2347033445599");
@@ -356,6 +503,49 @@ namespace Withmono.Sdk.Tests.Telco
             data.UpdatedAt.ShouldBe("2024-07-17T11:16:49.632Z");
             data.AdditionalProperties.ShouldBeEmpty();
             response.DeserializationWarnings.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task TelcoIdentityAsync_unwraps_the_enveloped_sandbox_reply()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(SandboxIdentityJson);
+
+            var response = await client.Telco.TelcoIdentityAsync("acc_000000000000000000000001");
+
+            http.SingleRequest.PathAndQuery.ShouldBe("/v2/accounts/acc_000000000000000000000001/identity");
+            ShouldHaveTheSandboxEnvelope(response);
+            var data = response.Data.ShouldNotBeNull();
+            data.FullName.ShouldBe("TEST USER");
+            data.Email.ShouldBe("test.user@example.com");
+            data.Phone.ShouldBe("08000000000");
+            data.Nin.ShouldBeNull();
+            data.Gender.ShouldBe("Male");
+            data.Bvn.ShouldBeNull();
+            data.Verified.ShouldBe(false);
+            data.Dob.ShouldBe("2000-01-01");
+            data.MaritalStatus.ShouldBe("Single");
+            data.AddressLine1.ShouldBe("1 Example Street");
+            data.AddressLine2.ShouldBeNull();
+            data.CreatedAt.ShouldBe("2025-01-01T00:00:00.000Z");
+            data.UpdatedAt.ShouldBe("2026-01-01T00:00:00.000Z");
+            data.AdditionalProperties.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task TelcoIdentityAsync_reads_a_bare_body_with_status_but_no_data_as_the_data()
+        {
+            // Envelope detection needs a "data" key: a bare identity that happens to carry "status" stays bare.
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson("""{"full_name":"TEST USER","status":"active","message":"hi"}""");
+
+            var response = await client.Telco.TelcoIdentityAsync("acc_1");
+
+            response.Status.ShouldBeNull();
+            response.Message.ShouldBeNull();
+            var data = response.Data.ShouldNotBeNull();
+            data.FullName.ShouldBe("TEST USER");
+            data.AdditionalProperties["status"]!.Value<string>().ShouldBe("active");
         }
 
         [Theory]
@@ -539,10 +729,30 @@ namespace Withmono.Sdk.Tests.Telco
             request.ShouldHaveJsonBody("""{"code":"code_AwEo6hTHJtUiKE99r1ca"}""");
 
             response.Status.ShouldBeNull();
+            response.Message.ShouldBeNull();
+            response.Timestamp.ShouldBeNull();
             var data = response.Data.ShouldNotBeNull();
             data.Id.ShouldBe("5f171a530295e231abca1153");
             data.AdditionalProperties.ShouldBeEmpty();
             response.DeserializationWarnings.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task TelcoTokenExchangeAsync_unwraps_the_enveloped_sandbox_reply()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(SandboxTokenExchangeJson);
+
+            var response = await client.Telco.TelcoTokenExchangeAsync(new TelcoTokenExchangeRequest { Code = "code_test" });
+
+            var request = http.SingleRequest;
+            request.Method.ShouldBe(HttpMethod.Post);
+            request.PathAndQuery.ShouldBe("/v2/accounts/auth");
+            request.ShouldHaveJsonBody("""{"code":"code_test"}""");
+            ShouldHaveTheSandboxEnvelope(response);
+            var data = response.Data.ShouldNotBeNull();
+            data.Id.ShouldBe("acc_000000000000000000000001");
+            data.AdditionalProperties.ShouldBeEmpty();
         }
 
         [Fact]

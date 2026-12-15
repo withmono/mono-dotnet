@@ -64,10 +64,10 @@ namespace Withmono.Sdk.Http
         public bool IsMultipart => FormFields.Count > 0 || Files.Count > 0;
 
         /// <summary>
-        /// True when the endpoint does not use the <c>{status, message, data}</c> envelope and the whole
-        /// response body is deserialized into the data type.
+        /// How the response body is read: through the <c>{status, message, data}</c> envelope (the default),
+        /// whole as the data, or either, depending on the body.
         /// </summary>
-        public bool Unenveloped { get; private set; }
+        public MonoEnvelopeMode EnvelopeMode { get; private set; } = MonoEnvelopeMode.Enveloped;
 
         public static MonoRequest Get(string path) => new MonoRequest(HttpMethod.Get, path);
 
@@ -150,7 +150,18 @@ namespace Withmono.Sdk.Http
         /// <summary>Marks the response as un-enveloped: the whole body is deserialized into the data type.</summary>
         public MonoRequest AsUnenveloped()
         {
-            Unenveloped = true;
+            EnvelopeMode = MonoEnvelopeMode.Unenveloped;
+            return this;
+        }
+
+        /// <summary>
+        /// Lets the response decide: a JSON object with <c>data</c> alongside <c>status</c> and/or
+        /// <c>message</c> is read as the standard envelope; any other body is deserialized whole into the data
+        /// type, as with <see cref="AsUnenveloped"/>.
+        /// </summary>
+        public MonoRequest AsEnvelopeDetected()
+        {
+            EnvelopeMode = MonoEnvelopeMode.Detect;
             return this;
         }
 

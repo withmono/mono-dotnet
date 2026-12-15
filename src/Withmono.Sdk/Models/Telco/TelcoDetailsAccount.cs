@@ -8,8 +8,8 @@ namespace Withmono.Sdk.Models.Telco
     /// </summary>
     public sealed class TelcoDetailsAccount : MonoModel
     {
-        /// <summary>The account id (<c>_id</c>).</summary>
-        [JsonProperty("_id")]
+        /// <summary>The account id (<c>id</c>, as the sandbox returns it; the docs show <c>_id</c>).</summary>
+        [JsonProperty("id")]
         public string? Id { get; set; }
 
         /// <summary>The telco provider.</summary>
@@ -20,8 +20,11 @@ namespace Withmono.Sdk.Models.Telco
         [JsonProperty("name")]
         public string? Name { get; set; }
 
-        /// <summary>The connected phone number, e.g. <c>+2347012345678</c> (<c>accountNumber</c>).</summary>
-        [JsonProperty("accountNumber")]
+        /// <summary>
+        /// The connected phone number, e.g. <c>+2347012345678</c> (<c>account_number</c>, as the sandbox returns
+        /// it; the docs show <c>accountNumber</c>).
+        /// </summary>
+        [JsonProperty("account_number")]
         public string? AccountNumber { get; set; }
 
         /// <summary>The account type, e.g. <c>telecom_account</c>.</summary>

@@ -13,9 +13,12 @@ namespace Withmono.Sdk.Telco
     /// <see cref="TelcoOtpVerificationAsync"/> with that session id (returns a temporary code), then
     /// <see cref="TelcoTokenExchangeAsync"/> (returns the permanent telco account id used by the data
     /// operations). Some Telco paths are the same as Connect paths; the Telco operations are separate
-    /// methods with their own models because their documented responses differ. Mono documents several
-    /// Telco responses without the standard <c>status</c>/<c>message</c>/<c>data</c> envelope; for those,
-    /// <see cref="MonoResponse{T}.Data"/> is the whole body and <see cref="MonoResponse.Status"/> is null.
+    /// methods with their own models because their documented responses differ. Mono documents the Balances,
+    /// Details, Identity and Token exchange responses without the standard <c>status</c>/<c>message</c>/<c>data</c>
+    /// envelope, but the sandbox returns them inside it, so both are accepted: an enveloped reply is read like
+    /// any other (<see cref="MonoResponse{T}.Data"/> from <c>data</c>, <see cref="MonoResponse.Status"/> and
+    /// <see cref="MonoResponse.Message"/> set), and any other body is read whole as
+    /// <see cref="MonoResponse{T}.Data"/>, with <see cref="MonoResponse.Status"/> null.
     /// </remarks>
     public interface ITelcoResource
     {
@@ -26,7 +29,7 @@ namespace Withmono.Sdk.Telco
         /// <param name="id">The telco account id returned from token exchange.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <returns>The balances. The documented response is a bare JSON array without the standard envelope.</returns>
+        /// <returns>The balances. Read from the envelope's <c>data</c> (as the sandbox returns it) or from a bare JSON array (as documented).</returns>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<IReadOnlyList<TelcoBalancesItem>>> TelcoBalancesAsync(
             string id,
@@ -40,7 +43,7 @@ namespace Withmono.Sdk.Telco
         /// <param name="id">The telco account id returned from token exchange.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <returns>The account. The documented response has no standard envelope, so the data is the whole body.</returns>
+        /// <returns>The account. Read from the envelope's <c>data</c> (as the sandbox returns it) or from the whole body (as documented, without the envelope).</returns>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<TelcoDetailsData>> TelcoDetailsAsync(
             string id,
@@ -54,7 +57,7 @@ namespace Withmono.Sdk.Telco
         /// <param name="id">The telco account id returned from token exchange.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <returns>The identity. The documented response has no standard envelope, so the data is the whole body.</returns>
+        /// <returns>The identity. Read from the envelope's <c>data</c> (as the sandbox returns it) or from the whole body (as documented, without the envelope).</returns>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<TelcoIdentityData>> TelcoIdentityAsync(
             string id,
@@ -103,7 +106,7 @@ namespace Withmono.Sdk.Telco
         /// <param name="request">The code returned by <see cref="TelcoOtpVerificationAsync"/>.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <returns>The account id. The documented response has no standard envelope, so the data is the whole body.</returns>
+        /// <returns>The account id. Read from the envelope's <c>data</c> (as the sandbox returns it) or from the whole body (as documented, without the envelope).</returns>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<TelcoTokenExchangeData>> TelcoTokenExchangeAsync(
             TelcoTokenExchangeRequest request,

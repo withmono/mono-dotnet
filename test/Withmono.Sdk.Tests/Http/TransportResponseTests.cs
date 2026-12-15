@@ -186,6 +186,79 @@ namespace Withmono.Sdk.Tests.Http
             response.Data.ShouldNotBeNull().Count.ShouldBe(2);
         }
 
+        private static Task<MonoResponse<T>> SendDetectedAsync<T>(string body)
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(body);
+            return client.Transport.SendAsync<T>(MonoRequest.Get("/x").AsEnvelopeDetected(), null, default);
+        }
+
+        [Theory]
+        [InlineData("""{"status":"successful","message":"ok","timestamp":"2024-05-22T06:44:42.884Z","data":{"id":"abc","amount":12.5}}""")]
+        [InlineData("""{"status":"successful","data":{"id":"abc","amount":12.5}}""")]
+        [InlineData("""{"message":"ok","data":{"id":"abc","amount":12.5}}""")]
+        public async Task Detected_envelope_is_unwrapped_when_data_sits_beside_status_or_message(string body)
+        {
+            var response = await SendDetectedAsync<Item>(body);
+
+            var data = response.Data.ShouldNotBeNull();
+            data.Id.ShouldBe("abc");
+            data.Amount.ShouldBe(12.5m);
+            data.AdditionalProperties.ShouldBeEmpty();
+            response.DeserializationWarnings.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task Detected_envelope_populates_the_envelope_fields()
+        {
+            var response = await SendDetectedAsync<IReadOnlyList<Item>>(
+                """{"status":"successful","message":"ok","timestamp":"2024-05-22T06:44:42.884Z","data":[{"id":"1"},{"id":"2"}]}""");
+
+            response.Status.ShouldBe("successful");
+            response.Message.ShouldBe("ok");
+            response.Timestamp.ShouldBe(new DateTimeOffset(2024, 5, 22, 6, 44, 42, 884, TimeSpan.Zero));
+            response.Data.ShouldNotBeNull().Count.ShouldBe(2);
+            response.Data[1].Id.ShouldBe("2");
+        }
+
+        [Theory]
+        [InlineData("""{"id":"abc","status":"active","message":"hi"}""")] // status/message, no data
+        [InlineData("""{"id":"abc","data":"x"}""")] // data, no status/message
+        public async Task Detected_body_without_the_envelope_is_deserialized_whole(string body)
+        {
+            var response = await SendDetectedAsync<Item>(body);
+
+            response.Data.ShouldNotBeNull().Id.ShouldBe("abc");
+            response.Status.ShouldBeNull();
+            response.Message.ShouldBeNull();
+            response.Timestamp.ShouldBeNull();
+            response.Pagination.ShouldBeNull();
+            response.DeserializationWarnings.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task Detected_bare_array_is_deserialized_whole()
+        {
+            var response = await SendDetectedAsync<IReadOnlyList<Item>>("""[{"id":"1"},{"id":"2"}]""");
+
+            response.Data.ShouldNotBeNull().Count.ShouldBe(2);
+            response.Status.ShouldBeNull();
+            response.DeserializationWarnings.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task Detected_empty_body_yields_an_empty_response()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.Enqueue(HttpStatusCode.NoContent);
+
+            var response = await client.Transport.SendAsync<Item>(MonoRequest.Get("/x").AsEnvelopeDetected(), null, default);
+
+            response.Data.ShouldBeNull();
+            response.Json.ShouldBeNull();
+            response.Status.ShouldBeNull();
+        }
+
         [Fact]
         public async Task Raw_body_and_json_are_preserved_exactly()
         {

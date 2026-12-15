@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Newtonsoft.Json;
 
 namespace Withmono.Sdk.Models.Telco
@@ -14,5 +15,12 @@ namespace Withmono.Sdk.Models.Telco
         /// <summary>The authentication method, e.g. <c>mobile_banking</c>.</summary>
         [JsonProperty("auth_method")]
         public string? AuthMethod { get; set; }
+
+        /// <summary>
+        /// The kinds of data retrieved for the account, e.g. <c>identity</c>, <c>balance</c>. Not in the docs;
+        /// returned by the sandbox.
+        /// </summary>
+        [JsonProperty("retrieved_data")]
+        public IReadOnlyList<string>? RetrievedData { get; set; }
     }
 }

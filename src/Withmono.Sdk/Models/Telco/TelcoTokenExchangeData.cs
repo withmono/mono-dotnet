@@ -3,7 +3,7 @@ using Newtonsoft.Json;
 namespace Withmono.Sdk.Models.Telco
 {
     /// <summary>
-    /// The whole body of a Telco Token exchange response (<see cref="Withmono.Sdk.Telco.ITelcoResource.TelcoTokenExchangeAsync"/>); the docs show it without the standard envelope.
+    /// The data of a Telco Token exchange response (<see cref="Withmono.Sdk.Telco.ITelcoResource.TelcoTokenExchangeAsync"/>): the envelope's <c>data</c>, or the whole body when it has no envelope.
     /// </summary>
     public sealed class TelcoTokenExchangeData : MonoModel
     {

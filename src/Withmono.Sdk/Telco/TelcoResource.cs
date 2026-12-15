@@ -11,8 +11,9 @@ namespace Withmono.Sdk.Telco
     public sealed class TelcoResource : ITelcoResource
     {
         // Several Telco routes are the same as Connect routes (/v2/accounts/...) but stay separate methods
-        // because the documented responses differ. Responses documented without the usual
-        // {status, message, data} envelope are requested with AsUnenveloped().
+        // because the documented responses differ. Balances, Details, Identity and Token exchange are documented
+        // without the usual {status, message, data} envelope, but the sandbox wraps them in it, so they are
+        // requested with AsEnvelopeDetected(): an enveloped reply is unwrapped, any other body is the data.
 
         // Required header of OTP verification, carrying the session id returned by Login.
         private const string SessionIdHeader = "x-session-id";
@@ -30,9 +31,9 @@ namespace Withmono.Sdk.Telco
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            // Documented as a bare JSON array.
+            // Documented as a bare JSON array; the sandbox wraps the array in the envelope.
             var path = $"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/balances";
-            var httpRequest = MonoRequest.Get(path).AsUnenveloped();
+            var httpRequest = MonoRequest.Get(path).AsEnvelopeDetected();
             return _transport.SendAsync<IReadOnlyList<TelcoBalancesItem>>(httpRequest, options, cancellationToken);
         }
 
@@ -42,9 +43,9 @@ namespace Withmono.Sdk.Telco
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            // Documented as { "meta": {...}, "account": {...} } with no envelope.
+            // Documented as { "meta": {...}, "account": {...} } with no envelope; the sandbox wraps it in one.
             var path = $"/v2/accounts/{MonoPath.Segment(id, nameof(id))}";
-            var httpRequest = MonoRequest.Get(path).AsUnenveloped();
+            var httpRequest = MonoRequest.Get(path).AsEnvelopeDetected();
             return _transport.SendAsync<TelcoDetailsData>(httpRequest, options, cancellationToken);
         }
 
@@ -54,9 +55,9 @@ namespace Withmono.Sdk.Telco
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            // Documented as a bare identity object.
+            // Documented as a bare identity object; the sandbox wraps it in the envelope.
             var path = $"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/identity";
-            var httpRequest = MonoRequest.Get(path).AsUnenveloped();
+            var httpRequest = MonoRequest.Get(path).AsEnvelopeDetected();
             return _transport.SendAsync<TelcoIdentityData>(httpRequest, options, cancellationToken);
         }
 
@@ -92,9 +93,9 @@ namespace Withmono.Sdk.Telco
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            // Documented as a bare { "id": "..." } object.
+            // Documented as a bare { "id": "..." } object; the sandbox wraps it in the envelope.
             MonoPath.NotNull(request, nameof(request));
-            var httpRequest = MonoRequest.Post("/v2/accounts/auth").WithBody(request).AsUnenveloped();
+            var httpRequest = MonoRequest.Post("/v2/accounts/auth").WithBody(request).AsEnvelopeDetected();
             return _transport.SendAsync<TelcoTokenExchangeData>(httpRequest, options, cancellationToken);
         }
 
