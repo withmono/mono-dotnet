@@ -7,7 +7,7 @@ namespace Withmono.Sdk.Models.Connect
     /// </summary>
     public sealed class TransactionCategorisationRecordsTransaction : MonoModel
     {
-        /// <summary>The transaction id (the <c>Id</c> column of the uploaded file).</summary>
+        /// <summary>The transaction id (the <c>Id</c> column of the uploaded file); absent in Mono's sandbox replies.</summary>
         [JsonProperty("id")]
         public string? Id { get; set; }
 

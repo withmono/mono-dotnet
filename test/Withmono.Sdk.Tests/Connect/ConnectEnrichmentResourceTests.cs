@@ -242,6 +242,74 @@ namespace Withmono.Sdk.Tests.Connect
             }
             """;
 
+        // Shaped like Mono's sandbox reply to Transaction Categorisation Records: "app" is an object and the
+        // transactions have no "id". The second record has a string "app" as the docs show. All values are synthetic.
+        private const string TransactionCategorisationRecordsSandboxJson = """
+            {
+                "status": "successful",
+                "message": "Data retrieved successfully",
+                "timestamp": "2026-01-02T03:04:05.000Z",
+                "data": [
+                    {
+                        "transactions": [
+                            { "type": "debit", "narration": "TEST TRANSFER TO PAYEE", "category": "transfer" },
+                            { "type": "credit", "narration": "TEST MONTHLY SALARY", "category": "salary" }
+                        ],
+                        "app": {},
+                        "created_at": "2026-01-02T03:04:05.000Z",
+                        "updated_at": "2026-01-02T03:04:05.000Z"
+                    },
+                    {
+                        "transactions": [
+                            { "type": "debit", "narration": "TEST BANK CHARGE", "category": "bank_charges" }
+                        ],
+                        "app": "app_0001",
+                        "created_at": "2026-01-01T03:04:05.000Z",
+                        "updated_at": "2026-01-01T03:04:05.000Z"
+                    }
+                ]
+            }
+            """;
+
+        // Shaped like Mono's sandbox reply to Transaction Metadata Records: "app" is an object and the transactions
+        // have no "id". The second record has a string "app" as the docs show. All values are synthetic.
+        private const string TransactionMetadataRecordsSandboxJson = """
+            {
+                "status": "successful",
+                "message": "Data retrieved successfully",
+                "timestamp": "2026-01-02T03:04:05.000Z",
+                "data": [
+                    {
+                        "transactions": [
+                            {
+                                "type": "debit",
+                                "narration": "TEST AIRTIME PURCHASE",
+                                "metadata": {
+                                    "category": "phone_internet",
+                                    "channel": "N/A",
+                                    "payee": "N/A",
+                                    "payment_method": "N/A",
+                                    "ref_num": "N/A",
+                                    "payment_processor": "N/A",
+                                    "location": "N/A",
+                                    "reason": "AIRTIME"
+                                }
+                            }
+                        ],
+                        "app": {},
+                        "created_at": "2026-01-02T03:04:05.000Z",
+                        "updated_at": "2026-01-02T03:04:05.000Z"
+                    },
+                    {
+                        "transactions": [],
+                        "app": "app_0001",
+                        "created_at": "2026-01-01T03:04:05.000Z",
+                        "updated_at": "2026-01-01T03:04:05.000Z"
+                    }
+                ]
+            }
+            """;
+
         // https://docs.mono.co/api/bank-data/enrichment/transaction-metadata-records
         // Shortened to the first, third and fourth transactions; the docs' trailing comma after the record
         // (not valid JSON) is removed.
@@ -563,7 +631,7 @@ namespace Withmono.Sdk.Tests.Connect
             pagination.Next.ShouldBeNull();
 
             var item = response.Data.ShouldNotBeNull().ShouldHaveSingleItem();
-            item.App.ShouldBe("65f1890bf39b56b");
+            item.App.ShouldNotBeNull().Value<string>().ShouldBe("65f1890bf39b56b");
             item.CreatedAt.ShouldBe("2024-06-06T08:26:35.788Z");
             item.UpdatedAt.ShouldBe("2024-06-06T08:26:35.995Z");
             item.AdditionalProperties.ShouldBeEmpty();
@@ -579,6 +647,31 @@ namespace Withmono.Sdk.Tests.Connect
             transactions[3].Type.ShouldBe("credit");
             transactions[4].Narration.ShouldNotBeNull().ShouldStartWith("1100062303209366201|currency exchange");
             response.DeserializationWarnings.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task TransactionCategorisationRecordsAsync_maps_the_sandbox_reply_with_an_object_app()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(TransactionCategorisationRecordsSandboxJson);
+
+            var response = await client.Connect.Enrichment.TransactionCategorisationRecordsAsync();
+
+            response.DeserializationWarnings.ShouldBeEmpty();
+            var items = response.Data.ShouldNotBeNull();
+            items.Count.ShouldBe(2);
+            items[0].App.ShouldBeOfType<JObject>().Count.ShouldBe(0);
+            items[0].CreatedAt.ShouldBe("2026-01-02T03:04:05.000Z");
+            items[0].AdditionalProperties.ShouldBeEmpty();
+            var transactions = items[0].Transactions.ShouldNotBeNull();
+            transactions.Count.ShouldBe(2);
+            transactions[0].Id.ShouldBeNull();
+            transactions[0].Type.ShouldBe("debit");
+            transactions[0].Narration.ShouldBe("TEST TRANSFER TO PAYEE");
+            transactions[0].Category.ShouldBe("transfer");
+            transactions[0].AdditionalProperties.ShouldBeEmpty();
+            transactions[1].Category.ShouldBe("salary");
+            items[1].App.ShouldNotBeNull().Value<string>().ShouldBe("app_0001");
         }
 
         // ---- Transaction Categorisation (Upload) ----
@@ -682,7 +775,7 @@ namespace Withmono.Sdk.Tests.Connect
             pagination.Pages.ShouldBe(1);
 
             var item = response.Data.ShouldNotBeNull().ShouldHaveSingleItem();
-            item.App.ShouldBe("620fbe5f8b16");
+            item.App.ShouldNotBeNull().Value<string>().ShouldBe("620fbe5f8b16");
             item.CreatedAt.ShouldBe("2024-06-03T14:53:25.592Z");
             item.UpdatedAt.ShouldBe("2024-06-03T14:53:26.030Z");
             item.AdditionalProperties.ShouldBeEmpty();
@@ -707,6 +800,32 @@ namespace Withmono.Sdk.Tests.Connect
             second.Reason.ShouldBe("vat");
             transactions[2].Type.ShouldBe("credit");
             response.DeserializationWarnings.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task TransactionMetadataRecordsAsync_maps_the_sandbox_reply_with_an_object_app()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(TransactionMetadataRecordsSandboxJson);
+
+            var response = await client.Connect.Enrichment.TransactionMetadataRecordsAsync();
+
+            response.DeserializationWarnings.ShouldBeEmpty();
+            var items = response.Data.ShouldNotBeNull();
+            items.Count.ShouldBe(2);
+            items[0].App.ShouldBeOfType<JObject>().Count.ShouldBe(0);
+            items[0].UpdatedAt.ShouldBe("2026-01-02T03:04:05.000Z");
+            items[0].AdditionalProperties.ShouldBeEmpty();
+            var transaction = items[0].Transactions.ShouldNotBeNull().ShouldHaveSingleItem();
+            transaction.Id.ShouldBeNull();
+            transaction.Type.ShouldBe("debit");
+            transaction.Narration.ShouldBe("TEST AIRTIME PURCHASE");
+            transaction.AdditionalProperties.ShouldBeEmpty();
+            var metadata = transaction.Metadata.ShouldNotBeNull();
+            metadata.Category.ShouldBe("phone_internet");
+            metadata.Reason.ShouldBe("AIRTIME");
+            metadata.AdditionalProperties.ShouldBeEmpty();
+            items[1].App.ShouldNotBeNull().Value<string>().ShouldBe("app_0001");
         }
 
         // ---- Transaction Metadata (Upload) ----

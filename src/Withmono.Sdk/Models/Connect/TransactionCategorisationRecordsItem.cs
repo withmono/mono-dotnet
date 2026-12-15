@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace Withmono.Sdk.Models.Connect
 {
@@ -12,9 +13,12 @@ namespace Withmono.Sdk.Models.Connect
         [JsonProperty("transactions")]
         public IReadOnlyList<TransactionCategorisationRecordsTransaction>? Transactions { get; set; }
 
-        /// <summary>The id of the app that owns the record.</summary>
+        /// <summary>
+        /// The app that owns the record. The docs show the app id as a string; Mono's sandbox returns an object
+        /// (<c>{}</c>), so either shape may be returned.
+        /// </summary>
         [JsonProperty("app")]
-        public string? App { get; set; }
+        public JToken? App { get; set; }
 
         /// <summary>When the record was created (ISO 8601).</summary>
         [JsonProperty("created_at")]
