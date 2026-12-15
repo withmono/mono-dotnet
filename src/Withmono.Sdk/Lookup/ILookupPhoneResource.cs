@@ -31,14 +31,14 @@ namespace Withmono.Sdk.Lookup
             CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Phone Number NIN Lookup on the bare <c>/v3/lookup/phone</c> route. Mono lists this operation but
-        /// publishes no API reference page for it: the request fields and the response shape are undocumented, so
-        /// the body is whatever is put in <see cref="MonoModel.AdditionalProperties"/> of the request and the
-        /// response data is returned untyped. The documented flow is
-        /// <see cref="InitiatePhoneNumberNinLookupAsync"/> followed by <see cref="VerifyPhoneNumberNinOtpAsync"/>.
+        /// Phone Number NIN Lookup on the bare <c>/v3/lookup/phone</c> route. Mono lists this operation but it is
+        /// not in Mono's API reference: the request declares <c>phone_number</c> (any other field goes through
+        /// <see cref="MonoModel.AdditionalProperties"/> of the request) and the response data is returned untyped.
+        /// The documented flow is <see cref="InitiatePhoneNumberNinLookupAsync"/> followed by
+        /// <see cref="VerifyPhoneNumberNinOtpAsync"/>.
         /// <para><c>POST /v3/lookup/phone</c> - no API reference page</para>
         /// </summary>
-        /// <param name="request">The request body; its fields are undocumented, so set them through <see cref="MonoModel.AdditionalProperties"/>.</param>
+        /// <param name="request">The phone number to look up.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>

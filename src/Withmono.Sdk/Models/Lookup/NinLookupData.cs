@@ -189,6 +189,22 @@ namespace Withmono.Sdk.Models.Lookup
         [JsonProperty("vnin")]
         public string? VNin { get; set; }
 
+        /// <summary>The maiden name. Not in the docs' examples; returned by Mono's sandbox (as <c>null</c>).</summary>
+        [JsonProperty("maiden_name")]
+        public string? MaidenName { get; set; }
+
+        /// <summary>The <c>nspokenlang</c> field. Not in the docs' examples; returned by Mono's sandbox (as <c>null</c>).</summary>
+        [JsonProperty("nspokenlang")]
+        public string? NSpokenLang { get; set; }
+
+        /// <summary>The state of origin. Not in the docs' examples; returned by Mono's sandbox.</summary>
+        [JsonProperty("state_of_origin")]
+        public string? StateOfOrigin { get; set; }
+
+        /// <summary>The local government area of origin. Not in the docs' examples; returned by Mono's sandbox (as <c>null</c>).</summary>
+        [JsonProperty("lga_origin")]
+        public string? LgaOrigin { get; set; }
+
         /// <summary>The central id (JSON name <c>central_iD</c>, as documented).</summary>
         [JsonProperty("central_iD")]
         public string? CentralId { get; set; }

@@ -30,8 +30,8 @@ namespace Withmono.Sdk.Models.Payments
         [JsonProperty("fee")]
         public decimal? Fee { get; set; }
 
-        /// <summary>Who bears the fee, e.g. <c>business</c>.</summary>
-        [JsonProperty("feeBearer")]
+        /// <summary>Who bears the fee, e.g. <c>business</c> or <c>customer</c>. Mono sends <c>fee_bearer</c>; the docs' example shows <c>feeBearer</c>.</summary>
+        [JsonProperty("fee_bearer")]
         public string? FeeBearer { get; set; }
 
         /// <summary>The payment type, e.g. <c>onetime-debit</c> or <c>variable-debit</c>.</summary>
@@ -58,17 +58,21 @@ namespace Withmono.Sdk.Models.Payments
         [JsonProperty("reference")]
         public string? Reference { get; set; }
 
-        /// <summary>Whether the payment was made with a live key.</summary>
-        [JsonProperty("liveMode")]
+        /// <summary>Whether the payment was made with a live key. Mono sends <c>live_mode</c>; the docs' example shows <c>liveMode</c>.</summary>
+        [JsonProperty("live_mode")]
         public bool? LiveMode { get; set; }
 
         /// <summary>The account that paid.</summary>
         [JsonProperty("account")]
         public VerifyPaymentStatusAccount? Account { get; set; }
 
-        /// <summary>The customer id.</summary>
+        /// <summary>
+        /// The customer, exactly as returned by Mono: either the customer id as a JSON string (as in the documented
+        /// example) or a customer object such as <c>{"id": ..., "name": ..., "created_at": ..., "updated_at": ...}</c>
+        /// (as Fetch all Payments returns it). Null when absent or <c>null</c>.
+        /// </summary>
         [JsonProperty("customer")]
-        public string? Customer { get; set; }
+        public JToken? Customer { get; set; }
 
         /// <summary>Whether the payment has been refunded.</summary>
         [JsonProperty("refunded")]

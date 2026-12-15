@@ -128,20 +128,19 @@ namespace Withmono.Sdk.Tests.Lookup
         public async Task PhoneNumberNinLookupAsync_posts_to_the_bare_route_and_returns_untyped_data()
         {
             var (client, http) = MonoTestClient.Create();
-            http.EnqueueJson("""{"status":"successful","message":"Lookup Successful","data":{"nin":"35012345678"}}""");
+            http.EnqueueJson("""{"status":"successful","message":"Lookup Successful","data":{"nin":"10000000002"}}""");
 
-            var body = new PhoneNumberNinLookupRequest();
-            body.AdditionalProperties["phone_number"] = "07012300000";
-            var response = await client.Lookup.Phone.PhoneNumberNinLookupAsync(body);
+            var response = await client.Lookup.Phone.PhoneNumberNinLookupAsync(
+                new PhoneNumberNinLookupRequest { PhoneNumber = "08000000001" });
 
             var request = http.SingleRequest;
             request.Method.ShouldBe(HttpMethod.Post);
             request.PathAndQuery.ShouldBe("/v3/lookup/phone");
-            request.ShouldHaveJsonBody("""{"phone_number":"07012300000"}""");
+            request.ShouldHaveJsonBody("""{"phone_number":"08000000001"}""");
 
             response.Status.ShouldBe("successful");
             var data = response.Data.ShouldBeOfType<JObject>();
-            ((string?)data["nin"]).ShouldBe("35012345678");
+            ((string?)data["nin"]).ShouldBe("10000000002");
             response.DeserializationWarnings.ShouldBeEmpty();
         }
 

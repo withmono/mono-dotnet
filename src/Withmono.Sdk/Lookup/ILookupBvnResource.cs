@@ -35,14 +35,14 @@ namespace Withmono.Sdk.Lookup
             CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Fetch BVN Details on the bare <c>/v3/lookup/bvn</c> route. Mono lists this operation but publishes no
-        /// API reference page for it: the request fields and the response shape are undocumented, so the body is
-        /// whatever is put in <see cref="MonoModel.AdditionalProperties"/> of the request and the response data
-        /// is returned untyped. Prefer <see cref="FetchBvnDetailsAsync"/>, the documented operation. If the route
-        /// needs a session id, set <see cref="RequestOptions.SessionId"/>.
+        /// Fetch BVN Details on the bare <c>/v3/lookup/bvn</c> route. Mono lists this operation but it is not in
+        /// Mono's API reference: the request declares <c>bvn</c> (any other field goes through
+        /// <see cref="MonoModel.AdditionalProperties"/> of the request) and the response data is returned untyped.
+        /// Prefer <see cref="FetchBvnDetailsAsync"/>, the documented operation. If the route needs a session id,
+        /// set <see cref="RequestOptions.SessionId"/>.
         /// <para><c>POST /v3/lookup/bvn</c> - no API reference page</para>
         /// </summary>
-        /// <param name="request">The request body; its fields are undocumented, so set them through <see cref="MonoModel.AdditionalProperties"/>.</param>
+        /// <param name="request">The BVN to look up.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>

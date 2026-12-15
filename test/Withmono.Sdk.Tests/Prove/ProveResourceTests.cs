@@ -331,6 +331,26 @@ namespace Withmono.Sdk.Tests.Prove
         }
 
         [Fact]
+        public async Task InitiateProveAsync_always_sends_bank_accounts()
+        {
+            // Mono rejects a request without bank_accounts ("bank_accounts must be a boolean value"), so it is sent
+            // as false when the caller does not set it.
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(InitiateProveJson);
+
+            await client.Prove.InitiateProveAsync(new InitiateProveRequest
+            {
+                Customer = new InitiateProveCustomer { Name = "Test Customer", Email = "test@example.com" },
+                Reference = "test-ref-0001",
+                KycLevel = "tier_1",
+            });
+
+            http.SingleRequest.ShouldHaveJsonBody("""
+                {"customer":{"name":"Test Customer","email":"test@example.com"},"reference":"test-ref-0001","kyc_level":"tier_1","bank_accounts":false}
+                """);
+        }
+
+        [Fact]
         public async Task InitiateProveAsync_maps_the_integration_guide_response_without_blacklist_count()
         {
             // Example response from https://docs.mono.co/docs/lookup/prove/integration-guide

@@ -141,32 +141,46 @@ namespace Withmono.Sdk.Tests.Misc
             ex.Status.ShouldBe("failed");
         }
 
-        // Name enquiry has no API reference page: only POST /v1/misc/verify/account is known, so these tests
-        // pin the method, path and pass-through behaviour with made-up field names.
+        // Name enquiry is not in Mono's API reference: only POST /v1/misc/verify/account is known, and the body
+        // fields (account_number, bank_code) are not documented by Mono.
 
         [Fact]
-        public async Task NameEnquiryAsync_posts_the_callers_fields_and_returns_the_raw_data()
+        public async Task NameEnquiryAsync_posts_the_account_number_and_bank_code_and_returns_the_raw_data()
         {
             var (client, http) = MonoTestClient.Create();
             http.EnqueueJson("""{"status":"successful","message":"ok","data":{"any_field":"any value","n":1}}""");
 
-            var body = new NameEnquiryRequest();
-            body.AdditionalProperties["field_one"] = "0123456789";
-            body.AdditionalProperties["field_two"] = 44;
-            var response = await client.Misc.NameEnquiryAsync(body);
+            var response = await client.Misc.NameEnquiryAsync(new NameEnquiryRequest
+            {
+                AccountNumber = "0000000001",
+                BankCode = "000",
+            });
 
             var request = http.SingleRequest;
             request.Method.ShouldBe(HttpMethod.Post);
             request.PathAndQuery.ShouldBe("/v1/misc/verify/account");
             request.Header("mono-sec-key").ShouldBe(MonoTestClient.SecretKey);
             request.Header("Content-Type").ShouldNotBeNull().ShouldStartWith("application/json");
-            request.ShouldHaveJsonBody("""{"field_one":"0123456789","field_two":44}""");
+            request.ShouldHaveJsonBody("""{"account_number":"0000000001","bank_code":"000"}""");
 
             response.Status.ShouldBe("successful");
             var data = response.Data.ShouldNotBeNull();
             data["any_field"]!.Value<string>().ShouldBe("any value");
             data["n"]!.Value<int>().ShouldBe(1);
             response.DeserializationWarnings.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task NameEnquiryAsync_still_sends_extra_fields_from_additional_properties()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson("""{"status":"successful","message":"ok","data":null}""");
+
+            var body = new NameEnquiryRequest { AccountNumber = "0000000001" };
+            body.AdditionalProperties["extra_field"] = 44;
+            await client.Misc.NameEnquiryAsync(body);
+
+            http.SingleRequest.ShouldHaveJsonBody("""{"account_number":"0000000001","extra_field":44}""");
         }
 
         [Fact]

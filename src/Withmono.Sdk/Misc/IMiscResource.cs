@@ -29,13 +29,12 @@ namespace Withmono.Sdk.Misc
         /// <para><c>POST /v1/misc/verify/account</c></para>
         /// </summary>
         /// <remarks>
-        /// The Mono API reference has no page for this operation: only its method and path are known. The
-        /// request body fields are therefore supplied through
-        /// <see cref="MonoModel.AdditionalProperties"/> of the request, and the response data is returned as
-        /// raw JSON (the standard <c>status</c>/<c>message</c>/<c>data</c> envelope is assumed; the whole body
-        /// is always available as <see cref="MonoResponse.Json"/>).
+        /// This route is not in Mono's API reference. The request declares <c>account_number</c> and
+        /// <c>bank_code</c>; any other field goes through <see cref="MonoModel.AdditionalProperties"/> of the
+        /// request. The response data is returned as raw JSON (the standard <c>status</c>/<c>message</c>/<c>data</c>
+        /// envelope is assumed; the whole body is always available as <see cref="MonoResponse.Json"/>).
         /// </remarks>
-        /// <param name="request">The request body; its fields are undocumented, so set them through <see cref="MonoModel.AdditionalProperties"/>.</param>
+        /// <param name="request">The account number and bank code to resolve.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>

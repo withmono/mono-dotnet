@@ -938,6 +938,49 @@ namespace Withmono.Sdk.Tests.Lookup
         }
 
         [Fact]
+        public async Task NinLookupAsync_maps_every_field_of_the_sandbox_reply()
+        {
+            // Shaped like a reply recorded from Mono's sandbox: the same keys, in the same order, with synthetic values.
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson("""
+                {
+                    "status": "successful",
+                    "message": "Lookup Successful",
+                    "timestamp": "2026-01-02T03:04:05.006Z",
+                    "data": {
+                        "firstname": "Test", "surname": "Person", "middlename": "Example", "birthdate": "01-01-2000",
+                        "userid": "TEST-0001", "gender": "m", "maiden_name": "Maiden", "telephoneno": "08000000001",
+                        "vnin": "10000000003", "self_origin_lga": "", "heigth": "", "birthstate": null, "signature": null,
+                        "religion": "", "educationallevel": "", "maritalstatus": "", "self_origin_state": "",
+                        "spoken_language": "", "self_origin_place": "", "residence_town": "", "nok_town": "",
+                        "residence_state": "Test State", "residence_address": null, "birthcountry": "testland",
+                        "psurname": "", "pfirstname": "", "nok_lga": null, "nok_address2": "", "nok_state": null,
+                        "nok_surname": null, "nok_firstname": null, "nspokenlang": "ENGLISH", "ospokenlang": null,
+                        "residencestatus": null, "pmiddlename": "", "email": "test@example.com", "nok_postalcode": "",
+                        "nin": "10000000003", "employmentstatus": null, "state_of_origin": "Origin State",
+                        "lga_origin": "Origin LGA", "birthlga": "Birth LGA", "residence_lga": "Residence LGA", "title": "Mr",
+                        "profession": "", "nok_address1": null, "photo": "AAAA", "nok_middlename": "", "tracking_id": "",
+                        "central_iD": ""
+                    }
+                }
+                """);
+
+            var response = await client.Lookup.NinLookupAsync(new NinLookupRequest { Nin = "10000000003" });
+
+            var data = response.Data.ShouldNotBeNull();
+            data.FirstName.ShouldBe("Test");
+            data.Nin.ShouldBe("10000000003");
+            data.MaidenName.ShouldBe("Maiden");
+            data.NSpokenLang.ShouldBe("ENGLISH");
+            data.StateOfOrigin.ShouldBe("Origin State");
+            data.LgaOrigin.ShouldBe("Origin LGA");
+            data.OSpokenLang.ShouldBeNull();
+            data.BirthState.ShouldBeNull();
+            data.AdditionalProperties.ShouldBeEmpty();
+            response.DeserializationWarnings.ShouldBeEmpty();
+        }
+
+        [Fact]
         public async Task NinLookupAsync_sends_the_output_query_and_maps_the_processing_pdf_response()
         {
             var (client, http) = MonoTestClient.Create();

@@ -65,8 +65,8 @@ namespace Withmono.Sdk.Models.Payments
         [JsonProperty("meta")]
         public JToken? Meta { get; set; }
 
-        /// <summary>Whether the payment was created with a live key.</summary>
-        [JsonProperty("liveMode")]
+        /// <summary>Whether the payment was created with a live key. Mono sends <c>live_mode</c>; the docs' example shows <c>liveMode</c>.</summary>
+        [JsonProperty("live_mode")]
         public bool? LiveMode { get; set; }
 
         /// <summary>The split configuration, when one was sent (shown in the split payments guide).</summary>

@@ -13,7 +13,8 @@ namespace Withmono.Sdk.Tests.Payments
 {
     public class PaymentsResourceTests
     {
-        // Example response ("Onetime-Debit") from https://docs.mono.co/api/directpay/initiate
+        // Example response ("Onetime-Debit") from https://docs.mono.co/api/directpay/initiate, with the docs'
+        // "liveMode" renamed to "live_mode", the name Mono's sandbox actually sends.
         private const string InitiateJson = """
             {
                 "status": "successful",
@@ -34,12 +35,13 @@ namespace Withmono.Sdk.Tests.Payments
                     "created_at": "2025-05-21T21:58:21.078Z",
                     "updated_at": "2025-05-21T21:58:21.078Z",
                     "meta": {},
-                    "liveMode": true
+                    "live_mode": true
                 }
             }
             """;
 
-        // Split response from https://docs.mono.co/docs/payments/split-payments (the guide's stray "]" removed).
+        // Split response from https://docs.mono.co/docs/payments/split-payments (the guide's stray "]" removed and
+        // "liveMode" renamed to "live_mode", the name Mono's sandbox actually sends).
         private const string InitiateSplitJson = """
             {
                 "status": "successful",
@@ -57,7 +59,7 @@ namespace Withmono.Sdk.Tests.Payments
                     "created_at": "2024-12-10T18:10:43.882Z",
                     "updated_at": "2024-12-10T18:10:43.882Z",
                     "meta": null,
-                    "liveMode": true,
+                    "live_mode": true,
                     "split": {
                         "type": "percentage",
                         "fee_bearer": "business",
@@ -77,7 +79,8 @@ namespace Withmono.Sdk.Tests.Payments
             }
             """;
 
-        // Example response from https://docs.mono.co/api/directpay/verify
+        // Example response from https://docs.mono.co/api/directpay/verify, with the docs' "feeBearer" and "liveMode"
+        // renamed to "fee_bearer" and "live_mode", the names Mono's sandbox actually sends.
         private const string VerifyJson = """
             {
                 "status": "successful",
@@ -91,14 +94,14 @@ namespace Withmono.Sdk.Tests.Payments
                     ],
                     "channel": "mandate",
                     "fee": 5500,
-                    "feeBearer": "business",
+                    "fee_bearer": "business",
                     "type": "variable-debit",
                     "status": "successful",
                     "amount": 20000,
                     "currency": "NGN",
                     "description": "Ticket",
                     "reference": "iupr81gt9jksgn812odtcc6u",
-                    "liveMode": true,
+                    "live_mode": true,
                     "account": {
                         "name": "Samuel Olamide",
                         "accountNumber": "012345678",
@@ -390,6 +393,47 @@ namespace Withmono.Sdk.Tests.Payments
         }
 
         [Fact]
+        public async Task InitiateOnetimePaymentAsync_maps_the_sandbox_reply()
+        {
+            // Shaped like a reply recorded from Mono's sandbox (values are synthetic).
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson("""
+                {
+                    "status": "successful",
+                    "message": "Payment Initiated Successfully",
+                    "timestamp": "2026-01-02T03:04:05.006Z",
+                    "data": {
+                        "id": "txreq_test0000001",
+                        "mono_url": "https://checkout.mono.co/txreq_test0000001",
+                        "type": "onetime-debit",
+                        "method": "account",
+                        "amount": 150000,
+                        "description": "Test order",
+                        "reference": "TESTREF0001",
+                        "customer": "000000000000000000000001",
+                        "created_at": "2026-01-02T03:04:05.000Z",
+                        "updated_at": "2026-01-02T03:04:05.000Z",
+                        "meta": null,
+                        "live_mode": false
+                    }
+                }
+                """);
+
+            var response = await client.Payments.InitiateOnetimePaymentAsync(new InitiateOnetimePaymentRequest { Amount = 150000 });
+
+            var data = response.Data.ShouldNotBeNull();
+            data.Id.ShouldBe("txreq_test0000001");
+            data.MonoUrl.ShouldBe("https://checkout.mono.co/txreq_test0000001");
+            data.Method.ShouldBe("account");
+            data.Amount.ShouldBe(150000m);
+            data.Customer.ShouldBe("000000000000000000000001");
+            data.Meta.ShouldBeNull();
+            data.LiveMode.ShouldBe(false);
+            data.AdditionalProperties.ShouldBeEmpty();
+            response.DeserializationWarnings.ShouldBeEmpty();
+        }
+
+        [Fact]
         public async Task InitiateOnetimePaymentAsync_does_not_change_fractional_values()
         {
             var (client, http) = MonoTestClient.Create();
@@ -494,7 +538,9 @@ namespace Withmono.Sdk.Tests.Payments
             institution.Type.ShouldBe("PERSONAL_BANKING");
             institution.AdditionalProperties.ShouldBeEmpty();
             account.AdditionalProperties.ShouldBeEmpty();
-            data.Customer.ShouldBe("6836e648bcb53ec765cc2c51");
+            var customer = data.Customer.ShouldNotBeNull();
+            customer.Type.ShouldBe(JTokenType.String);
+            customer.Value<string>().ShouldBe("6836e648bcb53ec765cc2c51");
             data.Refunded.ShouldBe(false);
             data.CreatedAt.ShouldBe("2025-05-31T11:43:00.061Z");
             data.UpdatedAt.ShouldBe("2025-05-31T11:43:02.301Z");
@@ -503,6 +549,94 @@ namespace Withmono.Sdk.Tests.Payments
             data.FlagRuleNames.ShouldNotBeNull().ShouldBeEmpty();
             data.FlagReasons.ShouldNotBeNull().ShouldBeEmpty();
             data.HeldSettlement.ShouldBe(false);
+            data.AdditionalProperties.ShouldBeEmpty();
+            response.DeserializationWarnings.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task VerifyPaymentStatusAsync_maps_the_sandbox_reply_with_null_account_and_customer()
+        {
+            // Shaped like a reply recorded from Mono's sandbox (values are synthetic).
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson("""
+                {
+                    "status": "successful",
+                    "message": "Payment retrieved successfully",
+                    "timestamp": "2026-01-02T03:04:05.006Z",
+                    "data": {
+                        "id": "txreq_test0000001",
+                        "channel": "account",
+                        "fee": 0,
+                        "type": "onetime-debit",
+                        "status": "pending",
+                        "amount": 150000,
+                        "currency": "NGN",
+                        "description": "Test order",
+                        "reference": "TESTREF0001",
+                        "live_mode": false,
+                        "account": null,
+                        "customer": null,
+                        "refunded": false,
+                        "device_fingerprint": null,
+                        "ip_address": null,
+                        "flag_rule_names": [],
+                        "flag_reasons": [],
+                        "meta": null,
+                        "held_settlement": false,
+                        "created_at": "2026-01-02T03:04:05.000Z",
+                        "updated_at": "2026-01-02T03:04:05.000Z"
+                    }
+                }
+                """);
+
+            var response = await client.Payments.VerifyPaymentStatusAsync("TESTREF0001");
+
+            var data = response.Data.ShouldNotBeNull();
+            data.Id.ShouldBe("txreq_test0000001");
+            data.Channel.ShouldBe("account");
+            data.Fee.ShouldBe(0m);
+            data.Status.ShouldBe("pending");
+            data.Amount.ShouldBe(150000m);
+            data.LiveMode.ShouldBe(false);
+            data.Account.ShouldBeNull();
+            data.Customer.ShouldBeNull(); // explicit JSON null becomes a C# null
+            data.HeldSettlement.ShouldBe(false);
+            data.AdditionalProperties.ShouldBeEmpty();
+            response.DeserializationWarnings.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task VerifyPaymentStatusAsync_maps_fee_bearer_and_a_customer_object()
+        {
+            // The payments list returns "customer" as an object; Verify tolerates that shape too (values are synthetic).
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson("""
+                {
+                    "status": "successful",
+                    "message": "Payment retrieved successfully",
+                    "data": {
+                        "id": "pay_test0000002",
+                        "fee": 500,
+                        "fee_bearer": "customer",
+                        "live_mode": true,
+                        "customer": {
+                            "id": "cus_test0000002",
+                            "name": "Test Customer",
+                            "created_at": "2026-01-01T00:00:00.000Z",
+                            "updated_at": "2026-01-01T00:00:00.000Z"
+                        }
+                    }
+                }
+                """);
+
+            var response = await client.Payments.VerifyPaymentStatusAsync("TESTREF0002");
+
+            var data = response.Data.ShouldNotBeNull();
+            data.FeeBearer.ShouldBe("customer");
+            data.LiveMode.ShouldBe(true);
+            var customer = data.Customer.ShouldBeOfType<JObject>();
+            ((string?)customer["id"]).ShouldBe("cus_test0000002");
+            ((string?)customer["name"]).ShouldBe("Test Customer");
             data.AdditionalProperties.ShouldBeEmpty();
             response.DeserializationWarnings.ShouldBeEmpty();
         }

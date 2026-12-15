@@ -331,21 +331,20 @@ namespace Withmono.Sdk.Tests.Lookup
         public async Task FetchBvnAsync_posts_to_the_bare_route_and_returns_untyped_data()
         {
             var (client, http) = MonoTestClient.Create();
-            http.EnqueueJson("""{"status":"successful","message":"ok","data":{"bvn":"12345678901"}}""");
+            http.EnqueueJson("""{"status":"successful","message":"ok","data":{"bvn":"10000000001"}}""");
 
-            var body = new FetchBvnRequest();
-            body.AdditionalProperties["bvn"] = "12345678901";
-            var response = await client.Lookup.Bvn.FetchBvnAsync(body, new RequestOptions { SessionId = SessionId });
+            var response = await client.Lookup.Bvn.FetchBvnAsync(
+                new FetchBvnRequest { Bvn = "10000000001" }, new RequestOptions { SessionId = SessionId });
 
             var request = http.SingleRequest;
             request.Method.ShouldBe(HttpMethod.Post);
             request.PathAndQuery.ShouldBe("/v3/lookup/bvn");
             request.Header("x-session-id").ShouldBe(SessionId);
-            request.ShouldHaveJsonBody("""{"bvn":"12345678901"}""");
+            request.ShouldHaveJsonBody("""{"bvn":"10000000001"}""");
 
             response.Status.ShouldBe("successful");
             var data = response.Data.ShouldBeOfType<JObject>();
-            ((string?)data["bvn"]).ShouldBe("12345678901");
+            ((string?)data["bvn"]).ShouldBe("10000000001");
             response.DeserializationWarnings.ShouldBeEmpty();
         }
 

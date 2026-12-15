@@ -353,6 +353,49 @@ namespace Withmono.Sdk.Tests.Lookup
             LookupCacWatchlistAssert.ShouldMapEveryDocumentedField(response);
         }
 
+        [Fact]
+        public async Task GetAuditLogAsync_maps_the_attempt_id_of_the_sandbox_reply()
+        {
+            // Shaped like a reply recorded from Mono's sandbox (values are synthetic).
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson("""
+                {
+                  "status": "successful",
+                  "message": "Request completed successfully",
+                  "timestamp": "2026-01-02T03:04:10.000Z",
+                  "data": {
+                    "events": [
+                      {
+                        "event": "mono.events.watchlist.screening_created",
+                        "timestamp": "2026-01-02T03:04:05.000Z",
+                        "data": { "title": "Screening created", "description": "User created a screening" }
+                      },
+                      {
+                        "event": "mono.events.watchlist.attempt_completed",
+                        "timestamp": "2026-01-02T03:04:06.000Z",
+                        "data": {
+                          "attempt": "attempt_test_0001",
+                          "title": "Attempt completed",
+                          "description": "Screening attempt completed successfully"
+                        }
+                      }
+                    ]
+                  }
+                }
+                """);
+
+            var response = await client.Lookup.Watchlist.GetAuditLogAsync("aml_scr_test");
+
+            var events = response.Data.ShouldNotBeNull().Events.ShouldNotBeNull();
+            events.Count.ShouldBe(2);
+            events[0].Data.ShouldNotBeNull().Attempt.ShouldBeNull();
+            var attempt = events[1].Data.ShouldNotBeNull();
+            attempt.Attempt.ShouldBe("attempt_test_0001");
+            attempt.Title.ShouldBe("Attempt completed");
+            attempt.Description.ShouldBe("Screening attempt completed successfully");
+            LookupCacWatchlistAssert.ShouldMapEveryDocumentedField(response);
+        }
+
         // ------------------------------------------------------------------ Get Screening Report (PDF)
 
         [Fact]

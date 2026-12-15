@@ -24,9 +24,12 @@ namespace Withmono.Sdk.Models.Prove
         [JsonProperty("identities")]
         public IList<string>? Identities { get; set; }
 
-        /// <summary>Required. Whether bank account details should be verified.</summary>
+        /// <summary>
+        /// Required. Whether bank account details should be verified. Always sent (defaults to <c>false</c>), because
+        /// Mono rejects a request without it ("bank_accounts must be a boolean value").
+        /// </summary>
         [JsonProperty("bank_accounts")]
-        public bool? BankAccounts { get; set; }
+        public bool BankAccounts { get; set; }
 
         /// <summary>The URL to redirect the user to after verification, e.g. <c>https://mono.co</c>.</summary>
         [JsonProperty("redirect_url")]
