@@ -3,9 +3,11 @@ using Newtonsoft.Json;
 namespace Withmono.Sdk.Models.Connect
 {
     /// <summary>
-    /// One enriched transaction of an Enrichment Records response.
+    /// One enriched transaction in the <c>jobData</c> of an enrichment job (<see cref="EnrichmentRecordsData.JobData"/>,
+    /// <see cref="ConnectEnrichmentJobData.JobData"/>). Whether <see cref="Category"/> or <see cref="Metadata"/> is set
+    /// depends on the kind of job.
     /// </summary>
-    public sealed class EnrichmentRecordsTransaction : MonoModel
+    public sealed class ConnectEnrichmentTransaction : MonoModel
     {
         /// <summary>The transaction id (the <c>Id</c> column of an uploaded file).</summary>
         [JsonProperty("id")]

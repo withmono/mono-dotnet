@@ -90,7 +90,7 @@ namespace Withmono.Sdk.Connect
         /// <summary>
         /// Income: starts an income analysis of the account.
         /// <para><c>GET /v2/accounts/{id}/income</c> - https://docs.mono.co/api/bank-data/accounts/income</para>
-        /// <para>The response carries no data: the result is delivered to your webhook as a <c>mono.events.account_income</c> event and is listed by <see cref="IncomeRecordsAsync"/>.</para>
+        /// <para>The response carries no data: the result is delivered to your webhook as a <c>mono.events.account_income</c> event and is returned by <see cref="IncomeRecordsAsync"/>.</para>
         /// </summary>
         /// <param name="id">The account id returned from token exchange.</param>
         /// <param name="query">Optional period to consider.</param>
@@ -104,7 +104,8 @@ namespace Withmono.Sdk.Connect
             CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Income Records: returns all the income records of an account. Paging details are in <see cref="MonoResponse.Pagination"/>.
+        /// Income Records: returns the income record of an account. <c>data</c> is a single object (as Mono's sandbox
+        /// returns it), not the list the API reference shows. Paging details, when returned, are in <see cref="MonoResponse.Pagination"/>.
         /// <para><c>GET /v2/accounts/{id}/income-records</c> - https://docs.mono.co/api/bank-data/accounts/income-records</para>
         /// </summary>
         /// <param name="id">The account id returned from token exchange or webhook.</param>
@@ -112,7 +113,7 @@ namespace Withmono.Sdk.Connect
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
-        Task<MonoResponse<IReadOnlyList<IncomeRecordsItem>>> IncomeRecordsAsync(
+        Task<MonoResponse<IncomeRecordsData>> IncomeRecordsAsync(
             string id,
             IncomeRecordsQuery? query = null,
             RequestOptions? options = null,

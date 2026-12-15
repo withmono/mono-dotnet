@@ -23,14 +23,16 @@ namespace Withmono.Sdk.Connect
         }
 
         /// <inheritdoc/>
-        public Task<MonoResponse<IReadOnlyList<EnrichmentRecordsItem>>> EnrichmentRecordsAsync(
+        public Task<MonoResponse<EnrichmentRecordsData>> EnrichmentRecordsAsync(
             string jobId,
+            EnrichmentRecordsQuery? query = null,
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
             var path = $"/v2/enrichments/record/{MonoPath.Segment(jobId, nameof(jobId))}";
-            var httpRequest = MonoRequest.Get(path);
-            return _transport.SendAsync<IReadOnlyList<EnrichmentRecordsItem>>(httpRequest, options, cancellationToken);
+            var httpRequest = MonoRequest.Get(path)
+                .WithQuery("page", query?.Page);
+            return _transport.SendAsync<EnrichmentRecordsData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -58,11 +60,13 @@ namespace Withmono.Sdk.Connect
         /// <inheritdoc/>
         public Task<MonoResponse<JToken>> StatementInsightsRecordsAsync(
             string id,
+            StatementInsightsRecordsQuery? query = null,
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
             var path = $"/v2/enrichments/{MonoPath.Segment(id, nameof(id))}/statement-insights/records";
-            var httpRequest = MonoRequest.Get(path);
+            var httpRequest = MonoRequest.Get(path)
+                .WithQuery("page", query?.Page);
             return _transport.SendAsync<JToken>(httpRequest, options, cancellationToken);
         }
 
@@ -79,10 +83,12 @@ namespace Withmono.Sdk.Connect
 
         /// <inheritdoc/>
         public Task<MonoResponse<IReadOnlyList<TransactionCategorisationRecordsItem>>> TransactionCategorisationRecordsAsync(
+            TransactionCategorisationRecordsQuery? query = null,
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var httpRequest = MonoRequest.Get("/v1/enrichments/transaction-categorisation/records");
+            var httpRequest = MonoRequest.Get("/v1/enrichments/transaction-categorisation/records")
+                .WithQuery("page", query?.Page);
             return _transport.SendAsync<IReadOnlyList<TransactionCategorisationRecordsItem>>(httpRequest, options, cancellationToken);
         }
 
@@ -111,10 +117,12 @@ namespace Withmono.Sdk.Connect
 
         /// <inheritdoc/>
         public Task<MonoResponse<IReadOnlyList<TransactionMetadataRecordsItem>>> TransactionMetadataRecordsAsync(
+            TransactionMetadataRecordsQuery? query = null,
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            var httpRequest = MonoRequest.Get("/v1/enrichments/transaction-metadata/records");
+            var httpRequest = MonoRequest.Get("/v1/enrichments/transaction-metadata/records")
+                .WithQuery("page", query?.Page);
             return _transport.SendAsync<IReadOnlyList<TransactionMetadataRecordsItem>>(httpRequest, options, cancellationToken);
         }
 

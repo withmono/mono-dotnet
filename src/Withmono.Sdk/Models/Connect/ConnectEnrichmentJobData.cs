@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Newtonsoft.Json;
 
 namespace Withmono.Sdk.Models.Connect
@@ -11,8 +12,15 @@ namespace Withmono.Sdk.Models.Connect
         [JsonProperty("jobId")]
         public string? JobId { get; set; }
 
-        /// <summary>The job status when the call returned, e.g. <c>processing</c>.</summary>
+        /// <summary>The job status when the call returned, e.g. <c>processing</c> or <c>successful</c>.</summary>
         [JsonProperty("jobStatus")]
         public string? JobStatus { get; set; }
+
+        /// <summary>
+        /// The enriched transactions, when the job finished before the call returned (seen on Mono's sandbox for the
+        /// upload operations; not in the API reference). Null while the job is still processing.
+        /// </summary>
+        [JsonProperty("jobData")]
+        public IReadOnlyList<ConnectEnrichmentTransaction>? JobData { get; set; }
     }
 }

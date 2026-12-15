@@ -3,9 +3,10 @@ using Newtonsoft.Json;
 namespace Withmono.Sdk.Models.Connect
 {
     /// <summary>
-    /// An income record in an Income Records response (<see cref="Withmono.Sdk.Connect.IConnectAccountsResource.IncomeRecordsAsync"/>).
+    /// The <c>data</c> of an Income Records response (<see cref="Withmono.Sdk.Connect.IConnectAccountsResource.IncomeRecordsAsync"/>):
+    /// the account's income record. Mono's sandbox returns a single object here, although the API reference shows a list.
     /// </summary>
-    public sealed class IncomeRecordsItem : MonoModel
+    public sealed class IncomeRecordsData : MonoModel
     {
         /// <summary>The income analysis.</summary>
         [JsonProperty("income")]

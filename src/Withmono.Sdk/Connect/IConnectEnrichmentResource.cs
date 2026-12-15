@@ -17,15 +17,19 @@ namespace Withmono.Sdk.Connect
     public interface IConnectEnrichmentResource
     {
         /// <summary>
-        /// Enrichment Records: returns all data enrichment records of a particular job.
+        /// Enrichment Records: returns the data enrichment records of a particular job. <c>data</c> is the job
+        /// (<c>jobId</c>, <c>jobStatus</c>) with its enriched transactions in <c>jobData</c>, as Mono's sandbox returns it
+        /// (the API reference shows a list of records instead).
         /// <para><c>GET /v2/enrichments/record/{jobId}</c> - https://docs.mono.co/api/bank-data/enrichment/enrichment-records</para>
         /// </summary>
         /// <param name="jobId">The job id returned by the operation that started the enrichment job.</param>
+        /// <param name="query">Optional page number.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
-        Task<MonoResponse<IReadOnlyList<EnrichmentRecordsItem>>> EnrichmentRecordsAsync(
+        Task<MonoResponse<EnrichmentRecordsData>> EnrichmentRecordsAsync(
             string jobId,
+            EnrichmentRecordsQuery? query = null,
             RequestOptions? options = null,
             CancellationToken cancellationToken = default);
 
@@ -67,11 +71,13 @@ namespace Withmono.Sdk.Connect
         /// The documented way to read statement insights is <see cref="EnrichmentRecordsAsync"/>.
         /// </remarks>
         /// <param name="id">The id in the path (undocumented; presumably the account id or the job id).</param>
+        /// <param name="query">Optional page number.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<JToken>> StatementInsightsRecordsAsync(
             string id,
+            StatementInsightsRecordsQuery? query = null,
             RequestOptions? options = null,
             CancellationToken cancellationToken = default);
 
@@ -95,17 +101,20 @@ namespace Withmono.Sdk.Connect
         /// uploaded for the app.
         /// <para><c>GET /v1/enrichments/transaction-categorisation/records</c> - https://docs.mono.co/api/bank-data/enrichment/transaction-categorisation-records</para>
         /// </summary>
+        /// <param name="query">Optional page number.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<IReadOnlyList<TransactionCategorisationRecordsItem>>> TransactionCategorisationRecordsAsync(
+            TransactionCategorisationRecordsQuery? query = null,
             RequestOptions? options = null,
             CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Transaction Categorisation (Upload): uploads a CSV file of transactions (columns <c>Id</c>,
         /// <c>Type</c> = credit or debit, <c>Narration</c>) to be categorised. The envelope <c>status</c> is
-        /// <c>processing</c>; the results are available for one hour through <see cref="EnrichmentRecordsAsync"/>.
+        /// <c>processing</c>; the results are available for one hour through <see cref="EnrichmentRecordsAsync"/>
+        /// (when the job finishes at once, as on Mono's sandbox, they can also be in <see cref="ConnectEnrichmentJobData.JobData"/>).
         /// <para><c>POST /v2/enrichments/transaction-categorisation</c> - https://docs.mono.co/api/bank-data/enrichment/transaction-categorisation-upload</para>
         /// </summary>
         /// <param name="file">The CSV file. It is sent as the multipart/form-data field <c>transactions</c>.</param>
@@ -137,17 +146,20 @@ namespace Withmono.Sdk.Connect
         /// the app.
         /// <para><c>GET /v1/enrichments/transaction-metadata/records</c> - https://docs.mono.co/api/bank-data/enrichment/transaction-metadata-records</para>
         /// </summary>
+        /// <param name="query">Optional page number.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<IReadOnlyList<TransactionMetadataRecordsItem>>> TransactionMetadataRecordsAsync(
+            TransactionMetadataRecordsQuery? query = null,
             RequestOptions? options = null,
             CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Transaction Metadata (Upload): uploads a CSV file of transactions (columns <c>Id</c>, <c>Type</c> =
         /// credit or debit, <c>Narration</c>) to be enriched with metadata. The envelope <c>status</c> is
-        /// <c>processing</c>; the results are available for one hour through <see cref="EnrichmentRecordsAsync"/>.
+        /// <c>processing</c>; the results are available for one hour through <see cref="EnrichmentRecordsAsync"/>
+        /// (when the job finishes at once, as on Mono's sandbox, they can also be in <see cref="ConnectEnrichmentJobData.JobData"/>).
         /// <para><c>POST /v2/enrichments/transaction-metadata</c> - https://docs.mono.co/api/bank-data/enrichment/transaction-metadata-upload</para>
         /// </summary>
         /// <param name="file">The CSV file. It is sent as the multipart/form-data field <c>transactions</c>.</param>

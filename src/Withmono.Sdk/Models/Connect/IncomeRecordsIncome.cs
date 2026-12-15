@@ -12,6 +12,14 @@ namespace Withmono.Sdk.Models.Connect
         [JsonProperty("account")]
         public string? Account { get; set; }
 
+        /// <summary>The id of the app the record belongs to.</summary>
+        [JsonProperty("app")]
+        public string? App { get; set; }
+
+        /// <summary>The business id (returned by the sandbox; not in the API reference).</summary>
+        [JsonProperty("business")]
+        public string? Business { get; set; }
+
         /// <summary>The account holder's name.</summary>
         [JsonProperty("account_name")]
         public string? AccountName { get; set; }

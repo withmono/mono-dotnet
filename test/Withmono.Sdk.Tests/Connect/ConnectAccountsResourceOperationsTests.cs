@@ -195,137 +195,73 @@ namespace Withmono.Sdk.Tests.Connect
             }
             """;
 
-        // Example from https://docs.mono.co/api/bank-data/accounts/income-records
+        // Shaped like Mono's sandbox reply to Income Records (data is a single object, not the list the docs show);
+        // all values are synthetic.
         private const string IncomeRecordsJson = """
             {
                 "status": "successful",
                 "message": "Data retrieved successfully",
-                "timestamp": "2025-05-27T13:52:05.804Z",
-                "data": [
-                    {
-                        "income": {
-                            "account": "682dd53b74682beb490a0ed6",
-                            "account_name": "JOHN DOE",
-                            "account_number": "2000000041",
-                            "income_summary": {
-                                "total_income": 0,
-                                "employer": ""
-                            },
-                            "income_streams": [
-                                {
-                                    "income_type": "WAGES",
-                                    "frequency": "VARIABLE",
-                                    "monthly_average": 11300,
-                                    "average_income_amount": 3766,
-                                    "currency": "",
-                                    "stability": 0.32,
-                                    "first_income_date": "2025-05-03",
-                                    "last_income_date": "2025-05-03",
-                                    "last_income_amount": 3500,
-                                    "last_income_description": "cip cr transfer from jane doe",
-                                    "periods_with_income": 1,
-                                    "number_of_incomes": 3,
-                                    "number_of_months": 1
-                                },
-                                {
-                                    "income_type": "WAGES",
-                                    "frequency": "MONTHLY",
-                                    "monthly_average": 5000,
-                                    "average_income_amount": 5000,
-                                    "currency": "",
-                                    "stability": 1,
-                                    "first_income_date": "2025-03-27",
-                                    "last_income_date": "2025-04-22",
-                                    "last_income_amount": 500000,
-                                    "last_income_description": "cip cr subscriptions",
-                                    "periods_with_income": 2,
-                                    "number_of_incomes": 2,
-                                    "number_of_months": 2
-                                }
-                            ],
-                            "income_source_type": "BANK",
-                            "first_transaction_date": "2024-09-30",
-                            "last_transaction_date": "2025-05-03",
-                            "period": "7 months",
-                            "number_of_income_streams": 2,
-                            "total_income": 16300,
-                            "annual_income": 16300,
-                            "monthly_income": 8150,
-                            "aggregated_monthly_average": 5433,
-                            "aggregated_monthly_average_regular": 2500,
-                            "aggregated_monthly_average_irregular": 11300,
-                            "total_regular_income_amount": 5000,
-                            "total_irregular_income_amount": 11300
+                "timestamp": "2026-01-02T03:04:05.678Z",
+                "data": {
+                    "income": {
+                        "account": "acc_income_1",
+                        "app": "app_1",
+                        "business": "biz_1",
+                        "account_name": "Test Account Holder",
+                        "account_number": "0000000001",
+                        "income_summary": {
+                            "total_income": 600000,
+                            "employer": "Example Employer Ltd"
                         },
-                        "app": "67c9aeea65e5644ece474b2d",
-                        "created_at": "2025-05-23T09:48:43.276Z",
-                        "updated_at": "2025-05-23T09:48:43.784Z"
+                        "income_streams": [
+                            {
+                                "income_type": "SALARY",
+                                "frequency": "MONTHLY",
+                                "monthly_average": 3000,
+                                "average_income_amount": 3000,
+                                "currency": "NGN",
+                                "stability": 1,
+                                "first_income_date": "2025-01-10",
+                                "last_income_date": "2025-09-10",
+                                "last_income_amount": 3000,
+                                "last_income_description": "test salary credit",
+                                "periods_with_income": 1,
+                                "number_of_incomes": 1,
+                                "number_of_months": 8
+                            },
+                            {
+                                "income_type": "WAGES",
+                                "frequency": "VARIABLE",
+                                "monthly_average": 1500,
+                                "average_income_amount": 1500,
+                                "currency": "NGN",
+                                "stability": 0.5,
+                                "first_income_date": "2025-01-10",
+                                "last_income_date": "2025-09-10",
+                                "last_income_amount": 1500,
+                                "last_income_description": "test freelance credit",
+                                "periods_with_income": 1,
+                                "number_of_incomes": 1,
+                                "number_of_months": 8
+                            }
+                        ],
+                        "income_source_type": "BANK",
+                        "first_transaction_date": "2025-01-10",
+                        "last_transaction_date": "2025-09-10",
+                        "period": "8 months",
+                        "number_of_income_streams": 2,
+                        "total_income": 600000,
+                        "annual_income": 600000,
+                        "monthly_income": 3000,
+                        "aggregated_monthly_average": 4500,
+                        "aggregated_monthly_average_regular": 3000,
+                        "aggregated_monthly_average_irregular": 1500,
+                        "total_regular_income_amount": 24000,
+                        "total_irregular_income_amount": 0
                     },
-                    {
-                        "income": {
-                            "account": "682dd53b74682beb490a0ed6",
-                            "account_name": "JOHN DOE",
-                            "account_number": "2000000041",
-                            "income_summary": {
-                                "total_income": 0,
-                                "employer": ""
-                            },
-                            "income_streams": [
-                                {
-                                    "income_type": "WAGES",
-                                    "frequency": "VARIABLE",
-                                    "monthly_average": 11300,
-                                    "average_income_amount": 3766,
-                                    "currency": "",
-                                    "stability": 0.32,
-                                    "first_income_date": "2025-05-03",
-                                    "last_income_date": "2025-05-03",
-                                    "last_income_amount": 3500,
-                                    "last_income_description": "cip cr transfer from jane doe",
-                                    "periods_with_income": 1,
-                                    "number_of_incomes": 3,
-                                    "number_of_months": 1
-                                },
-                                {
-                                    "income_type": "WAGES",
-                                    "frequency": "MONTHLY",
-                                    "monthly_average": 5000,
-                                    "average_income_amount": 5000,
-                                    "currency": "",
-                                    "stability": 1,
-                                    "first_income_date": "2025-03-27",
-                                    "last_income_date": "2025-04-22",
-                                    "last_income_amount": 500000,
-                                    "last_income_description": "cip cr subscriptions",
-                                    "periods_with_income": 2,
-                                    "number_of_incomes": 2,
-                                    "number_of_months": 2
-                                }
-                            ],
-                            "income_source_type": "BANK",
-                            "first_transaction_date": "2024-09-30",
-                            "last_transaction_date": "2025-05-03",
-                            "period": "7 months",
-                            "number_of_income_streams": 2,
-                            "total_income": 16300,
-                            "annual_income": 16300,
-                            "monthly_income": 8150,
-                            "aggregated_monthly_average": 5433,
-                            "aggregated_monthly_average_regular": 2500,
-                            "aggregated_monthly_average_irregular": 11300,
-                            "total_regular_income_amount": 5000,
-                            "total_irregular_income_amount": 11300
-                        },
-                        "app": "67c9aeea65e5644ece474b2d",
-                        "created_at": "2025-05-23T09:48:43.276Z",
-                        "updated_at": "2025-05-23T09:48:43.519Z"
-                    }
-                ],
-                "meta": {
-                    "total": 2,
-                    "pages": 1,
-                    "previous": null,
-                    "next": null
+                    "app": "app_1",
+                    "created_at": "2026-01-01T00:00:00.000Z",
+                    "updated_at": "2026-01-01T00:00:01.000Z"
                 }
             }
             """;
@@ -663,7 +599,7 @@ namespace Withmono.Sdk.Tests.Connect
         }
 
         [Fact]
-        public async Task IncomeRecordsAsync_sends_the_documented_request_and_maps_the_response()
+        public async Task IncomeRecordsAsync_sends_the_documented_request_and_maps_the_sandbox_response()
         {
             var (client, http) = MonoTestClient.Create();
             http.EnqueueJson(IncomeRecordsJson);
@@ -679,58 +615,69 @@ namespace Withmono.Sdk.Tests.Connect
             http.Requests[1].PathAndQuery.ShouldBe("/v2/accounts/acc_1/income-records?page=2");
 
             response.Status.ShouldBe("successful");
+            response.Message.ShouldBe("Data retrieved successfully");
             var data = response.Data.ShouldNotBeNull();
-            data.Count.ShouldBe(2);
-            data[0].App.ShouldBe("67c9aeea65e5644ece474b2d");
-            data[0].CreatedAt.ShouldBe("2025-05-23T09:48:43.276Z");
-            data[0].UpdatedAt.ShouldBe("2025-05-23T09:48:43.784Z");
-            data[1].UpdatedAt.ShouldBe("2025-05-23T09:48:43.519Z");
-            data[0].AdditionalProperties.ShouldBeEmpty();
-            var income = data[0].Income.ShouldNotBeNull();
-            income.Account.ShouldBe("682dd53b74682beb490a0ed6");
-            income.AccountName.ShouldBe("JOHN DOE");
-            income.AccountNumber.ShouldBe("2000000041");
-            income.IncomeSummary.ShouldNotBeNull().TotalIncome.ShouldBe(0m);
-            income.IncomeSummary.Employer.ShouldBe("");
+            data.App.ShouldBe("app_1");
+            data.CreatedAt.ShouldBe("2026-01-01T00:00:00.000Z");
+            data.UpdatedAt.ShouldBe("2026-01-01T00:00:01.000Z");
+            data.AdditionalProperties.ShouldBeEmpty();
+            var income = data.Income.ShouldNotBeNull();
+            income.Account.ShouldBe("acc_income_1");
+            income.App.ShouldBe("app_1");
+            income.Business.ShouldBe("biz_1");
+            income.AccountName.ShouldBe("Test Account Holder");
+            income.AccountNumber.ShouldBe("0000000001");
+            income.IncomeSummary.ShouldNotBeNull().TotalIncome.ShouldBe(600000m);
+            income.IncomeSummary.Employer.ShouldBe("Example Employer Ltd");
+            income.IncomeSummary.AdditionalProperties.ShouldBeEmpty();
             income.IncomeSourceType.ShouldBe("BANK");
-            income.FirstTransactionDate.ShouldBe("2024-09-30");
-            income.LastTransactionDate.ShouldBe("2025-05-03");
-            income.Period.ShouldBe("7 months");
+            income.FirstTransactionDate.ShouldBe("2025-01-10");
+            income.LastTransactionDate.ShouldBe("2025-09-10");
+            income.Period.ShouldBe("8 months");
             income.NumberOfIncomeStreams.ShouldBe(2);
-            income.TotalIncome.ShouldBe(16300m);
-            income.AnnualIncome.ShouldBe(16300m);
-            income.MonthlyIncome.ShouldBe(8150m);
-            income.AggregatedMonthlyAverage.ShouldBe(5433m);
-            income.AggregatedMonthlyAverageRegular.ShouldBe(2500m);
-            income.AggregatedMonthlyAverageIrregular.ShouldBe(11300m);
-            income.TotalRegularIncomeAmount.ShouldBe(5000m);
-            income.TotalIrregularIncomeAmount.ShouldBe(11300m);
+            income.TotalIncome.ShouldBe(600000m);
+            income.AnnualIncome.ShouldBe(600000m);
+            income.MonthlyIncome.ShouldBe(3000m);
+            income.AggregatedMonthlyAverage.ShouldBe(4500m);
+            income.AggregatedMonthlyAverageRegular.ShouldBe(3000m);
+            income.AggregatedMonthlyAverageIrregular.ShouldBe(1500m);
+            income.TotalRegularIncomeAmount.ShouldBe(24000m);
+            income.TotalIrregularIncomeAmount.ShouldBe(0m);
             income.AdditionalProperties.ShouldBeEmpty();
             var streams = income.IncomeStreams.ShouldNotBeNull();
             streams.Count.ShouldBe(2);
-            streams[0].IncomeType.ShouldBe("WAGES");
-            streams[0].Frequency.ShouldBe("VARIABLE");
-            streams[0].MonthlyAverage.ShouldBe(11300m);
-            streams[0].AverageIncomeAmount.ShouldBe(3766m);
-            streams[0].Currency.ShouldBe("");
-            streams[0].Stability.ShouldBe(0.32m);
-            streams[0].FirstIncomeDate.ShouldBe("2025-05-03");
-            streams[0].LastIncomeDate.ShouldBe("2025-05-03");
-            streams[0].LastIncomeAmount.ShouldBe(3500m);
-            streams[0].LastIncomeDescription.ShouldBe("cip cr transfer from jane doe");
+            streams[0].IncomeType.ShouldBe("SALARY");
+            streams[0].Frequency.ShouldBe("MONTHLY");
+            streams[0].MonthlyAverage.ShouldBe(3000m);
+            streams[0].AverageIncomeAmount.ShouldBe(3000m);
+            streams[0].Currency.ShouldBe("NGN");
+            streams[0].Stability.ShouldBe(1m);
+            streams[0].FirstIncomeDate.ShouldBe("2025-01-10");
+            streams[0].LastIncomeDate.ShouldBe("2025-09-10");
+            streams[0].LastIncomeAmount.ShouldBe(3000m);
+            streams[0].LastIncomeDescription.ShouldBe("test salary credit");
             streams[0].PeriodsWithIncome.ShouldBe(1);
-            streams[0].NumberOfIncomes.ShouldBe(3);
-            streams[0].NumberOfMonths.ShouldBe(1);
+            streams[0].NumberOfIncomes.ShouldBe(1);
+            streams[0].NumberOfMonths.ShouldBe(8);
             streams[0].AdditionalProperties.ShouldBeEmpty();
-            streams[1].Frequency.ShouldBe("MONTHLY");
-            streams[1].Stability.ShouldBe(1m);
-            streams[1].LastIncomeAmount.ShouldBe(500000m);
-            var pagination = response.Pagination.ShouldNotBeNull();
-            pagination.Total.ShouldBe(2);
-            pagination.Pages.ShouldBe(1);
-            pagination.Previous.ShouldBeNull();
-            pagination.Next.ShouldBeNull();
+            streams[1].IncomeType.ShouldBe("WAGES");
+            streams[1].Frequency.ShouldBe("VARIABLE");
+            streams[1].Stability.ShouldBe(0.5m);
+            response.Pagination.ShouldBeNull();
             response.DeserializationWarnings.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task IncomeRecordsAsync_reports_a_warning_for_the_documented_list_shape()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson("""{"status":"successful","message":"Data retrieved successfully","data":[{"income":{"account":"acc_1"}}]}""");
+
+            var response = await client.Connect.Accounts.IncomeRecordsAsync("acc_1");
+
+            response.Data.ShouldBeNull();
+            response.DeserializationWarnings.ShouldNotBeNull().ShouldNotBeEmpty();
+            response.Json.ShouldNotBeNull()["data"].ShouldBeOfType<JArray>();
         }
 
         [Fact]

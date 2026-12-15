@@ -14,120 +14,51 @@ namespace Withmono.Sdk.Tests.Connect
 {
     public class ConnectEnrichmentResourceTests
     {
-        // https://docs.mono.co/api/bank-data/enrichment/enrichment-records
-        // The docs' example is not valid JSON: it elides values ("{...}", "[...]") and has a stray closing brace
-        // after "activity_insights". This is the same example with the elisions replaced by small values and
-        // the stray brace removed (transaction_details, inflow, outflow and recurring_transactions inside insights).
-        private const string EnrichmentRecordsInsightsJson = """
+        // Shaped like Mono's sandbox reply to Enrichment Records for a categorisation job (data is the job with its
+        // transactions in "jobData", not the list of records the docs show); all values are synthetic.
+        private const string EnrichmentRecordsCategorisationJson = """
             {
                 "status": "successful",
-                "message": "Data retrieved successfully",
-                "timestamp": "2024-05-31T10:33:30.819Z",
-                "data": [
-                    {
-                        "insights": {
-                            "account": "6656ee88b4385629bf9f7954",
-                            "start_date": "2023-05-26T15:25:00.400Z",
-                            "end_date": "2024-05-13T22:08:00.400Z",
-                            "transaction_length": 353,
-                            "transaction_count": 280,
-                            "balance_after_expense": -341689,
-                            "account_summary": { "opening_balance": 1000 },
-                            "activity_insights": { "rare_findings": {} },
-                            "transaction_details": {
-                                "highest_debits": [ { "amount": 500 } ],
-                                "highest_credits": []
-                            },
-                            "inflow": {
-                                "all_transaction": {
-                                    "average_per_month": {
-                                        "last_12_months": 14917354.92,
-                                        "since_first_transaction": 14967424.92
-                                    },
-                                    "monthly_sum": []
-                                },
-                                "repeat_transactions": {
-                                    "average_per_month": {
-                                        "last_12_months": 12893885.83,
-                                        "since_first_transaction": 12893885.83
-                                    },
-                                    "monthly_sum": []
-                                }
-                            },
-                            "outflow": {
-                                "all_transaction": {
-                                    "average_per_month": {
-                                        "last_12_months": 3386899.9299999997,
-                                        "since_first_transaction": 3393621.26
-                                    },
-                                    "monthly_sum": []
-                                },
-                                "repeat_transactions": {
-                                    "average_per_month": {
-                                        "last_12_months": 947893.2499999999,
-                                        "since_first_transaction": 957968.25
-                                    },
-                                    "monthly_sum": []
-                                }
-                            },
-                            "recurring_transactions": []
-                        },
-                        "app": "620fbe59d908a616311f8b16",
-                        "created_at": "2024-05-29T09:23:11.421Z",
-                        "updated_at": "2024-05-29T09:23:11.576Z"
-                    }
-                ],
-                "meta": {
-                    "total": 1,
-                    "pages": 1,
-                    "previous": null,
-                    "next": null
+                "message": "Successfully processed sandbox transaction categorisation",
+                "timestamp": "2026-01-02T03:04:05.678Z",
+                "data": {
+                    "jobId": "job_cat_1",
+                    "jobStatus": "successful",
+                    "jobData": [
+                        { "type": "debit", "narration": "TEST TRANSFER TO PAYEE ONE", "category": "transfer" },
+                        { "type": "debit", "narration": "TEST VAT ON TRANSFER", "category": "bank_charge" },
+                        { "type": "credit", "narration": "TEST MONTH SALARY", "category": "salary" }
+                    ]
                 }
             }
             """;
 
-        // Enrichment Records for an uploaded categorisation job, from the transaction categorisation guide,
-        // with one transaction in the shape of the transaction metadata guide added.
-        private const string EnrichmentRecordsTransactionsJson = """
+        // Shaped like Mono's sandbox reply for a metadata job (the same layout as the metadata upload reply);
+        // all values are synthetic.
+        private const string EnrichmentRecordsMetadataJson = """
             {
                 "status": "successful",
-                "message": "Data retrieved successfully",
-                "timestamp": "2024-06-06T08:39:52.380Z",
-                "data": [
-                    {
-                        "transactions": [
-                            {
-                                "id": "1",
-                                "type": "debit",
-                                "narration": "VIA GTWORLD ZAKAT",
-                                "category": "personal_transfer"
-                            },
-                            {
-                                "id": "3",
-                                "type": "debit",
-                                "narration": "000002 vat on nip transfer for 000000001 via gtworld",
-                                "metadata": {
-                                    "category": "bank_charge",
-                                    "channel": "N/A",
-                                    "payee": "N/A",
-                                    "payment_method": "N/A",
-                                    "ref_num": "N/A",
-                                    "payment_processor": "N/A",
-                                    "location": "N/A",
-                                    "reason": "vat"
-                                }
+                "message": "Successfully processed sandbox transaction metadata",
+                "timestamp": "2026-01-02T03:04:05.678Z",
+                "data": {
+                    "jobId": "job_meta_1",
+                    "jobStatus": "successful",
+                    "jobData": [
+                        {
+                            "type": "debit",
+                            "narration": "TEST TRANSFER REF:000111 TO PAYEE ONE",
+                            "metadata": {
+                                "category": "transfer",
+                                "channel": "NIP",
+                                "payee": "PAYEE ONE",
+                                "payment_method": "TRANSFER",
+                                "ref_num": "REF:000111",
+                                "payment_processor": "N/A",
+                                "location": "N/A",
+                                "reason": "N/A"
                             }
-                        ],
-                        "app": "65f1890bf39b56b",
-                        "created_at": "2024-06-06T08:26:35.788Z",
-                        "updated_at": "2024-06-06T08:26:35.995Z"
-                    }
-                ],
-                "meta": {
-                    "total": 3,
-                    "pages": 1,
-                    "previous": null,
-                    "next": null
+                        }
+                    ]
                 }
             }
             """;
@@ -209,6 +140,50 @@ namespace Withmono.Sdk.Tests.Connect
                 "data": {
                     "jobId": "673c588f98d8df63d99341cf",
                     "jobStatus": "processing"
+                }
+            }
+            """;
+
+        // Shaped like Mono's sandbox reply to Transaction Metadata (Upload): the job finished at once and carries its
+        // transactions in "jobData"; all values are synthetic.
+        private const string TransactionMetadataUploadSandboxJson = """
+            {
+                "status": "successful",
+                "message": "Successfully processed sandbox transaction metadata",
+                "timestamp": "2026-01-02T03:04:05.678Z",
+                "data": {
+                    "jobId": "job_meta_2",
+                    "jobStatus": "successful",
+                    "jobData": [
+                        {
+                            "type": "debit",
+                            "narration": "TEST AIRTIME PURCHASE",
+                            "metadata": {
+                                "category": "phone_internet",
+                                "channel": "N/A",
+                                "payee": "N/A",
+                                "payment_method": "N/A",
+                                "ref_num": "N/A",
+                                "payment_processor": "N/A",
+                                "location": "N/A",
+                                "reason": "AIRTIME"
+                            }
+                        },
+                        {
+                            "type": "credit",
+                            "narration": "TEST SALARY CREDIT",
+                            "metadata": {
+                                "category": "salary",
+                                "channel": "N/A",
+                                "payee": "N/A",
+                                "payment_method": "N/A",
+                                "ref_num": "N/A",
+                                "payment_processor": "N/A",
+                                "location": "N/A",
+                                "reason": "N/A"
+                            }
+                        }
+                    ]
                 }
             }
             """;
@@ -377,6 +352,7 @@ namespace Withmono.Sdk.Tests.Connect
             var data = response.Data.ShouldNotBeNull();
             data.JobId.ShouldBe(jobId);
             data.JobStatus.ShouldBe("processing");
+            data.JobData.ShouldBeNull();
             data.AdditionalProperties.ShouldBeEmpty();
             response.DeserializationWarnings.ShouldBeEmpty();
         }
@@ -384,82 +360,75 @@ namespace Withmono.Sdk.Tests.Connect
         // ---- Enrichment Records ----
 
         [Fact]
-        public async Task EnrichmentRecordsAsync_sends_the_documented_request_and_maps_statement_insights()
+        public async Task EnrichmentRecordsAsync_sends_the_documented_request_and_maps_a_categorisation_job()
         {
             var (client, http) = MonoTestClient.Create();
-            http.EnqueueJson(EnrichmentRecordsInsightsJson);
+            http.EnqueueJson(EnrichmentRecordsCategorisationJson);
 
-            var response = await client.Connect.Enrichment.EnrichmentRecordsAsync("673c69bd98d8df63d9934de8");
+            var response = await client.Connect.Enrichment.EnrichmentRecordsAsync("job_cat_1");
 
-            ShouldBeBodylessRequest(http.SingleRequest, HttpMethod.Get, "/v2/enrichments/record/673c69bd98d8df63d9934de8");
+            ShouldBeBodylessRequest(http.SingleRequest, HttpMethod.Get, "/v2/enrichments/record/job_cat_1");
 
             response.Status.ShouldBe("successful");
-            response.Message.ShouldBe("Data retrieved successfully");
-            var pagination = response.Pagination.ShouldNotBeNull();
-            pagination.Total.ShouldBe(1);
-            pagination.Pages.ShouldBe(1);
-            pagination.Previous.ShouldBeNull();
-            pagination.Next.ShouldBeNull();
-
-            var item = response.Data.ShouldNotBeNull().ShouldHaveSingleItem();
-            item.App.ShouldBe("620fbe59d908a616311f8b16");
-            item.CreatedAt.ShouldBe("2024-05-29T09:23:11.421Z");
-            item.UpdatedAt.ShouldBe("2024-05-29T09:23:11.576Z");
-            item.Transactions.ShouldBeNull();
-            item.AdditionalProperties.ShouldBeEmpty();
-
-            var insights = item.Insights.ShouldNotBeNull();
-            insights.Account.ShouldBe("6656ee88b4385629bf9f7954");
-            insights.StartDate.ShouldBe("2023-05-26T15:25:00.400Z");
-            insights.EndDate.ShouldBe("2024-05-13T22:08:00.400Z");
-            insights.TransactionLength.ShouldBe(353);
-            insights.TransactionCount.ShouldBe(280);
-            insights.BalanceAfterExpense.ShouldBe(-341689m);
-            insights.AccountSummary.ShouldNotBeNull()["opening_balance"]!.Value<int>().ShouldBe(1000);
-            insights.ActivityInsights.ShouldNotBeNull()["rare_findings"].ShouldBeOfType<JObject>();
-            var details = insights.TransactionDetails.ShouldNotBeNull();
-            details.HighestDebits.ShouldBeOfType<JArray>().Count.ShouldBe(1);
-            details.HighestCredits.ShouldBeOfType<JArray>().ShouldBeEmpty();
-            var inflow = insights.Inflow.ShouldNotBeNull();
-            inflow.AllTransaction.ShouldNotBeNull().AveragePerMonth.ShouldNotBeNull().Last12Months.ShouldBe(14917354.92m);
-            inflow.AllTransaction.AveragePerMonth!.SinceFirstTransaction.ShouldBe(14967424.92m);
-            inflow.AllTransaction.MonthlySum.ShouldBeOfType<JArray>();
-            inflow.RepeatTransactions.ShouldNotBeNull().AveragePerMonth.ShouldNotBeNull().Last12Months.ShouldBe(12893885.83m);
-            inflow.RepeatTransactions.AveragePerMonth!.SinceFirstTransaction.ShouldBe(12893885.83m);
-            var outflow = insights.Outflow.ShouldNotBeNull();
-            outflow.AllTransaction.ShouldNotBeNull().AveragePerMonth.ShouldNotBeNull().Last12Months.ShouldBe(3386899.9299999997m);
-            outflow.AllTransaction.AveragePerMonth!.SinceFirstTransaction.ShouldBe(3393621.26m);
-            outflow.RepeatTransactions.ShouldNotBeNull().AveragePerMonth.ShouldNotBeNull().Last12Months.ShouldBe(947893.2499999999m);
-            outflow.RepeatTransactions.AveragePerMonth!.SinceFirstTransaction.ShouldBe(957968.25m);
-            insights.RecurringTransactions.ShouldBeOfType<JArray>();
-            insights.AdditionalProperties.ShouldBeEmpty();
+            response.Message.ShouldBe("Successfully processed sandbox transaction categorisation");
+            response.Pagination.ShouldBeNull();
+            var data = response.Data.ShouldNotBeNull();
+            data.JobId.ShouldBe("job_cat_1");
+            data.JobStatus.ShouldBe("successful");
+            data.AdditionalProperties.ShouldBeEmpty();
+            var transactions = data.JobData.ShouldNotBeNull();
+            transactions.Count.ShouldBe(3);
+            transactions[0].Id.ShouldBeNull();
+            transactions[0].Type.ShouldBe("debit");
+            transactions[0].Narration.ShouldBe("TEST TRANSFER TO PAYEE ONE");
+            transactions[0].Category.ShouldBe("transfer");
+            transactions[0].Metadata.ShouldBeNull();
+            transactions[0].AdditionalProperties.ShouldBeEmpty();
+            transactions[1].Category.ShouldBe("bank_charge");
+            transactions[2].Type.ShouldBe("credit");
+            transactions[2].Category.ShouldBe("salary");
             response.DeserializationWarnings.ShouldBeEmpty();
         }
 
         [Fact]
-        public async Task EnrichmentRecordsAsync_maps_categorised_and_metadata_transactions()
+        public async Task EnrichmentRecordsAsync_maps_a_metadata_job()
         {
             var (client, http) = MonoTestClient.Create();
-            http.EnqueueJson(EnrichmentRecordsTransactionsJson);
+            http.EnqueueJson(EnrichmentRecordsMetadataJson);
+
+            var response = await client.Connect.Enrichment.EnrichmentRecordsAsync("job_meta_1");
+
+            var data = response.Data.ShouldNotBeNull();
+            data.JobId.ShouldBe("job_meta_1");
+            data.JobStatus.ShouldBe("successful");
+            var transaction = data.JobData.ShouldNotBeNull().ShouldHaveSingleItem();
+            transaction.Type.ShouldBe("debit");
+            transaction.Narration.ShouldBe("TEST TRANSFER REF:000111 TO PAYEE ONE");
+            transaction.Category.ShouldBeNull();
+            var metadata = transaction.Metadata.ShouldNotBeNull();
+            metadata.Category.ShouldBe("transfer");
+            metadata.Channel.ShouldBe("NIP");
+            metadata.Payee.ShouldBe("PAYEE ONE");
+            metadata.PaymentMethod.ShouldBe("TRANSFER");
+            metadata.RefNum.ShouldBe("REF:000111");
+            metadata.PaymentProcessor.ShouldBe("N/A");
+            metadata.Location.ShouldBe("N/A");
+            metadata.Reason.ShouldBe("N/A");
+            metadata.AdditionalProperties.ShouldBeEmpty();
+            response.DeserializationWarnings.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task EnrichmentRecordsAsync_reports_a_warning_for_the_documented_list_shape()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson("""{"status":"successful","message":"Data retrieved successfully","data":[{"insights":{"account":"acc_1"}}]}""");
 
             var response = await client.Connect.Enrichment.EnrichmentRecordsAsync("job_1");
 
-            var item = response.Data.ShouldNotBeNull().ShouldHaveSingleItem();
-            item.Insights.ShouldBeNull();
-            item.App.ShouldBe("65f1890bf39b56b");
-            var transactions = item.Transactions.ShouldNotBeNull();
-            transactions.Count.ShouldBe(2);
-            transactions[0].Id.ShouldBe("1");
-            transactions[0].Type.ShouldBe("debit");
-            transactions[0].Narration.ShouldBe("VIA GTWORLD ZAKAT");
-            transactions[0].Category.ShouldBe("personal_transfer");
-            transactions[0].Metadata.ShouldBeNull();
-            transactions[1].Category.ShouldBeNull();
-            var metadata = transactions[1].Metadata.ShouldNotBeNull();
-            metadata.Category.ShouldBe("bank_charge");
-            metadata.Reason.ShouldBe("vat");
-            response.Pagination.ShouldNotBeNull().Total.ShouldBe(3);
-            response.DeserializationWarnings.ShouldBeEmpty();
+            response.Data.ShouldBeNull();
+            response.DeserializationWarnings.ShouldNotBeNull().ShouldNotBeEmpty();
+            response.Json.ShouldNotBeNull()["data"].ShouldBeOfType<JArray>();
         }
 
         [Fact]
@@ -767,6 +736,49 @@ namespace Withmono.Sdk.Tests.Connect
         }
 
         [Fact]
+        public async Task TransactionMetadataUploadAsync_maps_the_job_data_of_a_finished_job()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(TransactionMetadataUploadSandboxJson);
+
+            var response = await client.Connect.Enrichment.TransactionMetadataUploadAsync(CsvFile());
+
+            response.Status.ShouldBe("successful");
+            var data = response.Data.ShouldNotBeNull();
+            data.JobId.ShouldBe("job_meta_2");
+            data.JobStatus.ShouldBe("successful");
+            data.AdditionalProperties.ShouldBeEmpty();
+            var transactions = data.JobData.ShouldNotBeNull();
+            transactions.Count.ShouldBe(2);
+            transactions[0].Type.ShouldBe("debit");
+            transactions[0].Narration.ShouldBe("TEST AIRTIME PURCHASE");
+            transactions[0].Metadata.ShouldNotBeNull().Category.ShouldBe("phone_internet");
+            transactions[0].Metadata!.Reason.ShouldBe("AIRTIME");
+            transactions[0].AdditionalProperties.ShouldBeEmpty();
+            transactions[1].Type.ShouldBe("credit");
+            transactions[1].Metadata.ShouldNotBeNull().Category.ShouldBe("salary");
+            response.DeserializationWarnings.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task TransactionCategorisationUploadAsync_maps_the_job_data_of_a_finished_job()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson("""{"status":"successful","message":"Successfully processed sandbox transaction categorisation","data":{"jobId":"job_cat_2","jobStatus":"successful","jobData":[{"type":"debit","narration":"TEST TRANSFER","category":"transfer"}]}}""");
+
+            var response = await client.Connect.Enrichment.TransactionCategorisationUploadAsync(CsvFile());
+
+            var data = response.Data.ShouldNotBeNull();
+            data.JobId.ShouldBe("job_cat_2");
+            data.JobStatus.ShouldBe("successful");
+            var transaction = data.JobData.ShouldNotBeNull().ShouldHaveSingleItem();
+            transaction.Type.ShouldBe("debit");
+            transaction.Narration.ShouldBe("TEST TRANSFER");
+            transaction.Category.ShouldBe("transfer");
+            response.DeserializationWarnings.ShouldBeEmpty();
+        }
+
+        [Fact]
         public async Task TransactionMetadataUploadAsync_rejects_a_null_file()
         {
             var (client, http) = MonoTestClient.Create();
@@ -788,6 +800,62 @@ namespace Withmono.Sdk.Tests.Connect
                 () => client.Connect.Enrichment.TransactionMetadataUploadAsync(CsvFile()));
 
             ex.ApiMessage.ShouldBe("No file uploaded");
+        }
+
+        // ---- page query on the records operations ----
+
+        public static TheoryData<string, Func<IMonoClient, int?, Task>> RecordsOperations() => new()
+        {
+            {
+                "/v2/enrichments/record/job_1",
+                (c, page) => c.Connect.Enrichment.EnrichmentRecordsAsync("job_1", page == null ? null : new EnrichmentRecordsQuery { Page = page })
+            },
+            {
+                "/v2/enrichments/acc_1/statement-insights/records",
+                (c, page) => c.Connect.Enrichment.StatementInsightsRecordsAsync("acc_1", page == null ? null : new StatementInsightsRecordsQuery { Page = page })
+            },
+            {
+                "/v1/enrichments/transaction-categorisation/records",
+                (c, page) => c.Connect.Enrichment.TransactionCategorisationRecordsAsync(page == null ? null : new TransactionCategorisationRecordsQuery { Page = page })
+            },
+            {
+                "/v1/enrichments/transaction-metadata/records",
+                (c, page) => c.Connect.Enrichment.TransactionMetadataRecordsAsync(page == null ? null : new TransactionMetadataRecordsQuery { Page = page })
+            },
+        };
+
+        [Theory]
+        [MemberData(nameof(RecordsOperations))]
+        public async Task Records_operations_send_page_only_when_set(string path, Func<IMonoClient, int?, Task> call)
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson("""{"status":"successful","message":"ok","data":null}""");
+            http.EnqueueJson("""{"status":"successful","message":"ok","data":null}""");
+
+            await call(client, 3);
+            await call(client, null);
+
+            http.Requests.Count.ShouldBe(2);
+            ShouldBeBodylessRequest(http.Requests[0], HttpMethod.Get, path + "?page=3");
+            ShouldBeBodylessRequest(http.Requests[1], HttpMethod.Get, path);
+        }
+
+        [Fact]
+        public async Task Records_operations_omit_page_when_the_query_has_no_page()
+        {
+            var (client, http) = MonoTestClient.Create();
+            for (var i = 0; i < 4; i++)
+            {
+                http.EnqueueJson("""{"status":"successful","message":"ok","data":null}""");
+            }
+
+            await client.Connect.Enrichment.EnrichmentRecordsAsync("job_1", new EnrichmentRecordsQuery());
+            await client.Connect.Enrichment.StatementInsightsRecordsAsync("acc_1", new StatementInsightsRecordsQuery());
+            await client.Connect.Enrichment.TransactionCategorisationRecordsAsync(new TransactionCategorisationRecordsQuery());
+            await client.Connect.Enrichment.TransactionMetadataRecordsAsync(new TransactionMetadataRecordsQuery());
+
+            http.Requests.Count.ShouldBe(4);
+            http.Requests.ShouldAllBe(r => r.Uri.Query == string.Empty);
         }
 
         // ---- Path arguments ----

@@ -89,7 +89,7 @@ namespace Withmono.Sdk.Connect
         }
 
         /// <inheritdoc/>
-        public Task<MonoResponse<IReadOnlyList<IncomeRecordsItem>>> IncomeRecordsAsync(
+        public Task<MonoResponse<IncomeRecordsData>> IncomeRecordsAsync(
             string id,
             IncomeRecordsQuery? query = null,
             RequestOptions? options = null,
@@ -98,7 +98,7 @@ namespace Withmono.Sdk.Connect
             var path = $"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/income-records";
             var httpRequest = MonoRequest.Get(path)
                 .WithQuery("page", query?.Page);
-            return _transport.SendAsync<IReadOnlyList<IncomeRecordsItem>>(httpRequest, options, cancellationToken);
+            return _transport.SendAsync<IncomeRecordsData>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
