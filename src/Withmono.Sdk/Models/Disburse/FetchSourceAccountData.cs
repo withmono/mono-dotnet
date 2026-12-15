@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Newtonsoft.Json;
 
 namespace Withmono.Sdk.Models.Disburse
@@ -10,6 +11,10 @@ namespace Withmono.Sdk.Models.Disburse
         /// <summary>The source account id.</summary>
         [JsonProperty("id")]
         public string? Id { get; set; }
+
+        /// <summary>The id of the business the account belongs to. Returned by Mono's sandbox but not in the documented example.</summary>
+        [JsonProperty("business")]
+        public string? Business { get; set; }
 
         /// <summary>The id of the application the account belongs to.</summary>
         [JsonProperty("app")]
@@ -30,6 +35,10 @@ namespace Withmono.Sdk.Models.Disburse
         /// <summary>Whether the account's mandate is ready to be debited.</summary>
         [JsonProperty("ready_to_debit")]
         public bool? ReadyToDebit { get; set; }
+
+        /// <summary>The ids of the mandates attached to the account. Returned by Mono's sandbox (empty there) but not in the documented example.</summary>
+        [JsonProperty("mandate_ids")]
+        public IReadOnlyList<string>? MandateIds { get; set; }
 
         /// <summary>The account status; the documented examples show <c>enabled</c>.</summary>
         [JsonProperty("status")]

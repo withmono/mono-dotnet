@@ -42,5 +42,9 @@ namespace Withmono.Sdk.Models.Disburse
         /// <summary>The email of the recipient.</summary>
         [JsonProperty("recipient_email")]
         public string? RecipientEmail { get; set; }
+
+        /// <summary>The NIP session id of the transfer; null until the transfer is processed. Returned by Mono's sandbox but not in the documented example.</summary>
+        [JsonProperty("session_id")]
+        public string? SessionId { get; set; }
     }
 }

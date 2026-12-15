@@ -340,6 +340,87 @@ namespace Withmono.Sdk.Tests.MoneyOperations
         }
 
         [Fact]
+        public async Task PayoutsAsync_maps_the_fields_returned_by_the_sandbox()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson("""
+                {
+                  "status": "successful",
+                  "message": "Data retrieved successfully",
+                  "timestamp": "2026-01-01T00:00:00.000Z",
+                  "data": {
+                    "payouts": [
+                      {
+                        "id": "po_0001",
+                        "business_account": "biz_0001",
+                        "type": "normal",
+                        "currency": "ngn",
+                        "status": "settled",
+                        "date": "2026-01-01T18:00:00.981Z",
+                        "amount": 120000,
+                        "fee": 6021,
+                        "refunded_amount": 0,
+                        "settlement_amount": 113979,
+                        "settled_amount": 113979,
+                        "batch_config": { "entries": ["po_0002"] },
+                        "meta": { "attempts": 0, "ready_to_transfer": true },
+                        "adjustments": []
+                      },
+                      {
+                        "id": "po_0002",
+                        "business_account": "biz_0001",
+                        "type": "batch_entry",
+                        "product": "directdebit",
+                        "currency": "ngn",
+                        "status": "settled",
+                        "date": "2026-01-01T18:00:00.000Z",
+                        "amount": 100000,
+                        "fee": 5913,
+                        "refunded_amount": 0,
+                        "settlement_amount": 94087,
+                        "settled_amount": 0,
+                        "batch_config": { "entries": [], "batch_payout_id": "po_0001" },
+                        "meta": { "custom": false, "attempts": 0, "ready_to_transfer": false, "fee_source": "payout_amount" },
+                        "adjustments": []
+                      }
+                    ]
+                  }
+                }
+                """);
+
+            var response = await client.MoneyOperations.PayoutsAsync();
+
+            var payouts = response.Data.ShouldNotBeNull().Payouts.ShouldNotBeNull();
+            payouts.Count.ShouldBe(2);
+
+            var batch = payouts[0];
+            batch.BusinessAccount.ShouldBe("biz_0001");
+            batch.Type.ShouldBe("normal");
+            batch.Product.ShouldBeNull();
+            batch.Amount.ShouldBe(120000m);
+            batch.Fee.ShouldBe(6021m);
+            batch.RefundedAmount.ShouldBe(0m);
+            batch.SettlementAmount.ShouldBe(113979m);
+            batch.SettledAmount.ShouldBe(113979m);
+            batch.BatchConfig.ShouldBeOfType<JObject>()["entries"]!.ToObject<string[]>().ShouldBe(new[] { "po_0002" });
+            var meta = batch.Meta.ShouldBeOfType<JObject>();
+            meta["attempts"]!.Value<int>().ShouldBe(0);
+            meta["ready_to_transfer"]!.Value<bool>().ShouldBeTrue();
+            batch.Adjustments.ShouldBeOfType<JArray>().ShouldBeEmpty();
+            batch.AdditionalProperties.ShouldBeEmpty();
+
+            var entry = payouts[1];
+            entry.Type.ShouldBe("batch_entry");
+            entry.Product.ShouldBe("directdebit");
+            entry.SettlementAmount.ShouldBe(94087m);
+            entry.SettledAmount.ShouldBe(0m);
+            entry.BatchConfig.ShouldBeOfType<JObject>()["batch_payout_id"]!.Value<string>().ShouldBe("po_0001");
+            entry.Meta.ShouldBeOfType<JObject>()["fee_source"]!.Value<string>().ShouldBe("payout_amount");
+            entry.AdditionalProperties.ShouldBeEmpty();
+            response.DeserializationWarnings.ShouldBeEmpty();
+        }
+
+        [Fact]
         public async Task PayoutsAsync_sends_no_query_string_without_a_query()
         {
             var (client, http) = MonoTestClient.Create();

@@ -48,6 +48,10 @@ namespace Withmono.Sdk.Models.DirectDebit
         [JsonProperty("end_date")]
         public string? EndDate { get; set; }
 
+        /// <summary>Required by Mono. The signed mandate's signature, base64-encoded.</summary>
+        [JsonProperty("signature")]
+        public string? Signature { get; set; }
+
         /// <summary>Additional payment information.</summary>
         [JsonProperty("meta")]
         public IDictionary<string, object>? Meta { get; set; }

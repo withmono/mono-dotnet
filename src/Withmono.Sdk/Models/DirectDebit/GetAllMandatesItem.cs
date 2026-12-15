@@ -78,5 +78,13 @@ namespace Withmono.Sdk.Models.DirectDebit
 
         [JsonProperty("date")]
         public DateTimeOffset? Date { get; set; }
+
+        /// <summary><c>transfer_verification</c> or <c>selfie_verification</c>. Returned by Mono's sandbox but not in the documented example.</summary>
+        [JsonProperty("verification_method")]
+        public string? VerificationMethod { get; set; }
+
+        /// <summary>Whether Partial Sweep is enabled (Mono Sweep mandates). Returned by Mono's sandbox but not in the documented example.</summary>
+        [JsonProperty("allow_partial_sweep")]
+        public bool? AllowPartialSweep { get; set; }
     }
 }

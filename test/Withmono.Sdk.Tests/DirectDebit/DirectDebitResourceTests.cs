@@ -1109,6 +1109,53 @@ namespace Withmono.Sdk.Tests.DirectDebit
             http.SingleRequest.PathAndQuery.ShouldBe("/v3/payments/mandates");
         }
 
+        [Fact]
+        public async Task GetAllMandatesAsync_maps_the_fields_returned_by_the_sandbox()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson("""
+                {
+                  "status": "successful",
+                  "message": "request completed successfully",
+                  "data": [
+                    {
+                      "id": "mmc_0001",
+                      "status": "approved",
+                      "reference": "ref_0001",
+                      "amount": 5000000,
+                      "balance": 5000000,
+                      "mandate_type": "emandate",
+                      "debit_type": "variable",
+                      "account_name": "Test Account",
+                      "account_number": "0000000001",
+                      "live_mode": false,
+                      "approved": true,
+                      "ready_to_debit": true,
+                      "nibss_code": "RC/0000/0000000001",
+                      "institution": { "bank_code": "044", "nip_code": "000014", "name": "Test Bank" },
+                      "customer": "cus_0001",
+                      "narration": "Test narration",
+                      "fee_bearer": "customer",
+                      "start_date": "2026-01-01T00:00:00.000Z",
+                      "end_date": "2026-06-30T22:59:59.999Z",
+                      "date": "2025-12-31T23:50:58.141Z",
+                      "verification_method": "transfer_verification",
+                      "allow_partial_sweep": false
+                    }
+                  ]
+                }
+                """);
+
+            var response = await client.DirectDebit.GetAllMandatesAsync();
+
+            var item = response.Data.ShouldNotBeNull().ShouldHaveSingleItem();
+            item.VerificationMethod.ShouldBe("transfer_verification");
+            item.AllowPartialSweep.ShouldBe(false);
+            item.RedirectUrl.ShouldBeNull();
+            item.AdditionalProperties.ShouldBeEmpty();
+            response.DeserializationWarnings.ShouldBeEmpty();
+        }
+
         // ------------------------------------------------------------------ Get Banks
 
         // "200" from https://docs.mono.co/api/direct-debit/mandate/get-banks
@@ -2009,8 +2056,8 @@ namespace Withmono.Sdk.Tests.DirectDebit
                 Description = "Repayment",
                 StartDate = "2024-03-29",
                 EndDate = "2024-08-04",
+                Signature = "c2lnbmF0dXJl",
             };
-            request.AdditionalProperties["signature"] = "base64";
 
             var response = await client.DirectDebit.SignedMandateApiReferenceDeprecatedAsync(request);
 
@@ -2030,7 +2077,7 @@ namespace Withmono.Sdk.Tests.DirectDebit
                   "description": "Repayment",
                   "start_date": "2024-03-29",
                   "end_date": "2024-08-04",
-                  "signature": "base64"
+                  "signature": "c2lnbmF0dXJl"
                 }
                 """);
 

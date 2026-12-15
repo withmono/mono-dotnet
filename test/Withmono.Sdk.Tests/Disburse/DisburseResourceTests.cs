@@ -879,6 +879,43 @@ namespace Withmono.Sdk.Tests.Disburse
             response.DeserializationWarnings.ShouldBeEmpty();
         }
 
+        [Fact]
+        public async Task FetchSourceAccountAsync_maps_the_fields_returned_by_the_sandbox()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson("""
+                {
+                    "status": "successful",
+                    "message": "Business account fetched successfully",
+                    "timestamp": "2026-01-01T00:00:00.000Z",
+                    "data": {
+                        "account_number": "0000000001",
+                        "bank_code": "044",
+                        "business": "biz_0001",
+                        "id": "src_0001",
+                        "status": "enabled",
+                        "app": "app_0001",
+                        "ready_to_debit": false,
+                        "mandate_ids": ["mmc_0001", "mmc_0002"],
+                        "created_at": "2026-01-01T00:00:00.000Z",
+                        "updated_at": "2026-01-02T00:00:00.000Z"
+                    }
+                }
+                """);
+
+            var response = await client.Disburse.FetchSourceAccountAsync("src_0001");
+
+            var data = response.Data.ShouldNotBeNull();
+            data.Id.ShouldBe("src_0001");
+            data.Business.ShouldBe("biz_0001");
+            data.App.ShouldBe("app_0001");
+            data.MandateIds.ShouldNotBeNull().ShouldBe(new[] { "mmc_0001", "mmc_0002" });
+            data.ReadyToDebit.ShouldBe(false);
+            data.AccountName.ShouldBeNull();
+            data.AdditionalProperties.ShouldBeEmpty();
+            response.DeserializationWarnings.ShouldBeEmpty();
+        }
+
         // ---------------------------------------------------------------- Fetch a Single Distribution
 
         [Fact]
@@ -929,6 +966,53 @@ namespace Withmono.Sdk.Tests.Disburse
             response.DeserializationWarnings.ShouldBeEmpty();
         }
 
+        [Fact]
+        public async Task FetchASingleDistributionAsync_maps_the_fields_returned_by_the_sandbox()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson("""
+                {
+                    "status": "successful",
+                    "message": "Transaction retrieved successfully",
+                    "timestamp": "2026-01-01T00:00:00.000Z",
+                    "data": {
+                        "id": "dist_0002",
+                        "batch_id": "batch_0002",
+                        "reference": "ref_0002",
+                        "account_number": "0000000002",
+                        "bank_code": "058",
+                        "amount": 300000,
+                        "narration": "Vendor payment",
+                        "status": "pending",
+                        "recipient_email": null,
+                        "session_id": null
+                    }
+                }
+                """);
+
+            var response = await client.Disburse.FetchASingleDistributionAsync("batch_0002", "dist_0002");
+
+            var data = response.Data.ShouldNotBeNull();
+            data.Status.ShouldBe("pending");
+            data.RecipientEmail.ShouldBeNull();
+            data.SessionId.ShouldBeNull();
+            data.AdditionalProperties.ShouldBeEmpty();
+            response.DeserializationWarnings.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task FetchASingleDistributionAsync_maps_a_session_id()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson("""{"status":"successful","message":"ok","data":{"id":"dist_0003","status":"completed","session_id":"000000000000000000000000000001"}}""");
+
+            var response = await client.Disburse.FetchASingleDistributionAsync("batch_0003", "dist_0003");
+
+            var data = response.Data.ShouldNotBeNull();
+            data.SessionId.ShouldBe("000000000000000000000000000001");
+            data.AdditionalProperties.ShouldBeEmpty();
+        }
+
         // ---------------------------------------------------------------- Update Distribution In Batch
 
         [Fact]
@@ -967,36 +1051,28 @@ namespace Withmono.Sdk.Tests.Disburse
                 "dist_1",
                 new UpdateDistributionInBatchRequest
                 {
-                    Distribution = new List<UpdateDistributionInBatchDistribution>
-                    {
-                        new UpdateDistributionInBatchDistribution
-                        {
-                            RecipientEmail = "updated.email@example.com",
-                            BankCode = "058",
-                            Narration = "Updated monthly salary",
-                            AccountNumber = "0987654321",
-                            Amount = 6000000,
-                            Reference = "testingdisbursement",
-                        },
-                    },
+                    RecipientEmail = "updated.email@example.com",
+                    BankCode = "058",
+                    Narration = "Updated monthly salary",
+                    AccountNumber = "0987654321",
+                    Amount = 6000000,
+                    Reference = "testingdisbursement",
                 });
 
             var request = http.SingleRequest;
             request.Method.ShouldBe(Patch);
             request.PathAndQuery.ShouldBe($"{Base}/disbursements/batch_1/distributions/dist_1");
             ShouldBeAPlainAuthenticatedRequest(request);
+            // Mono's sandbox rejects a "distribution" wrapper ("property distribution should not exist"):
+            // the fields go at the top level of the body.
             request.ShouldHaveJsonBody("""
                 {
-                    "distribution": [
-                        {
-                            "recipient_email": "updated.email@example.com",
-                            "bank_code": "058",
-                            "narration": "Updated monthly salary",
-                            "account_number": "0987654321",
-                            "amount": 6000000,
-                            "reference": "testingdisbursement"
-                        }
-                    ]
+                    "recipient_email": "updated.email@example.com",
+                    "bank_code": "058",
+                    "narration": "Updated monthly salary",
+                    "account_number": "0987654321",
+                    "amount": 6000000,
+                    "reference": "testingdisbursement"
                 }
                 """);
 
@@ -1029,15 +1105,9 @@ namespace Withmono.Sdk.Tests.Disburse
             await client.Disburse.UpdateDistributionInBatchAsync(
                 "batch_1",
                 "dist_1",
-                new UpdateDistributionInBatchRequest
-                {
-                    Distribution = new List<UpdateDistributionInBatchDistribution>
-                    {
-                        new UpdateDistributionInBatchDistribution { Amount = 6000000 },
-                    },
-                });
+                new UpdateDistributionInBatchRequest { Amount = 280000, Narration = "Updated narration" });
 
-            http.SingleRequest.ShouldHaveJsonBody("""{"distribution":[{"amount":6000000}]}""");
+            http.SingleRequest.ShouldHaveJsonBody("""{"amount":280000,"narration":"Updated narration"}""");
         }
 
         // ---------------------------------------------------------------- Delete Distribution in Batch
