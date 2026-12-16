@@ -11,7 +11,7 @@ namespace Withmono.Sdk.Models.DirectDebit
         [JsonProperty("account")]
         public string? Account { get; set; }
 
-        /// <summary>A percentage value (between 0.01 and 0.99) or a fixed amount in kobo, depending on the split type.</summary>
+        /// <summary>A percentage or a fixed amount in kobo, depending on the split type; sent exactly as given.</summary>
         [JsonProperty("value")]
         public decimal? Value { get; set; }
 

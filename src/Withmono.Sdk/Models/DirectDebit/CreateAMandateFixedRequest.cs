@@ -67,7 +67,8 @@ namespace Withmono.Sdk.Models.DirectDebit
         [JsonProperty("retrial_frequency")]
         public int? RetrialFrequency { get; set; }
 
-        /// <summary>The first date to debit the mandate account, e.g. <c>2024-01-25</c>. Must be later than the start date.</summary>
+        /// <summary>The first date to debit the mandate account, e.g. <c>2024-01-25</c>. Must be later than the start date.
+        /// Optional. When left out, Mono uses <c>start_date</c> (sandbox, 2026-12-16).</summary>
         [JsonProperty("initial_debit_date")]
         public string? InitialDebitDate { get; set; }
 

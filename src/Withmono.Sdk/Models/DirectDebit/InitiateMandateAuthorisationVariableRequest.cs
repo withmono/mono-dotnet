@@ -65,6 +65,10 @@ namespace Withmono.Sdk.Models.DirectDebit
         [JsonProperty("max_linked_accounts")]
         public int? MaxLinkedAccounts { get; set; }
 
+        /// <summary>How the customer authorises the mandate. Pass <c>selfie_verification</c> to authorise by selfie instead of the NGN 50 transfer.</summary>
+        [JsonProperty("verification_method")]
+        public string? VerificationMethod { get; set; }
+
         /// <summary>Required. The start date of the mandate, formatted <c>yyyy-MM-dd</c>, e.g. <c>2023-12-15</c>.</summary>
         [JsonProperty("start_date")]
         public string? StartDate { get; set; }

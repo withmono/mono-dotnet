@@ -48,6 +48,7 @@ namespace Withmono.Sdk.DirectDebit
         /// <param name="request">The debit: amount (kobo), reference and narration are required.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="ArgumentException">A required field is null (or a conditional rule is not met); nothing is sent.</exception>
         /// <exception cref="MonoRateLimitException">
         /// HTTP 429: the mandate is locked out for the rest of the day after repeated failed debit attempts.
         /// </exception>
@@ -124,9 +125,16 @@ namespace Withmono.Sdk.DirectDebit
         /// Never retried by the SDK.
         /// <para><c>POST /v3/payments/mandates</c> - https://docs.mono.co/api/direct-debit/mandate/create-a-mandate</para>
         /// </summary>
+        /// <remarks>
+        /// Some fields depend on <c>debit_type</c>: <c>variable</c> needs <c>account_number</c> and <c>bank_code</c>;
+        /// <c>fixed</c> needs <c>frequency</c>, <c>retrial_frequency</c>, <c>grace_period</c> and <c>minimum_due</c>, plus
+        /// <c>interval</c> when <c>frequency</c> is <c>days</c>, <c>weeks</c> or <c>months</c>, and either <c>account</c> or
+        /// both <c>account_number</c> and <c>bank_code</c>. A field set through <c>AdditionalProperties</c> counts as given.
+        /// </remarks>
         /// <param name="request">The variable mandate to create.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="ArgumentException">A required field is null (or a conditional rule is not met); nothing is sent.</exception>
         /// <exception cref="MonoApiException">Mono returned an error, e.g. <see cref="MonoValidationException"/> when the customer does not exist.</exception>
         Task<MonoResponse<CreateAMandateData>> CreateAMandateAsync(
             CreateAMandateVariableRequest request,
@@ -138,9 +146,16 @@ namespace Withmono.Sdk.DirectDebit
         /// Never retried by the SDK.
         /// <para><c>POST /v3/payments/mandates</c> - https://docs.mono.co/api/direct-debit/mandate/create-a-mandate</para>
         /// </summary>
+        /// <remarks>
+        /// Some fields depend on <c>debit_type</c>: <c>variable</c> needs <c>account_number</c> and <c>bank_code</c>;
+        /// <c>fixed</c> needs <c>frequency</c>, <c>retrial_frequency</c>, <c>grace_period</c> and <c>minimum_due</c>, plus
+        /// <c>interval</c> when <c>frequency</c> is <c>days</c>, <c>weeks</c> or <c>months</c>, and either <c>account</c> or
+        /// both <c>account_number</c> and <c>bank_code</c>. A field set through <c>AdditionalProperties</c> counts as given.
+        /// </remarks>
         /// <param name="request">The fixed mandate to create.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="ArgumentException">A required field is null (or a conditional rule is not met); nothing is sent.</exception>
         /// <exception cref="MonoApiException">Mono returned an error, e.g. <see cref="MonoValidationException"/> when the customer does not exist.</exception>
         Task<MonoResponse<CreateAMandateData>> CreateAMandateAsync(
             CreateAMandateFixedRequest request,
@@ -151,9 +166,10 @@ namespace Withmono.Sdk.DirectDebit
         /// Get all Mandates: retrieves all mandates created by your business.
         /// <para><c>GET /v3/payments/mandates</c> - https://docs.mono.co/api/direct-debit/mandate/get-all-mandates</para>
         /// </summary>
-        /// <param name="query">Paging: <c>limit</c> and <c>page</c> (documented as required by Mono).</param>
+        /// <param name="query">Paging (<c>limit</c> and <c>page</c>, both required) and the optional <c>from</c>/<c>to</c> date filters (<c>yyyy-MM-dd</c>).</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="ArgumentException">A required field is null (or a conditional rule is not met); nothing is sent.</exception>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<IReadOnlyList<GetAllMandatesItem>>> GetAllMandatesAsync(
             GetAllMandatesQuery? query = null,
@@ -179,6 +195,7 @@ namespace Withmono.Sdk.DirectDebit
         /// <param name="request">The variable mandate to initiate.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="ArgumentException">A required field is null (or a conditional rule is not met); nothing is sent.</exception>
         /// <exception cref="MonoApiException">
         /// Mono returned an error, e.g. <see cref="MonoValidationException"/>; the per-field errors are in the
         /// <c>data</c> array of <see cref="MonoApiException.Json"/>.
@@ -193,9 +210,16 @@ namespace Withmono.Sdk.DirectDebit
         /// the mandate. Never retried by the SDK.
         /// <para><c>POST /v2/payments/initiate</c> - https://docs.mono.co/api/direct-debit/mandate/initiate-mandate-authorisation</para>
         /// </summary>
+        /// <remarks>
+        /// A fixed mandate also needs <c>frequency</c>, <c>retrial_frequency</c>, <c>initial_debit_date</c>,
+        /// <c>initial_debit_amount</c>, <c>grace_period</c> and <c>minimum_due</c>, plus <c>interval</c> when
+        /// <c>frequency</c> is <c>days</c>, <c>weeks</c> or <c>months</c>. A field set through <c>AdditionalProperties</c>
+        /// counts as given.
+        /// </remarks>
         /// <param name="request">The fixed mandate to initiate.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="ArgumentException">A required field is null (or a conditional rule is not met); nothing is sent.</exception>
         /// <exception cref="MonoApiException">
         /// Mono returned an error, e.g. <see cref="MonoValidationException"/>; the per-field errors are in the
         /// <c>data</c> array of <see cref="MonoApiException.Json"/>.
@@ -246,7 +270,7 @@ namespace Withmono.Sdk.DirectDebit
         /// carries the linked mandates.
         /// <para><c>GET /v3/payments/mandates/{id}</c> - https://docs.mono.co/api/direct-debit/mandate/retrieve-a-mandate</para>
         /// </summary>
-        /// <param name="id">The mandate id.</param>
+        /// <param name="id">The mandate id. The docs say a mandate reference also works here.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
@@ -258,7 +282,7 @@ namespace Withmono.Sdk.DirectDebit
         /// <summary>
         /// Retrieve a Mandate via Reference: retrieves information about a mandate using the unique reference
         /// passed when the mandate was created.
-        /// <para><c>GET /v3/payments/mandates/{id}</c> (the reference is sent in place of the id) - https://docs.mono.co/api/direct-debit/mandate/retrieve-a-mandate</para>
+        /// <para><c>GET /v3/payments/mandates/{id}</c> (the reference is sent in place of the id) - https://docs.mono.co/api/direct-debit/mandate/retrieve-a-mandate-via-reference</para>
         /// </summary>
         /// <param name="reference">The mandate reference.</param>
         /// <param name="options">Optional per-call settings.</param>
@@ -301,6 +325,7 @@ namespace Withmono.Sdk.DirectDebit
         /// <param name="request">Whether to allow partial sweep.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="ArgumentException">A required field is null (or a conditional rule is not met); nothing is sent.</exception>
         /// <exception cref="MonoApiException">Mono returned an error, e.g. for a mandate that is not a variable sweep mandate.</exception>
         Task<MonoResponse<JToken>> TogglePartialSweepAsync(
             string id,

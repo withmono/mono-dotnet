@@ -89,7 +89,7 @@ namespace Withmono.Sdk.Tests.DirectDebit
             http.EnqueueJson(BalanceInquirySufficientJson);
 
             var response = await client.DirectDebit.BalanceInquiryAsync(
-                "mmc_6836182ac511bb531611daf9", new BalanceInquiryQuery { Amount = 200000m });
+                "mmc_6836182ac511bb531611daf9", new BalanceInquiryQuery { Amount = 200000 });
 
             http.SingleRequest.Method.ShouldBe(HttpMethod.Get);
             http.SingleRequest.PathAndQuery.ShouldBe(
@@ -103,6 +103,27 @@ namespace Withmono.Sdk.Tests.DirectDebit
             data.AccountDetails.ShouldNotBeNull().BankName.ShouldBe("Access Bank");
             data.AdditionalProperties.ShouldBeEmpty();
             response.DeserializationWarnings.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task BalanceInquiryAsync_sends_a_whole_kobo_amount()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(BalanceInquiryBalanceJson);
+            http.EnqueueJson(BalanceInquirySufficientJson);
+
+            await client.DirectDebit.BalanceInquiryAsync("mmc_682b9c5803c0b736078889a3");
+            await client.DirectDebit.BalanceInquiryAsync(
+                "mmc_682b9c5803c0b736078889a3", new BalanceInquiryQuery { Amount = 20000 });
+
+            http.Requests.Count.ShouldBe(2);
+            http.Requests[0].Method.ShouldBe(HttpMethod.Get);
+            http.Requests[0].PathAndQuery.ShouldBe("/v3/payments/mandates/mmc_682b9c5803c0b736078889a3/balance-inquiry");
+            http.Requests[0].Body.ShouldBeNull();
+            http.Requests[1].Method.ShouldBe(HttpMethod.Get);
+            http.Requests[1].PathAndQuery.ShouldBe(
+                "/v3/payments/mandates/mmc_682b9c5803c0b736078889a3/balance-inquiry?amount=20000");
+            http.Requests[1].Body.ShouldBeNull();
         }
 
         [Fact]
@@ -281,8 +302,11 @@ namespace Withmono.Sdk.Tests.DirectDebit
             http.EnqueueJson(DebitAccountJson);
 
             await client.DirectDebit.DebitAccountAsync(
-                "mmc_1", new DebitAccountRequest { Amount = 20000m, Reference = "btD03191D118", Narration = "Subscription" });
+                "mmc_682b9c5803c0b736078889a3",
+                new DebitAccountRequest { Amount = 20000m, Reference = "btD03191D118", Narration = "Subscription" });
 
+            http.SingleRequest.Method.ShouldBe(HttpMethod.Post);
+            http.SingleRequest.PathAndQuery.ShouldBe("/v3/payments/mandates/mmc_682b9c5803c0b736078889a3/debit");
             http.SingleRequest.ShouldHaveJsonBody("""{"amount":20000,"reference":"btD03191D118","narration":"Subscription"}""");
             http.SingleRequest.Body.ShouldNotBeNull().ShouldContain("\"amount\":20000,");
         }
@@ -443,6 +467,29 @@ namespace Withmono.Sdk.Tests.DirectDebit
                 "mmc_1", new DebitAccountRequest { Amount = 20000m, Reference = "ref_1", Narration = "Subscription" }));
 
             http.Requests.Count.ShouldBe(1);
+        }
+
+        [Theory]
+        [InlineData("amount")]
+        [InlineData("reference")]
+        [InlineData("narration")]
+        public async Task DebitAccountAsync_rejects_a_missing_required_field(string field)
+        {
+            var (client, http) = MonoTestClient.Create();
+            var request = new DebitAccountRequest { Amount = 20000m, Reference = "btD03191D118", Narration = "Subscription" };
+            switch (field)
+            {
+                case "amount": request.Amount = null; break;
+                case "reference": request.Reference = null; break;
+                case "narration": request.Narration = null; break;
+            }
+
+            var ex = await Should.ThrowAsync<ArgumentException>(
+                () => client.DirectDebit.DebitAccountAsync("mmc_682b9c5803c0b736078889a3", request));
+
+            ex.ParamName.ShouldBe("request");
+            ex.Message.ShouldBe($"{field} is required. (Parameter 'request')");
+            http.Requests.ShouldBeEmpty();
         }
 
         [Fact]
@@ -670,6 +717,30 @@ namespace Withmono.Sdk.Tests.DirectDebit
 
             ex.ParamName.ShouldBe(paramName);
             http.Requests.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task Debit_lookups_send_the_python_golden_requests()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(RetrieveADebitJson);
+            http.EnqueueJson(FetchAllDebitsForAMandateJson);
+            http.EnqueueJson(RetrieveADebitJson);
+
+            await client.DirectDebit.RetrieveADebitAsync("mmc_682b9c5803c0b736078889a3", "btD03191D118");
+            await client.DirectDebit.FetchAllDebitsForAMandateAsync("mmc_682b9c5803c0b736078889a3");
+            await client.DirectDebit.RetrieveADebitAsync("mmc_682b9c5803c0b736078889a3", "x/y?z");
+
+            http.Requests.Count.ShouldBe(3);
+            foreach (var request in http.Requests)
+            {
+                request.Method.ShouldBe(HttpMethod.Get);
+                request.Body.ShouldBeNull();
+            }
+
+            http.Requests[0].PathAndQuery.ShouldBe("/v3/payments/mandates/mmc_682b9c5803c0b736078889a3/debits/btD03191D118");
+            http.Requests[1].PathAndQuery.ShouldBe("/v3/payments/mandates/mmc_682b9c5803c0b736078889a3/debits");
+            http.Requests[2].PathAndQuery.ShouldBe("/v3/payments/mandates/mmc_682b9c5803c0b736078889a3/debits/x%2Fy%3Fz");
         }
 
         [Fact]
@@ -990,12 +1061,333 @@ namespace Withmono.Sdk.Tests.DirectDebit
                 HttpStatusCode.BadRequest);
 
             var ex = await Should.ThrowAsync<MonoValidationException>(
-                () => client.DirectDebit.CreateAMandateAsync(new CreateAMandateVariableRequest { Customer = "missing" }));
+                () => client.DirectDebit.CreateAMandateAsync(new CreateAMandateVariableRequest
+                {
+                    Customer = "missing",
+                    MandateType = "emandate",
+                    Amount = 200000m,
+                    Reference = "ref1234567890",
+                    Description = "Rent",
+                    StartDate = "2023-12-15",
+                    EndDate = "2024-05-25",
+                    AccountNumber = "0123456789",
+                    BankCode = "035",
+                }));
 
             ex.ApiMessage.ShouldBe("Customer not found. Add a customer and try again");
             ex.ResponseCode.ShouldBe("400");
             ex.Status.ShouldBe("failed");
             http.Requests.Count.ShouldBe(1);
+        }
+
+        // Base data of the Python create_a_mandate tests.
+        private static CreateAMandateFixedRequest CompleteFixedMandate() => new()
+        {
+            Customer = "cus_1",
+            MandateType = "emandate",
+            Amount = 200000m,
+            Reference = "ref1234567890",
+            Description = "Rent",
+            StartDate = "2023-12-15",
+            EndDate = "2024-05-25",
+            Frequency = "monthly",
+            RetrialFrequency = 3,
+            GracePeriod = 5,
+            MinimumDue = 10000m,
+            Account = "acc_1",
+        };
+
+        private static CreateAMandateVariableRequest VariableMandateBase() => new()
+        {
+            Customer = "cus_1",
+            MandateType = "emandate",
+            Amount = 200000m,
+            Reference = "ref1234567890",
+            Description = "Rent",
+            StartDate = "2023-12-15",
+            EndDate = "2024-05-25",
+        };
+
+        private static async Task<ArgumentException> ShouldRejectBeforeSending(FakeHttpMessageHandler http, Func<Task> call)
+        {
+            var ex = await Should.ThrowAsync<ArgumentException>(call);
+            ex.ParamName.ShouldBe("request");
+            http.Requests.ShouldBeEmpty();
+            return ex;
+        }
+
+        [Fact]
+        public async Task CreateAMandateAsync_sends_the_python_variable_golden_body()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(CreateAMandateEMandateJson);
+
+            await client.DirectDebit.CreateAMandateAsync(new CreateAMandateVariableRequest
+            {
+                Customer = "68274fb5565971e625b9115c",
+                MandateType = "emandate",
+                Amount = 5000000m,
+                Reference = "refO2b9O9EF03944930",
+                AccountNumber = "0123456789",
+                BankCode = "035",
+                FeeBearer = "business",
+                Description = "Test Payment",
+                StartDate = "20-12-2025",
+                EndDate = "20-12-2026",
+                VerificationMethod = "selfie_verification",
+                Meta = new Dictionary<string, object> { ["k"] = "v" },
+            });
+
+            var request = http.SingleRequest;
+            request.Method.ShouldBe(HttpMethod.Post);
+            request.PathAndQuery.ShouldBe("/v3/payments/mandates");
+            request.ShouldHaveJsonBody("""
+                {"customer": "68274fb5565971e625b9115c", "mandate_type": "emandate", "debit_type": "variable", "amount": 5000000, "reference": "refO2b9O9EF03944930", "account_number": "0123456789", "bank_code": "035", "fee_bearer": "business", "description": "Test Payment", "start_date": "20-12-2025", "end_date": "20-12-2026", "verification_method": "selfie_verification", "meta": {"k": "v"}}
+                """);
+        }
+
+        [Fact]
+        public async Task CreateAMandateAsync_sends_the_python_fixed_golden_body()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(CreateAMandateEMandateJson);
+
+            await client.DirectDebit.CreateAMandateAsync(new CreateAMandateFixedRequest
+            {
+                Customer = "cus_1",
+                MandateType = "emandate",
+                Amount = 200000m,
+                Reference = "ref1234567890",
+                Account = "acc_1",
+                Description = "Rent",
+                StartDate = "2023-12-15",
+                EndDate = "2024-05-25",
+                Frequency = "weeks",
+                Interval = "2",
+                RetrialFrequency = 3,
+                InitialDebitDate = "2024-01-25",
+                InitialDebitAmount = 50000m,
+                GracePeriod = 5,
+                MinimumDue = 10000m,
+            });
+
+            var request = http.SingleRequest;
+            request.Method.ShouldBe(HttpMethod.Post);
+            request.PathAndQuery.ShouldBe("/v3/payments/mandates");
+            // Python sends "interval": 2; the .NET DTO keeps Mono's documented string type.
+            request.ShouldHaveJsonBody("""
+                {"customer": "cus_1", "mandate_type": "emandate", "debit_type": "fixed", "amount": 200000, "reference": "ref1234567890", "account": "acc_1", "description": "Rent", "start_date": "2023-12-15", "end_date": "2024-05-25", "frequency": "weeks", "interval": "2", "retrial_frequency": 3, "initial_debit_date": "2024-01-25", "initial_debit_amount": 50000, "grace_period": 5, "minimum_due": 10000}
+                """);
+        }
+
+        [Theory]
+        [InlineData("customer")]
+        [InlineData("mandate_type")]
+        [InlineData("debit_type")]
+        [InlineData("amount")]
+        [InlineData("reference")]
+        [InlineData("description")]
+        [InlineData("start_date")]
+        [InlineData("end_date")]
+        public async Task CreateAMandateAsync_rejects_a_missing_required_field(string field)
+        {
+            var (client, http) = MonoTestClient.Create();
+            var request = VariableMandateBase();
+            request.AccountNumber = "0123456789";
+            request.BankCode = "035";
+            switch (field)
+            {
+                case "customer": request.Customer = null; break;
+                case "mandate_type": request.MandateType = null; break;
+                case "debit_type": request.DebitType = null; break;
+                case "amount": request.Amount = null; break;
+                case "reference": request.Reference = null; break;
+                case "description": request.Description = null; break;
+                case "start_date": request.StartDate = null; break;
+                case "end_date": request.EndDate = null; break;
+            }
+
+            var ex = await ShouldRejectBeforeSending(http, () => client.DirectDebit.CreateAMandateAsync(request));
+
+            ex.Message.ShouldBe($"{field} is required. (Parameter 'request')");
+        }
+
+        private static void ClearFixedScheduleField(CreateAMandateFixedRequest request, string field)
+        {
+            switch (field)
+            {
+                case "frequency": request.Frequency = null; break;
+                case "retrial_frequency": request.RetrialFrequency = null; break;
+                case "grace_period": request.GracePeriod = null; break;
+                case "minimum_due": request.MinimumDue = null; break;
+                default: throw new ArgumentOutOfRangeException(nameof(field));
+            }
+        }
+
+        [Theory]
+        [InlineData("frequency")]
+        [InlineData("retrial_frequency")]
+        [InlineData("grace_period")]
+        [InlineData("minimum_due")]
+        public async Task CreateAMandateAsync_rejects_a_fixed_mandate_without_a_schedule_field(string field)
+        {
+            var (client, http) = MonoTestClient.Create();
+            var request = CompleteFixedMandate();
+            ClearFixedScheduleField(request, field);
+
+            var ex = await ShouldRejectBeforeSending(http, () => client.DirectDebit.CreateAMandateAsync(request));
+
+            ex.Message.ShouldBe($"create_a_mandate is missing {field} (required when debit_type is \"fixed\") (Parameter 'request')");
+        }
+
+        [Theory]
+        [InlineData("frequency", "\"monthly\"")]
+        [InlineData("retrial_frequency", "3")]
+        [InlineData("grace_period", "5")]
+        [InlineData("minimum_due", "10000")]
+        public async Task CreateAMandateAsync_accepts_a_schedule_field_in_AdditionalProperties(string field, string json)
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(CreateAMandateEMandateJson);
+            var request = CompleteFixedMandate();
+            ClearFixedScheduleField(request, field);
+            request.AdditionalProperties[field] = JToken.Parse(json);
+
+            await client.DirectDebit.CreateAMandateAsync(request);
+
+            JToken.DeepEquals(http.SingleRequest.JsonBody[field], JToken.Parse(json)).ShouldBeTrue();
+        }
+
+        [Fact]
+        public async Task CreateAMandateAsync_accepts_a_zero_minimum_due()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(CreateAMandateEMandateJson);
+            var request = CompleteFixedMandate();
+            request.MinimumDue = 0m;
+
+            await client.DirectDebit.CreateAMandateAsync(request);
+
+            http.SingleRequest.JsonBody["minimum_due"]!.Type.ShouldBe(JTokenType.Integer);
+            http.SingleRequest.JsonBody["minimum_due"]!.Value<int>().ShouldBe(0);
+        }
+
+        [Theory]
+        [InlineData("days")]
+        [InlineData("weeks")]
+        [InlineData("months")]
+        public async Task CreateAMandateAsync_requires_interval_for_a_custom_frequency(string frequency)
+        {
+            var (client, http) = MonoTestClient.Create();
+            var request = CompleteFixedMandate();
+            request.Frequency = frequency;
+
+            var ex = await ShouldRejectBeforeSending(http, () => client.DirectDebit.CreateAMandateAsync(request));
+            ex.Message.ShouldBe(
+                $"create_a_mandate is missing interval (required when frequency is \"{frequency}\") (Parameter 'request')");
+
+            http.EnqueueJson(CreateAMandateEMandateJson);
+            request.Interval = "2";
+            await client.DirectDebit.CreateAMandateAsync(request);
+
+            http.SingleRequest.JsonBody["interval"]!.Type.ShouldBe(JTokenType.String);
+            http.SingleRequest.JsonBody["interval"]!.Value<string>().ShouldBe("2");
+        }
+
+        [Fact]
+        public async Task CreateAMandateAsync_names_every_missing_field()
+        {
+            var (client, http) = MonoTestClient.Create();
+            var request = CompleteFixedMandate();
+            request.Account = null;
+            request.GracePeriod = null;
+            request.MinimumDue = null;
+            request.Frequency = "weeks";
+
+            var ex = await ShouldRejectBeforeSending(http, () => client.DirectDebit.CreateAMandateAsync(request));
+
+            ex.Message.ShouldBe(
+                "create_a_mandate is missing grace_period, minimum_due (required when debit_type is \"fixed\"); "
+                + "interval (required when frequency is \"weeks\"); "
+                + "account_number, bank_code (required when account is not given) (Parameter 'request')");
+        }
+
+        [Fact]
+        public async Task CreateAMandateAsync_fixed_needs_account_or_bank_details()
+        {
+            var (client, http) = MonoTestClient.Create();
+
+            var onlyNumber = CompleteFixedMandate();
+            onlyNumber.Account = null;
+            onlyNumber.AccountNumber = "0123456789";
+            var ex = await ShouldRejectBeforeSending(http, () => client.DirectDebit.CreateAMandateAsync(onlyNumber));
+            ex.Message.ShouldBe("create_a_mandate is missing bank_code (required when account is not given) (Parameter 'request')");
+
+            var onlyCode = CompleteFixedMandate();
+            onlyCode.Account = null;
+            onlyCode.BankCode = "035";
+            ex = await ShouldRejectBeforeSending(http, () => client.DirectDebit.CreateAMandateAsync(onlyCode));
+            ex.Message.ShouldBe("create_a_mandate is missing account_number (required when account is not given) (Parameter 'request')");
+
+            var both = CompleteFixedMandate();
+            both.Account = null;
+            both.AccountNumber = "0123456789";
+            both.BankCode = "035";
+            http.EnqueueJson(CreateAMandateEMandateJson);
+            await client.DirectDebit.CreateAMandateAsync(both);
+            http.Requests.Count.ShouldBe(1);
+
+            var extraAccount = CompleteFixedMandate();
+            extraAccount.Account = null;
+            extraAccount.AdditionalProperties["account"] = "acc_1";
+            http.EnqueueJson(CreateAMandateEMandateJson);
+            await client.DirectDebit.CreateAMandateAsync(extraAccount);
+            http.Requests.Count.ShouldBe(2);
+            http.Requests[1].JsonBody["account"]!.Value<string>().ShouldBe("acc_1");
+        }
+
+        [Fact]
+        public async Task CreateAMandateAsync_variable_needs_bank_details()
+        {
+            var (client, http) = MonoTestClient.Create();
+
+            var withAccount = VariableMandateBase();
+            withAccount.AdditionalProperties["account"] = "acc_1";
+            var ex = await ShouldRejectBeforeSending(http, () => client.DirectDebit.CreateAMandateAsync(withAccount));
+            ex.Message.ShouldBe(
+                "create_a_mandate is missing account_number, bank_code (required when debit_type is \"variable\") (Parameter 'request')");
+
+            var onlyNumber = VariableMandateBase();
+            onlyNumber.AccountNumber = "0123456789";
+            ex = await ShouldRejectBeforeSending(http, () => client.DirectDebit.CreateAMandateAsync(onlyNumber));
+            ex.Message.ShouldBe(
+                "create_a_mandate is missing bank_code (required when debit_type is \"variable\") (Parameter 'request')");
+
+            var extraBankDetails = VariableMandateBase();
+            extraBankDetails.AdditionalProperties["account_number"] = "0123456789";
+            extraBankDetails.AdditionalProperties["bank_code"] = "035";
+            http.EnqueueJson(CreateAMandateEMandateJson);
+            await client.DirectDebit.CreateAMandateAsync(extraBankDetails);
+            http.SingleRequest.JsonBody["account_number"]!.Value<string>().ShouldBe("0123456789");
+            http.SingleRequest.JsonBody["bank_code"]!.Value<string>().ShouldBe("035");
+        }
+
+        [Fact]
+        public async Task CreateAMandateAsync_does_not_check_an_unknown_debit_type()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(CreateAMandateEMandateJson);
+            var request = CompleteFixedMandate();
+            request.DebitType = "Fixed";
+            request.Frequency = null;
+            request.RetrialFrequency = null;
+            request.GracePeriod = null;
+            request.MinimumDue = null;
+            request.Account = null;
+
+            await client.DirectDebit.CreateAMandateAsync(request);
+
+            http.SingleRequest.JsonBody["debit_type"]!.Value<string>().ShouldBe("Fixed");
         }
 
         [Fact]
@@ -1030,8 +1422,8 @@ namespace Withmono.Sdk.Tests.DirectDebit
                         "balance": 80030,
                         "mandate_type": "emandate",
                         "debit_type": "variable",
-                        "account_name": "IBRAHIM, KOBI SALIM",
-                        "account_number": "2075601658",
+                        "account_name": "OKAFOR, ADAEZE CHIOMA",
+                        "account_number": "2081136457",
                         "live_mode": true,
                         "approved": true,
                         "ready_to_debit": false,
@@ -1077,8 +1469,8 @@ namespace Withmono.Sdk.Tests.DirectDebit
             item.Balance.ShouldBe(80030m);
             item.MandateType.ShouldBe("emandate");
             item.DebitType.ShouldBe("variable");
-            item.AccountName.ShouldBe("IBRAHIM, KOBI SALIM");
-            item.AccountNumber.ShouldBe("2075601658");
+            item.AccountName.ShouldBe("OKAFOR, ADAEZE CHIOMA");
+            item.AccountNumber.ShouldBe("2081136457");
             item.LiveMode.ShouldBe(true);
             item.Approved.ShouldBe(true);
             item.ReadyToDebit.ShouldBe(false);
@@ -1098,15 +1490,38 @@ namespace Withmono.Sdk.Tests.DirectDebit
             response.DeserializationWarnings.ShouldBeEmpty();
         }
 
-        [Fact]
-        public async Task GetAllMandatesAsync_sends_no_query_string_without_paging()
+        [Theory]
+        [InlineData("2026-08-01", null, "/v3/payments/mandates?limit=10&page=2&from=2026-08-01")]
+        [InlineData(null, "2026-09-01", "/v3/payments/mandates?limit=10&page=2&to=2026-09-01")]
+        [InlineData("2026-08-01", "2026-09-01", "/v3/payments/mandates?limit=10&page=2&from=2026-08-01&to=2026-09-01")]
+        public async Task GetAllMandatesAsync_sends_the_date_filters(string? from, string? to, string expected)
         {
             var (client, http) = MonoTestClient.Create();
             http.EnqueueJson(GetAllMandatesJson);
 
-            await client.DirectDebit.GetAllMandatesAsync();
+            await client.DirectDebit.GetAllMandatesAsync(new GetAllMandatesQuery { Limit = 10, Page = 2, From = from, To = to });
 
-            http.SingleRequest.PathAndQuery.ShouldBe("/v3/payments/mandates");
+            var request = http.SingleRequest;
+            request.Method.ShouldBe(HttpMethod.Get);
+            request.PathAndQuery.ShouldBe(expected);
+            request.Body.ShouldBeNull();
+        }
+
+        [Fact]
+        public async Task GetAllMandatesAsync_requires_limit_and_page()
+        {
+            var (client, http) = MonoTestClient.Create();
+
+            var noQuery = await Should.ThrowAsync<ArgumentException>(() => client.DirectDebit.GetAllMandatesAsync());
+            noQuery.ParamName.ShouldBe("query");
+            noQuery.Message.ShouldBe("limit is required. (Parameter 'query')");
+
+            var noPage = await Should.ThrowAsync<ArgumentException>(
+                () => client.DirectDebit.GetAllMandatesAsync(new GetAllMandatesQuery { Limit = 10 }));
+            noPage.ParamName.ShouldBe("query");
+            noPage.Message.ShouldBe("page is required. (Parameter 'query')");
+
+            http.Requests.ShouldBeEmpty();
         }
 
         [Fact]
@@ -1146,7 +1561,7 @@ namespace Withmono.Sdk.Tests.DirectDebit
                 }
                 """);
 
-            var response = await client.DirectDebit.GetAllMandatesAsync();
+            var response = await client.DirectDebit.GetAllMandatesAsync(new GetAllMandatesQuery { Limit = 10, Page = 1 });
 
             var item = response.Data.ShouldNotBeNull().ShouldHaveSingleItem();
             item.VerificationMethod.ShouldBe("transfer_verification");
@@ -1484,7 +1899,16 @@ namespace Withmono.Sdk.Tests.DirectDebit
                 HttpStatusCode.BadRequest);
 
             var ex = await Should.ThrowAsync<MonoValidationException>(() => client.DirectDebit.InitiateMandateAuthorisationAsync(
-                new InitiateMandateAuthorisationVariableRequest { Reference = "testO2b9O9EF903949493432-too-long" }));
+                new InitiateMandateAuthorisationVariableRequest
+                {
+                    Amount = 200000m,
+                    Description = "Rent",
+                    Reference = "testO2b9O9EF903949493432-too-long",
+                    Customer = new InitiateMandateAuthorisationCustomer { Id = "cus_1" },
+                    MandateType = "emandate",
+                    StartDate = "2023-12-15",
+                    EndDate = "2024-05-25",
+                }));
 
             ex.ApiMessage.ShouldBe("Validation error");
             ex.Status.ShouldBe("failed");
@@ -1493,6 +1917,242 @@ namespace Withmono.Sdk.Tests.DirectDebit
             errors[0]["field"]!.Value<string>().ShouldBe("start_date");
             errors[1]["field"]!.Value<string>().ShouldBe("reference");
             http.Requests.Count.ShouldBe(1);
+        }
+
+        // Base data of the Python initiate_mandate_authorisation tests.
+        private static InitiateMandateAuthorisationFixedRequest CompleteFixedAuthorisation() => new()
+        {
+            Amount = 200000m,
+            Description = "Rent",
+            Reference = "ref1234567890",
+            Customer = new InitiateMandateAuthorisationCustomer { Id = "cus_1" },
+            MandateType = "emandate",
+            StartDate = "2023-12-15",
+            EndDate = "2024-05-25",
+            Frequency = "monthly",
+            RetrialFrequency = 3,
+            GracePeriod = 5,
+            MinimumDue = 10000m,
+            InitialDebitDate = "2024-01-25",
+            InitialDebitAmount = 50000m,
+        };
+
+        private static void ClearAuthorisationScheduleField(InitiateMandateAuthorisationFixedRequest request, string field)
+        {
+            switch (field)
+            {
+                case "frequency": request.Frequency = null; break;
+                case "retrial_frequency": request.RetrialFrequency = null; break;
+                case "initial_debit_date": request.InitialDebitDate = null; break;
+                case "initial_debit_amount": request.InitialDebitAmount = null; break;
+                case "grace_period": request.GracePeriod = null; break;
+                case "minimum_due": request.MinimumDue = null; break;
+                default: throw new ArgumentOutOfRangeException(nameof(field));
+            }
+        }
+
+        [Fact]
+        public async Task InitiateMandateAuthorisationAsync_sends_the_python_fixed_sweep_golden_body()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(InitiateFixedJson);
+            var request = CompleteFixedAuthorisation();
+            request.MandateType = "sweep";
+            request.FeeBearer = "customer";
+            request.MaxLinkedAccounts = 3;
+            request.Frequency = "months";
+            request.Interval = "2";
+
+            await client.DirectDebit.InitiateMandateAuthorisationAsync(request);
+
+            var sent = http.SingleRequest;
+            sent.Method.ShouldBe(HttpMethod.Post);
+            sent.PathAndQuery.ShouldBe("/v2/payments/initiate");
+            // Python sends "retrial_frequency": "3" and "allow_partial_sweep": false; the .NET fixed DTO types
+            // retrial_frequency as an integer and does not declare allow_partial_sweep.
+            sent.ShouldHaveJsonBody("""
+                {"amount": 200000, "type": "recurring-debit", "method": "mandate", "mandate_type": "sweep", "debit_type": "fixed", "description": "Rent", "reference": "ref1234567890", "customer": {"id": "cus_1"}, "start_date": "2023-12-15", "end_date": "2024-05-25", "fee_bearer": "customer", "max_linked_accounts": 3, "frequency": "months", "interval": "2", "retrial_frequency": 3, "initial_debit_date": "2024-01-25", "initial_debit_amount": 50000, "grace_period": 5, "minimum_due": 10000}
+                """);
+        }
+
+        [Theory]
+        [InlineData("amount")]
+        [InlineData("description")]
+        [InlineData("reference")]
+        [InlineData("customer")]
+        [InlineData("mandate_type")]
+        [InlineData("debit_type")]
+        [InlineData("start_date")]
+        [InlineData("end_date")]
+        public async Task InitiateMandateAuthorisationAsync_rejects_a_missing_required_field(string field)
+        {
+            var (client, http) = MonoTestClient.Create();
+            var request = CompleteFixedAuthorisation();
+            switch (field)
+            {
+                case "amount": request.Amount = null; break;
+                case "description": request.Description = null; break;
+                case "reference": request.Reference = null; break;
+                case "customer": request.Customer = null; break;
+                case "mandate_type": request.MandateType = null; break;
+                case "debit_type": request.DebitType = null; break;
+                case "start_date": request.StartDate = null; break;
+                case "end_date": request.EndDate = null; break;
+            }
+
+            var ex = await ShouldRejectBeforeSending(http, () => client.DirectDebit.InitiateMandateAuthorisationAsync(request));
+
+            ex.Message.ShouldBe($"{field} is required. (Parameter 'request')");
+        }
+
+        [Theory]
+        [InlineData("frequency")]
+        [InlineData("retrial_frequency")]
+        [InlineData("initial_debit_date")]
+        [InlineData("initial_debit_amount")]
+        [InlineData("grace_period")]
+        [InlineData("minimum_due")]
+        public async Task InitiateMandateAuthorisationAsync_rejects_a_fixed_mandate_without_a_schedule_field(string field)
+        {
+            var (client, http) = MonoTestClient.Create();
+            var request = CompleteFixedAuthorisation();
+            ClearAuthorisationScheduleField(request, field);
+
+            var ex = await ShouldRejectBeforeSending(http, () => client.DirectDebit.InitiateMandateAuthorisationAsync(request));
+
+            ex.Message.ShouldBe(
+                $"initiate_mandate_authorisation is missing {field} (required when debit_type is \"fixed\") (Parameter 'request')");
+        }
+
+        [Theory]
+        [InlineData("frequency", "\"monthly\"")]
+        [InlineData("retrial_frequency", "3")]
+        [InlineData("initial_debit_date", "\"2024-01-25\"")]
+        [InlineData("initial_debit_amount", "50000")]
+        [InlineData("grace_period", "5")]
+        [InlineData("minimum_due", "10000")]
+        public async Task InitiateMandateAuthorisationAsync_accepts_a_schedule_field_in_AdditionalProperties(string field, string json)
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(InitiateFixedJson);
+            var request = CompleteFixedAuthorisation();
+            ClearAuthorisationScheduleField(request, field);
+            request.AdditionalProperties[field] = JToken.Parse(json);
+
+            await client.DirectDebit.InitiateMandateAuthorisationAsync(request);
+
+            JToken.DeepEquals(http.SingleRequest.JsonBody[field], JToken.Parse(json)).ShouldBeTrue();
+        }
+
+        [Fact]
+        public async Task InitiateMandateAuthorisationAsync_accepts_a_zero_minimum_due()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(InitiateFixedJson);
+            var request = CompleteFixedAuthorisation();
+            request.MinimumDue = 0m;
+
+            await client.DirectDebit.InitiateMandateAuthorisationAsync(request);
+
+            http.SingleRequest.JsonBody["minimum_due"]!.Type.ShouldBe(JTokenType.Integer);
+            http.SingleRequest.JsonBody["minimum_due"]!.Value<int>().ShouldBe(0);
+        }
+
+        [Theory]
+        [InlineData("days")]
+        [InlineData("weeks")]
+        [InlineData("months")]
+        public async Task InitiateMandateAuthorisationAsync_requires_interval_for_a_custom_frequency(string frequency)
+        {
+            var (client, http) = MonoTestClient.Create();
+            var request = CompleteFixedAuthorisation();
+            request.Frequency = frequency;
+
+            var ex = await ShouldRejectBeforeSending(http, () => client.DirectDebit.InitiateMandateAuthorisationAsync(request));
+            ex.Message.ShouldBe(
+                $"initiate_mandate_authorisation is missing interval (required when frequency is \"{frequency}\") (Parameter 'request')");
+
+            http.EnqueueJson(InitiateFixedJson);
+            request.Interval = "2";
+            await client.DirectDebit.InitiateMandateAuthorisationAsync(request);
+
+            http.SingleRequest.JsonBody["interval"]!.Type.ShouldBe(JTokenType.String);
+            http.SingleRequest.JsonBody["interval"]!.Value<string>().ShouldBe("2");
+        }
+
+        [Fact]
+        public async Task InitiateMandateAuthorisationAsync_does_not_check_an_unknown_debit_type()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(InitiateFixedJson);
+            var request = CompleteFixedAuthorisation();
+            request.DebitType = "Fixed";
+            foreach (var field in new[] { "frequency", "retrial_frequency", "initial_debit_date", "initial_debit_amount", "grace_period", "minimum_due" })
+            {
+                ClearAuthorisationScheduleField(request, field);
+            }
+
+            await client.DirectDebit.InitiateMandateAuthorisationAsync(request);
+
+            http.SingleRequest.JsonBody["debit_type"]!.Value<string>().ShouldBe("Fixed");
+        }
+
+        [Fact]
+        public async Task InitiateMandateAuthorisationAsync_checks_a_variable_dto_set_to_fixed()
+        {
+            var (client, http) = MonoTestClient.Create();
+            var request = new InitiateMandateAuthorisationVariableRequest
+            {
+                Amount = 200000m,
+                Description = "Rent",
+                Reference = "ref1234567890",
+                Customer = new InitiateMandateAuthorisationCustomer { Id = "cus_1" },
+                MandateType = "emandate",
+                DebitType = "fixed",
+                StartDate = "2023-12-15",
+                EndDate = "2024-05-25",
+            };
+
+            var ex = await ShouldRejectBeforeSending(http, () => client.DirectDebit.InitiateMandateAuthorisationAsync(request));
+
+            ex.Message.ShouldBe(
+                "initiate_mandate_authorisation is missing frequency, retrial_frequency, initial_debit_date, initial_debit_amount, "
+                + "grace_period, minimum_due (required when debit_type is \"fixed\") (Parameter 'request')");
+        }
+
+        [Fact]
+        public async Task InitiateMandateAuthorisationAsync_sends_verification_method_only_when_set()
+        {
+            var (client, http) = MonoTestClient.Create();
+            var variable = new InitiateMandateAuthorisationVariableRequest
+            {
+                Amount = 9190030m,
+                Description = "Repayment",
+                Reference = "testO2b9O9EF903949493432",
+                Customer = new InitiateMandateAuthorisationCustomer { Id = "cus_1" },
+                MandateType = "emandate",
+                StartDate = "2024-03-29",
+                EndDate = "2024-08-04",
+            };
+            var fixedMandate = CompleteFixedAuthorisation();
+
+            http.EnqueueJson(InitiateVariableJson);
+            http.EnqueueJson(InitiateFixedJson);
+            await client.DirectDebit.InitiateMandateAuthorisationAsync(variable);
+            await client.DirectDebit.InitiateMandateAuthorisationAsync(fixedMandate);
+
+            variable.VerificationMethod = "selfie_verification";
+            fixedMandate.VerificationMethod = "selfie_verification";
+            http.EnqueueJson(InitiateVariableJson);
+            http.EnqueueJson(InitiateFixedJson);
+            await client.DirectDebit.InitiateMandateAuthorisationAsync(variable);
+            await client.DirectDebit.InitiateMandateAuthorisationAsync(fixedMandate);
+
+            http.Requests.Count.ShouldBe(4);
+            http.Requests[0].JsonBody["verification_method"].ShouldBeNull();
+            http.Requests[1].JsonBody["verification_method"].ShouldBeNull();
+            http.Requests[2].JsonBody["verification_method"]!.Value<string>().ShouldBe("selfie_verification");
+            http.Requests[3].JsonBody["verification_method"]!.Value<string>().ShouldBe("selfie_verification");
         }
 
         [Fact]
@@ -2127,6 +2787,36 @@ namespace Withmono.Sdk.Tests.DirectDebit
             response.DeserializationWarnings.ShouldBeEmpty();
         }
 
+        [Theory]
+        [InlineData(true, """{"allow_partial_sweep":true}""")]
+        [InlineData(false, """{"allow_partial_sweep":false}""")]
+        public async Task TogglePartialSweepAsync_sends_the_python_golden_request(bool allow, string expectedBody)
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson("""{"status":"success","message":"ok","data":null}""");
+
+            await client.DirectDebit.TogglePartialSweepAsync(
+                "mmc_682b9c5803c0b736078889a3", new TogglePartialSweepRequest { AllowPartialSweep = allow });
+
+            var request = http.SingleRequest;
+            request.Method.ShouldBe(Patch);
+            request.PathAndQuery.ShouldBe("/v3/payments/mandates/mmc_682b9c5803c0b736078889a3/partial-sweep/toggle");
+            request.ShouldHaveJsonBody(expectedBody);
+        }
+
+        [Fact]
+        public async Task TogglePartialSweepAsync_rejects_a_missing_required_field()
+        {
+            var (client, http) = MonoTestClient.Create();
+
+            var ex = await Should.ThrowAsync<ArgumentException>(() => client.DirectDebit.TogglePartialSweepAsync(
+                "mmc_682b9c5803c0b736078889a3", new TogglePartialSweepRequest()));
+
+            ex.ParamName.ShouldBe("request");
+            ex.Message.ShouldBe("allow_partial_sweep is required. (Parameter 'request')");
+            http.Requests.ShouldBeEmpty();
+        }
+
         [Fact]
         public async Task TogglePartialSweepAsync_surfaces_the_documented_400()
         {
@@ -2167,14 +2857,14 @@ namespace Withmono.Sdk.Tests.DirectDebit
         public static TheoryData<string, Func<IMonoClient, string, Task>> MandateIdOperations() => new()
         {
             { "BalanceInquiry", (c, id) => c.DirectDebit.BalanceInquiryAsync(id) },
-            { "DebitAccount", (c, id) => c.DirectDebit.DebitAccountAsync(id, new DebitAccountRequest()) },
+            { "DebitAccount", (c, id) => c.DirectDebit.DebitAccountAsync(id, new DebitAccountRequest { Amount = 20000, Reference = "btD03191D118", Narration = "Subscription" }) },
             { "RetrieveADebit", (c, id) => c.DirectDebit.RetrieveADebitAsync(id, "ref") },
             { "FetchAllDebitsForAMandate", (c, id) => c.DirectDebit.FetchAllDebitsForAMandateAsync(id) },
             { "CancelAMandate", (c, id) => c.DirectDebit.CancelAMandateAsync(id) },
             { "PauseAMandate", (c, id) => c.DirectDebit.PauseAMandateAsync(id) },
             { "ReinstateAMandate", (c, id) => c.DirectDebit.ReinstateAMandateAsync(id) },
             { "RetrieveAMandate", (c, id) => c.DirectDebit.RetrieveAMandateAsync(id) },
-            { "TogglePartialSweep", (c, id) => c.DirectDebit.TogglePartialSweepAsync(id, new TogglePartialSweepRequest()) },
+            { "TogglePartialSweep", (c, id) => c.DirectDebit.TogglePartialSweepAsync(id, new TogglePartialSweepRequest { AllowPartialSweep = true }) },
         };
 
         [Theory]

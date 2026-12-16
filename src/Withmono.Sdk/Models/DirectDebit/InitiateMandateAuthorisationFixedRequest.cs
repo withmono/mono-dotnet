@@ -61,6 +61,10 @@ namespace Withmono.Sdk.Models.DirectDebit
         [JsonProperty("max_linked_accounts")]
         public int? MaxLinkedAccounts { get; set; }
 
+        /// <summary>How the customer authorises the mandate. Pass <c>selfie_verification</c> to authorise by selfie instead of the NGN 50 transfer.</summary>
+        [JsonProperty("verification_method")]
+        public string? VerificationMethod { get; set; }
+
         /// <summary>Required. The start date of the mandate, formatted <c>yyyy-MM-dd</c>, e.g. <c>2023-12-15</c>.</summary>
         [JsonProperty("start_date")]
         public string? StartDate { get; set; }
@@ -74,8 +78,7 @@ namespace Withmono.Sdk.Models.DirectDebit
         [JsonProperty("frequency")]
         public string? Frequency { get; set; }
 
-        /// <summary>A whole number (e.g. <c>1</c>, <c>5</c>); only required when the frequency is <c>days</c>, <c>weeks</c> or <c>months</c>.
-        /// Documented by Mono as a string.</summary>
+        /// <summary>Required when <see cref="Frequency"/> is <c>days</c>, <c>weeks</c> or <c>months</c>. A whole number; documented by Mono as a string.</summary>
         [JsonProperty("interval")]
         public string? Interval { get; set; }
 
@@ -87,7 +90,7 @@ namespace Withmono.Sdk.Models.DirectDebit
         [JsonProperty("initial_debit_date")]
         public string? InitialDebitDate { get; set; }
 
-        /// <summary>The initial amount to debit on the initial debit date, in kobo.</summary>
+        /// <summary>Required. The amount of the first debit, in kobo. Mono's page leaves it untagged, but the API rejects a fixed mandate without it.</summary>
         [JsonProperty("initial_debit_amount")]
         public decimal? InitialDebitAmount { get; set; }
 

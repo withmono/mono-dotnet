@@ -10,5 +10,11 @@ namespace Withmono.Sdk.Models.DirectDebit
 
         /// <summary><c>page</c>: the page number to return. Documented as required by Mono.</summary>
         public int? Page { get; set; }
+
+        /// <summary><c>from</c>: only mandates created on or after this date (inclusive), formatted <c>yyyy-MM-dd</c>. Mono applies it to the creation date.</summary>
+        public string? From { get; set; }
+
+        /// <summary><c>to</c>: only mandates up to this date (inclusive), formatted <c>yyyy-MM-dd</c>.</summary>
+        public string? To { get; set; }
     }
 }
