@@ -1,3 +1,4 @@
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Withmono.Sdk.Models.Disburse;
@@ -21,6 +22,7 @@ namespace Withmono.Sdk.Disburse
         /// <param name="request">The app id, the account number and bank code to link, and the email of a dashboard member.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="ArgumentException">A required field is null (or a conditional rule is not met); nothing is sent.</exception>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<CreateSourceAccountData>> CreateSourceAccountAsync(
             CreateSourceAccountRequest request,
@@ -60,6 +62,7 @@ namespace Withmono.Sdk.Disburse
         /// <param name="request">The action to perform: <c>enable</c> or <c>disable</c>.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="ArgumentException">A required field is null (or a conditional rule is not met); nothing is sent.</exception>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<UpdateSourceAccountData>> UpdateSourceAccountAsync(
             string accountId,
@@ -75,6 +78,7 @@ namespace Withmono.Sdk.Disburse
         /// <param name="request">The disbursement and its distributions. <see cref="CreateInstantDisbursementRequest.Type"/> is already <c>instant</c>.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="ArgumentException">A required field is null (or a conditional rule is not met); nothing is sent.</exception>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<CreateInstantDisbursementData>> CreateInstantDisbursementAsync(
             CreateInstantDisbursementRequest request,
@@ -85,10 +89,15 @@ namespace Withmono.Sdk.Disburse
         /// Create Scheduled Disbursement: sets up payouts that will be executed at a later time.
         /// <para><c>POST /v3/payments/disburse/disbursements</c> - https://docs.mono.co/api/disburse/create-scheduled-disbursement</para>
         /// </summary>
-        /// <remarks>This operation moves money: the SDK sends exactly one request and never retries it.</remarks>
+        /// <remarks>
+        /// This operation moves money: the SDK sends exactly one request and never retries it. The docs give no field
+        /// for a run date; start the payout with <c>TransitionDisbursementAsync</c> and <c>Action = "trigger"</c>.
+        /// <c>Distribution</c> can be left out and added later with <c>AddDistributionsToBatchAsync</c>.
+        /// </remarks>
         /// <param name="request">The disbursement and its distributions. <see cref="CreateScheduledDisbursementRequest.Type"/> is already <c>scheduled</c>.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="ArgumentException">A required field is null (or a conditional rule is not met); nothing is sent.</exception>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<CreateScheduledDisbursementData>> CreateScheduledDisbursementAsync(
             CreateScheduledDisbursementRequest request,
@@ -129,6 +138,7 @@ namespace Withmono.Sdk.Disburse
         /// <param name="request">The action to perform: <c>trigger</c> or <c>cancel</c>.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="ArgumentException">A required field is null (or a conditional rule is not met); nothing is sent.</exception>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<TransitionDisbursementData>> TransitionDisbursementAsync(
             string batchId,
@@ -145,6 +155,7 @@ namespace Withmono.Sdk.Disburse
         /// <param name="request">The distributions to add to the batch.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="ArgumentException">A required field is null (or a conditional rule is not met); nothing is sent.</exception>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<AddDistributionsToBatchData>> AddDistributionsToBatchAsync(
             string batchId,

@@ -36,6 +36,70 @@ namespace Withmono.Sdk.Tests.Disburse
             request.Header("x-realtime").ShouldBeNull();
         }
 
+        private static CreateSourceAccountRequest CompleteSourceAccount() => new()
+        {
+            App = "62229d670c34e0c3b9139f44",
+            AccountNumber = "1122334455",
+            BankCode = "044",
+            Email = "support@merchant.co",
+        };
+
+        private static CreateInstantDisbursementRequest CompleteInstantDisbursement() => new()
+        {
+            Reference = "disburse_ref_12345",
+            Source = "mandate",
+            Account = "688a0b672f88771f77d05cf5",
+            TotalAmount = 500000,
+            Description = "instant disbursement payment",
+            Distribution = new List<CreateInstantDisbursementDistribution>
+            {
+                new CreateInstantDisbursementDistribution
+                {
+                    Reference = "dist_ref_abcde",
+                    RecipientEmail = "olamide@neem.com",
+                    Account = new DisburseRecipientAccount { AccountNumber = "0012345678", BankCode = "044" },
+                    Amount = 250000,
+                    Narration = "salary payment",
+                },
+            },
+        };
+
+        private static CreateScheduledDisbursementRequest CompleteScheduledDisbursement() => new()
+        {
+            Reference = "disburse_ref_67890",
+            Source = "mandate",
+            Account = "688a0b672f88771f77d05cf5",
+            TotalAmount = 1000000,
+            Description = "monthly payroll disbursement",
+            Distribution = new List<CreateScheduledDisbursementDistribution>
+            {
+                new CreateScheduledDisbursementDistribution
+                {
+                    Reference = "dist_ref_abcde",
+                    RecipientEmail = "olamide@neem.com",
+                    Account = new DisburseRecipientAccount { AccountNumber = "0012345678", BankCode = "044" },
+                    Amount = 250000,
+                    Narration = "salary payment",
+                },
+            },
+        };
+
+        private static AddDistributionsToBatchRequest CompleteAddDistributions() => new()
+        {
+            Distribution = new List<AddDistributionsToBatchDistribution>
+            {
+                new() { AccountNumber = "9876543210", BankCode = "058", Amount = 50000, Narration = "vendor settlement", Reference = "vendor_settlement_002" },
+            },
+        };
+
+        private static async Task ShouldRejectAMissingField(FakeHttpMessageHandler http, Func<Task> call, string field)
+        {
+            var ex = await Should.ThrowAsync<ArgumentException>(call);
+            ex.ParamName.ShouldBe("request");
+            ex.Message.ShouldBe($"{field} is required. (Parameter 'request')");
+            http.Requests.ShouldBeEmpty();
+        }
+
         // ---------------------------------------------------------------- Create Source Account
 
         [Fact]
@@ -85,6 +149,26 @@ namespace Withmono.Sdk.Tests.Disburse
         }
 
         // ---------------------------------------------------------------- Fetch All Source Accounts
+
+        [Theory]
+        [InlineData("app")]
+        [InlineData("account_number")]
+        [InlineData("bank_code")]
+        [InlineData("email")]
+        public async Task CreateSourceAccountAsync_rejects_a_missing_required_field(string field)
+        {
+            var (client, http) = MonoTestClient.Create();
+            var request = CompleteSourceAccount();
+            switch (field)
+            {
+                case "app": request.App = null; break;
+                case "account_number": request.AccountNumber = null; break;
+                case "bank_code": request.BankCode = null; break;
+                case "email": request.Email = null; break;
+            }
+
+            await ShouldRejectAMissingField(http, () => client.Disburse.CreateSourceAccountAsync(request), field);
+        }
 
         [Fact]
         public async Task FetchAllSourceAccountsAsync_sends_the_documented_request_and_maps_the_response()
@@ -262,6 +346,34 @@ namespace Withmono.Sdk.Tests.Disburse
             response.DeserializationWarnings.ShouldBeEmpty();
         }
 
+        [Fact]
+        public async Task UpdateSourceAccountAsync_sends_the_python_golden_requests()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(OkJson);
+            http.EnqueueJson(OkJson);
+
+            await client.Disburse.UpdateSourceAccountAsync("69ab05c4", new UpdateSourceAccountRequest { Action = "disable" });
+            await client.Disburse.UpdateSourceAccountAsync("a/b c", new UpdateSourceAccountRequest { Action = "enable" });
+
+            http.Requests.Count.ShouldBe(2);
+            http.Requests[0].Method.ShouldBe(HttpMethod.Put);
+            http.Requests[0].PathAndQuery.ShouldBe($"{Base}/source-accounts/69ab05c4/status");
+            http.Requests[0].ShouldHaveJsonBody("""{"action": "disable"}""");
+            http.Requests[1].Method.ShouldBe(HttpMethod.Put);
+            http.Requests[1].PathAndQuery.ShouldBe($"{Base}/source-accounts/a%2Fb%20c/status");
+            http.Requests[1].ShouldHaveJsonBody("""{"action": "enable"}""");
+        }
+
+        [Fact]
+        public async Task UpdateSourceAccountAsync_rejects_a_missing_required_field()
+        {
+            var (client, http) = MonoTestClient.Create();
+
+            await ShouldRejectAMissingField(
+                http, () => client.Disburse.UpdateSourceAccountAsync("69ab05c4", new UpdateSourceAccountRequest()), "action");
+        }
+
         // ---------------------------------------------------------------- Create Instant Disbursement
 
         [Fact]
@@ -365,6 +477,8 @@ namespace Withmono.Sdk.Tests.Disburse
             await client.Disburse.CreateInstantDisbursementAsync(new CreateInstantDisbursementRequest
             {
                 Reference = "r1",
+                Source = "mandate",
+                Account = "acc_1",
                 TotalAmount = 1050.75m,
                 Distribution = new List<CreateInstantDisbursementDistribution>
                 {
@@ -373,8 +487,52 @@ namespace Withmono.Sdk.Tests.Disburse
             });
 
             http.SingleRequest.ShouldHaveJsonBody("""
-                {"reference":"r1","type":"instant","total_amount":1050.75,"distribution":[{"reference":"d1","amount":1050.75}]}
+                {"reference":"r1","source":"mandate","account":"acc_1","type":"instant","total_amount":1050.75,"distribution":[{"reference":"d1","amount":1050.75}]}
                 """);
+        }
+
+        [Fact]
+        public async Task CreateInstantDisbursementAsync_sends_the_python_golden_body()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(OkJson);
+            http.EnqueueJson(OkJson);
+            var withoutDescription = CompleteInstantDisbursement();
+            withoutDescription.Description = null;
+
+            await client.Disburse.CreateInstantDisbursementAsync(CompleteInstantDisbursement());
+            await client.Disburse.CreateInstantDisbursementAsync(withoutDescription);
+
+            http.Requests.Count.ShouldBe(2);
+            var request = http.Requests[0];
+            request.Method.ShouldBe(HttpMethod.Post);
+            request.PathAndQuery.ShouldBe($"{Base}/disbursements");
+            request.ShouldHaveJsonBody("""
+                {"reference": "disburse_ref_12345", "source": "mandate", "account": "688a0b672f88771f77d05cf5", "type": "instant", "total_amount": 500000, "description": "instant disbursement payment", "distribution": [{"reference": "dist_ref_abcde", "recipient_email": "olamide@neem.com", "account": {"account_number": "0012345678", "bank_code": "044"}, "amount": 250000, "narration": "salary payment"}]}
+                """);
+            http.Requests[1].JsonBody["description"].ShouldBeNull();
+        }
+
+        [Theory]
+        [InlineData("reference")]
+        [InlineData("source")]
+        [InlineData("account")]
+        [InlineData("total_amount")]
+        [InlineData("distribution")]
+        public async Task CreateInstantDisbursementAsync_rejects_a_missing_required_field(string field)
+        {
+            var (client, http) = MonoTestClient.Create();
+            var request = CompleteInstantDisbursement();
+            switch (field)
+            {
+                case "reference": request.Reference = null; break;
+                case "source": request.Source = null; break;
+                case "account": request.Account = null; break;
+                case "total_amount": request.TotalAmount = null; break;
+                case "distribution": request.Distribution = null; break;
+            }
+
+            await ShouldRejectAMissingField(http, () => client.Disburse.CreateInstantDisbursementAsync(request), field);
         }
 
         // ---------------------------------------------------------------- Create Scheduled Disbursement
@@ -468,6 +626,46 @@ namespace Withmono.Sdk.Tests.Disburse
 
             http.SingleRequest.ShouldHaveJsonBody(
                 """{"reference":"r1","source":"mandate","account":"acc_1","type":"scheduled","total_amount":1000000}""");
+        }
+
+        [Fact]
+        public async Task CreateScheduledDisbursementAsync_sends_the_python_golden_body_without_optionals()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(OkJson);
+
+            await client.Disburse.CreateScheduledDisbursementAsync(new CreateScheduledDisbursementRequest
+            {
+                Reference = "r2",
+                Source = "mandate",
+                Account = "acc",
+                TotalAmount = 10,
+            });
+
+            var request = http.SingleRequest;
+            request.Method.ShouldBe(HttpMethod.Post);
+            request.PathAndQuery.ShouldBe($"{Base}/disbursements");
+            request.ShouldHaveJsonBody("""{"reference": "r2", "source": "mandate", "account": "acc", "type": "scheduled", "total_amount": 10}""");
+        }
+
+        [Theory]
+        [InlineData("reference")]
+        [InlineData("source")]
+        [InlineData("account")]
+        [InlineData("total_amount")]
+        public async Task CreateScheduledDisbursementAsync_rejects_a_missing_required_field(string field)
+        {
+            var (client, http) = MonoTestClient.Create();
+            var request = CompleteScheduledDisbursement();
+            switch (field)
+            {
+                case "reference": request.Reference = null; break;
+                case "source": request.Source = null; break;
+                case "account": request.Account = null; break;
+                case "total_amount": request.TotalAmount = null; break;
+            }
+
+            await ShouldRejectAMissingField(http, () => client.Disburse.CreateScheduledDisbursementAsync(request), field);
         }
 
         // ---------------------------------------------------------------- Fetch All Disbursements
@@ -725,6 +923,34 @@ namespace Withmono.Sdk.Tests.Disburse
             response.DeserializationWarnings.ShouldBeEmpty();
         }
 
+        [Fact]
+        public async Task TransitionDisbursementAsync_sends_the_python_golden_requests()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(OkJson);
+            http.EnqueueJson(OkJson);
+
+            await client.Disburse.TransitionDisbursementAsync("69ab25d1", new TransitionDisbursementRequest { Action = "trigger" });
+            await client.Disburse.TransitionDisbursementAsync("b/1", new TransitionDisbursementRequest { Action = "cancel" });
+
+            http.Requests.Count.ShouldBe(2);
+            http.Requests[0].Method.ShouldBe(HttpMethod.Post);
+            http.Requests[0].PathAndQuery.ShouldBe($"{Base}/disbursements/69ab25d1/transition");
+            http.Requests[0].ShouldHaveJsonBody("""{"action": "trigger"}""");
+            http.Requests[1].Method.ShouldBe(HttpMethod.Post);
+            http.Requests[1].PathAndQuery.ShouldBe($"{Base}/disbursements/b%2F1/transition");
+            http.Requests[1].ShouldHaveJsonBody("""{"action": "cancel"}""");
+        }
+
+        [Fact]
+        public async Task TransitionDisbursementAsync_rejects_a_missing_required_field()
+        {
+            var (client, http) = MonoTestClient.Create();
+
+            await ShouldRejectAMissingField(
+                http, () => client.Disburse.TransitionDisbursementAsync("69ab25d1", new TransitionDisbursementRequest()), "action");
+        }
+
         // ---------------------------------------------------------------- Add Distributions to Batch
 
         [Fact]
@@ -810,6 +1036,36 @@ namespace Withmono.Sdk.Tests.Disburse
         }
 
         // ---------------------------------------------------------------- Fetch All Distributions in Batch
+
+        [Fact]
+        public async Task AddDistributionsToBatchAsync_sends_the_python_golden_request()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(OkJson);
+            http.EnqueueJson(OkJson);
+            var request = CompleteAddDistributions();
+            request.Distribution![0].RecipientEmail = "payments@acmetech.com";
+
+            await client.Disburse.AddDistributionsToBatchAsync("batch1", request);
+            await client.Disburse.AddDistributionsToBatchAsync("b 1", request);
+
+            http.Requests.Count.ShouldBe(2);
+            http.Requests[0].Method.ShouldBe(HttpMethod.Post);
+            http.Requests[0].PathAndQuery.ShouldBe($"{Base}/disbursements/batch1/distributions");
+            http.Requests[0].ShouldHaveJsonBody("""
+                {"distribution": [{"account_number": "9876543210", "bank_code": "058", "recipient_email": "payments@acmetech.com", "amount": 50000, "narration": "vendor settlement", "reference": "vendor_settlement_002"}]}
+                """);
+            http.Requests[1].PathAndQuery.ShouldBe($"{Base}/disbursements/b%201/distributions");
+        }
+
+        [Fact]
+        public async Task AddDistributionsToBatchAsync_rejects_a_missing_required_field()
+        {
+            var (client, http) = MonoTestClient.Create();
+
+            await ShouldRejectAMissingField(
+                http, () => client.Disburse.AddDistributionsToBatchAsync("batch1", new AddDistributionsToBatchRequest()), "distribution");
+        }
 
         [Fact]
         public async Task FetchAllDistributionsInBatchAsync_sends_the_documented_request_and_maps_the_response()
@@ -1110,6 +1366,61 @@ namespace Withmono.Sdk.Tests.Disburse
             http.SingleRequest.ShouldHaveJsonBody("""{"amount":280000,"narration":"Updated narration"}""");
         }
 
+        [Fact]
+        public async Task UpdateDistributionInBatchAsync_sends_the_python_golden_body()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(OkJson);
+            http.EnqueueJson(OkJson);
+            http.EnqueueJson(OkJson);
+
+            await client.Disburse.UpdateDistributionInBatchAsync("batch1", "dist1", new UpdateDistributionInBatchRequest
+            {
+                RecipientEmail = "accounts@example.com",
+                BankCode = "058",
+                AccountNumber = "0987654321",
+                Amount = 6000000,
+                Narration = "Updated monthly salary",
+                Reference = "salary-0042",
+            });
+            await client.Disburse.UpdateDistributionInBatchAsync(
+                "batch1", "dist1", new UpdateDistributionInBatchRequest { Amount = 6000000 });
+            await client.Disburse.UpdateDistributionInBatchAsync(
+                "b/1", "d#2", new UpdateDistributionInBatchRequest { Narration = "Haulage fee" });
+
+            http.Requests.Count.ShouldBe(3);
+            foreach (var request in http.Requests)
+            {
+                request.Method.ShouldBe(Patch);
+            }
+
+            http.Requests[0].PathAndQuery.ShouldBe($"{Base}/disbursements/batch1/distributions/dist1");
+            http.Requests[0].ShouldHaveJsonBody("""
+                {"recipient_email": "accounts@example.com", "bank_code": "058", "account_number": "0987654321", "amount": 6000000, "narration": "Updated monthly salary", "reference": "salary-0042"}
+                """);
+            http.Requests[1].ShouldHaveJsonBody("""{"amount": 6000000}""");
+            http.Requests[2].PathAndQuery.ShouldBe($"{Base}/disbursements/b%2F1/distributions/d%232");
+            http.Requests[2].ShouldHaveJsonBody("""{"narration": "Haulage fee"}""");
+        }
+
+        [Fact]
+        public async Task UpdateDistributionInBatchAsync_maps_the_sandbox_reply()
+        {
+            // Synthetic: the shape Mono's sandbox returns; the inner message was not recorded.
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson("""{"status":"successful","message":"Distribution updated successfully","data":{"success":true,"message":"Distribution updated successfully"}}""");
+
+            var response = await client.Disburse.UpdateDistributionInBatchAsync(
+                "batch1", "dist1", new UpdateDistributionInBatchRequest { Amount = 6000000, Narration = "Updated monthly salary" });
+
+            var data = response.Data.ShouldNotBeNull();
+            data.Success.ShouldBe(true);
+            data.Message.ShouldBe("Distribution updated successfully");
+            data.Status.ShouldBeNull();
+            data.AdditionalProperties.ShouldBeEmpty();
+            response.DeserializationWarnings.ShouldBeEmpty();
+        }
+
         // ---------------------------------------------------------------- Delete Distribution in Batch
 
         [Fact]
@@ -1139,12 +1450,54 @@ namespace Withmono.Sdk.Tests.Disburse
             response.DeserializationWarnings.ShouldBeEmpty();
         }
 
+        [Fact]
+        public async Task Batch_lookups_send_the_python_golden_requests()
+        {
+            var (client, http) = MonoTestClient.Create();
+            for (var i = 0; i < 7; i++)
+            {
+                http.EnqueueJson(OkJson);
+            }
+
+            await client.Disburse.FetchAllSourceAccountsAsync();
+            await client.Disburse.FetchSourceAccountAsync("686e4d8e");
+            await client.Disburse.FetchAllDisbursementsAsync();
+            await client.Disburse.FetchADisbursementAsync("69ab1e7c");
+            await client.Disburse.FetchAllDistributionsInBatchAsync("batch1");
+            await client.Disburse.FetchASingleDistributionAsync("batch1", "dist1");
+            await client.Disburse.DeleteDistributionInBatchAsync("batch1", "dist1");
+
+            var expected = new[]
+            {
+                (HttpMethod.Get, $"{Base}/source-accounts"),
+                (HttpMethod.Get, $"{Base}/source-accounts/686e4d8e"),
+                (HttpMethod.Get, $"{Base}/disbursements"),
+                (HttpMethod.Get, $"{Base}/disbursements/69ab1e7c"),
+                (HttpMethod.Get, $"{Base}/disbursements/batch1/distributions"),
+                (HttpMethod.Get, $"{Base}/disbursements/batch1/distributions/dist1"),
+                (HttpMethod.Delete, $"{Base}/disbursements/batch1/distributions/dist1"),
+            };
+            http.Requests.Count.ShouldBe(expected.Length);
+            for (var i = 0; i < expected.Length; i++)
+            {
+                http.Requests[i].Method.ShouldBe(expected[i].Item1);
+                http.Requests[i].PathAndQuery.ShouldBe(expected[i].Item2);
+                http.Requests[i].Body.ShouldBeNull();
+            }
+        }
+
         // ---------------------------------------------------------------- Path arguments
 
         public static TheoryData<string, Func<IMonoClient, string, string, Task>> PathOperations()
         {
             var transition = new TransitionDisbursementRequest { Action = "trigger" };
-            var add = new AddDistributionsToBatchRequest();
+            var add = new AddDistributionsToBatchRequest
+            {
+                Distribution = new List<AddDistributionsToBatchDistribution>
+                {
+                    new() { AccountNumber = "9876543210", BankCode = "058", Amount = 50000, Narration = "vendor settlement", Reference = "vendor_settlement_002" },
+                },
+            };
             var update = new UpdateDistributionInBatchRequest();
             var status = new UpdateSourceAccountRequest { Action = "enable" };
             return new TheoryData<string, Func<IMonoClient, string, string, Task>>
@@ -1238,16 +1591,16 @@ namespace Withmono.Sdk.Tests.Disburse
 
         public static TheoryData<Func<IMonoClient, Task>> AllCalls() => new TheoryData<Func<IMonoClient, Task>>
         {
-            c => c.Disburse.CreateSourceAccountAsync(new CreateSourceAccountRequest()),
+            c => c.Disburse.CreateSourceAccountAsync(CompleteSourceAccount()),
             c => c.Disburse.FetchAllSourceAccountsAsync(),
             c => c.Disburse.FetchSourceAccountAsync("acc_1"),
-            c => c.Disburse.UpdateSourceAccountAsync("acc_1", new UpdateSourceAccountRequest()),
-            c => c.Disburse.CreateInstantDisbursementAsync(new CreateInstantDisbursementRequest()),
-            c => c.Disburse.CreateScheduledDisbursementAsync(new CreateScheduledDisbursementRequest()),
+            c => c.Disburse.UpdateSourceAccountAsync("acc_1", new UpdateSourceAccountRequest { Action = "enable" }),
+            c => c.Disburse.CreateInstantDisbursementAsync(CompleteInstantDisbursement()),
+            c => c.Disburse.CreateScheduledDisbursementAsync(CompleteScheduledDisbursement()),
             c => c.Disburse.FetchAllDisbursementsAsync(),
             c => c.Disburse.FetchADisbursementAsync("batch_1"),
-            c => c.Disburse.TransitionDisbursementAsync("batch_1", new TransitionDisbursementRequest()),
-            c => c.Disburse.AddDistributionsToBatchAsync("batch_1", new AddDistributionsToBatchRequest()),
+            c => c.Disburse.TransitionDisbursementAsync("batch_1", new TransitionDisbursementRequest { Action = "cancel" }),
+            c => c.Disburse.AddDistributionsToBatchAsync("batch_1", CompleteAddDistributions()),
             c => c.Disburse.FetchAllDistributionsInBatchAsync("batch_1"),
             c => c.Disburse.FetchASingleDistributionAsync("batch_1", "dist_1"),
             c => c.Disburse.UpdateDistributionInBatchAsync("batch_1", "dist_1", new UpdateDistributionInBatchRequest()),
@@ -1287,7 +1640,7 @@ namespace Withmono.Sdk.Tests.Disburse
             http.EnqueueException(new HttpRequestException("connection reset"));
 
             await Should.ThrowAsync<Exception>(() =>
-                client.Disburse.CreateInstantDisbursementAsync(new CreateInstantDisbursementRequest { Reference = "r1" }));
+                client.Disburse.CreateInstantDisbursementAsync(CompleteInstantDisbursement()));
 
             http.Requests.Count.ShouldBe(1);
         }

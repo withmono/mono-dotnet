@@ -23,5 +23,13 @@ namespace Withmono.Sdk.Models.Disburse
         /// <summary>The accounts that failed validation.</summary>
         [JsonProperty("invalid_accounts")]
         public IReadOnlyList<DisburseValidatedAccount>? InvalidAccounts { get; set; }
+
+        /// <summary>Whether the update was applied. Mono's sandbox returns <c>{"success": true, "message": ...}</c> here, not the documented validation shape.</summary>
+        [JsonProperty("success")]
+        public bool? Success { get; set; }
+
+        /// <summary>Mono's message for the update.</summary>
+        [JsonProperty("message")]
+        public string? Message { get; set; }
     }
 }

@@ -12,7 +12,7 @@ namespace Withmono.Sdk.Models.Disburse
         [JsonProperty("reference")]
         public string? Reference { get; set; }
 
-        /// <summary>Required. The source of the disbursement, e.g. <c>mandate</c>.</summary>
+        /// <summary>Required. Where the money comes from: <c>mandate</c> or <c>wallet</c>.</summary>
         [JsonProperty("source")]
         public string? Source { get; set; }
 
