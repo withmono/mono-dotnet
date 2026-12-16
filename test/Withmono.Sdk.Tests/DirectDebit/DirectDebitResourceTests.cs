@@ -2035,80 +2035,58 @@ namespace Withmono.Sdk.Tests.DirectDebit
             http.Requests.ShouldBeEmpty();
         }
 
-        // ------------------------------------------------------------------ Signed Mandate (deprecated)
+        // ------------------------------------------------------------------ Retrieve Biometric Verification Data
 
-#pragma warning disable CS0618 // The operation is obsolete by design; it is still covered.
         [Fact]
-        public async Task SignedMandateApiReferenceDeprecatedAsync_posts_the_body_to_the_mandates_route()
+        public async Task RetrieveBiometricVerificationDataAsync_sends_a_get_without_payments_in_the_path()
         {
+            // Synthetic reply: the values are made up, not Mono's documented example.
             var (client, http) = MonoTestClient.Create();
-            http.EnqueueJson("""{"status":"successful","message":"Mandate created successfully","data":{"id":"mmc_1","mandate_type":"signed"}}""");
+            http.EnqueueJson("""{"status":"successful","message":"Verification data retrieved","data":{"image":"aW1hZ2U="}}""");
 
-            var request = new SignedMandateApiReferenceDeprecatedRequest
-            {
-                Customer = "65eb623b0000900009e5c1f21cd",
-                MandateType = "signed",
-                DebitType = "variable",
-                Amount = 9190030m,
-                Reference = "ref_1",
-                AccountNumber = "0123456789",
-                BankCode = "044",
-                Description = "Repayment",
-                StartDate = "2024-03-29",
-                EndDate = "2024-08-04",
-                Signature = "c2lnbmF0dXJl",
-            };
+            var response = await client.DirectDebit.RetrieveBiometricVerificationDataAsync("mmc_682b9c5803c0b736078889a3");
 
-            var response = await client.DirectDebit.SignedMandateApiReferenceDeprecatedAsync(request);
-
-            var sent = http.SingleRequest;
-            sent.Method.ShouldBe(HttpMethod.Post);
-            sent.PathAndQuery.ShouldBe("/v3/payments/mandates");
-            sent.Header("mono-sec-key").ShouldBe(MonoTestClient.SecretKey);
-            sent.ShouldHaveJsonBody("""
-                {
-                  "customer": "65eb623b0000900009e5c1f21cd",
-                  "mandate_type": "signed",
-                  "debit_type": "variable",
-                  "amount": 9190030,
-                  "reference": "ref_1",
-                  "account_number": "0123456789",
-                  "bank_code": "044",
-                  "description": "Repayment",
-                  "start_date": "2024-03-29",
-                  "end_date": "2024-08-04",
-                  "signature": "c2lnbmF0dXJl"
-                }
-                """);
-
-            response.Status.ShouldBe("successful");
+            var request = http.SingleRequest;
+            request.Method.ShouldBe(HttpMethod.Get);
+            request.PathAndQuery.ShouldBe("/v3/mandates/mmc_682b9c5803c0b736078889a3/verification_data");
+            request.Header("mono-sec-key").ShouldBe(MonoTestClient.SecretKey);
+            request.Body.ShouldBeNull();
             var data = response.Data.ShouldBeOfType<JObject>();
-            data["id"]!.Value<string>().ShouldBe("mmc_1");
-            data["mandate_type"]!.Value<string>().ShouldBe("signed");
+            data["image"]!.Value<string>().ShouldBe("aW1hZ2U=");
         }
 
         [Fact]
-        public async Task SignedMandateApiReferenceDeprecatedAsync_rejects_a_null_request()
+        public async Task RetrieveBiometricVerificationDataAsync_escapes_the_mandate_id()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson("""{"status":"successful","message":"ok","data":{}}""");
+
+            await client.DirectDebit.RetrieveBiometricVerificationDataAsync("a/b c");
+
+            http.SingleRequest.PathAndQuery.ShouldBe("/v3/mandates/a%2Fb%20c/verification_data");
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData(" ")]
+        [InlineData(".")]
+        [InlineData("..")]
+        public async Task RetrieveBiometricVerificationDataAsync_rejects_a_missing_mandate_id(string? id)
         {
             var (client, http) = MonoTestClient.Create();
 
-            var ex = await Should.ThrowAsync<ArgumentNullException>(
-                () => client.DirectDebit.SignedMandateApiReferenceDeprecatedAsync(null!));
+            var ex = await Should.ThrowAsync<ArgumentException>(
+                () => client.DirectDebit.RetrieveBiometricVerificationDataAsync(id!));
 
-            ex.ParamName.ShouldBe("request");
+            if (id == null)
+            {
+                ex.ShouldBeOfType<ArgumentNullException>();
+            }
+
+            ex.ParamName.ShouldBe("id");
             http.Requests.ShouldBeEmpty();
         }
-
-        [Fact]
-        public void SignedMandateApiReferenceDeprecatedAsync_is_marked_obsolete()
-        {
-            foreach (var type in new[] { typeof(Withmono.Sdk.DirectDebit.IDirectDebitResource), typeof(Withmono.Sdk.DirectDebit.DirectDebitResource) })
-            {
-                var method = type.GetMethod("SignedMandateApiReferenceDeprecatedAsync").ShouldNotBeNull();
-                Attribute.IsDefined(method, typeof(ObsoleteAttribute)).ShouldBeTrue();
-            }
-        }
-#pragma warning restore CS0618
 
         // ------------------------------------------------------------------ Toggle Partial Sweep
 

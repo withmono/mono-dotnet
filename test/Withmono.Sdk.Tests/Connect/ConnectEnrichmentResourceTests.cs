@@ -188,199 +188,6 @@ namespace Withmono.Sdk.Tests.Connect
             }
             """;
 
-        // https://docs.mono.co/api/bank-data/enrichment/transaction-categorisation-records
-        private const string TransactionCategorisationRecordsJson = """
-            {
-                "status": "successful",
-                "message": "Data retrieved successfully",
-                "timestamp": "2024-06-06T08:39:52.380Z",
-                "data": [
-                    {
-                        "transactions": [
-                            {
-                                "id": "1",
-                                "type": "debit",
-                                "narration": "via gtworld zakat ref:2522303281113 from hassan to khadijah",
-                                "category": "transfer"
-                            },
-                            {
-                                "id": "2",
-                                "type": "debit",
-                                "narration": "0000130074892117 via gtworld to barakat anuoluwapo shuaib /53.75/ref:gw252239760023032812",
-                                "category": "transfer"
-                            },
-                            {
-                                "id": "3",
-                                "type": "debit",
-                                "narration": "0000132308595410 vat on nip transfer for 00001323048595410 via gtworld txd_s-directpay demo to mono(relentless labsref:gw252239767000000002002303201456",
-                                "category": "bank_charge"
-                            },
-                            {
-                                "id": "4",
-                                "type": "credit",
-                                "narration": "000023230308214|mono settlement for 29/03/2023|mono_tech-po_n7ewf9dd8azphoxj||mono settlement ref:0000005053208214",
-                                "category": "transfer"
-                            },
-                            {
-                                "id": "5",
-                                "type": "credit",
-                                "narration": "1100062303209366201|currency exchange 10890.74 at the rate of 960 for 1 balancebrass technologies inc|0026609366201||paystack ref:11000626609366201",
-                                "category": "transfer"
-                            }
-                        ],
-                        "app": "65f1890bf39b56b",
-                        "created_at": "2024-06-06T08:26:35.788Z",
-                        "updated_at": "2024-06-06T08:26:35.995Z"
-                    }
-                ],
-                "meta": {
-                    "total": 3,
-                    "pages": 1,
-                    "previous": null,
-                    "next": null
-                }
-            }
-            """;
-
-        // Shaped like Mono's sandbox reply to Transaction Categorisation Records: "app" is an object and the
-        // transactions have no "id". The second record has a string "app" as the docs show. All values are synthetic.
-        private const string TransactionCategorisationRecordsSandboxJson = """
-            {
-                "status": "successful",
-                "message": "Data retrieved successfully",
-                "timestamp": "2026-01-02T03:04:05.000Z",
-                "data": [
-                    {
-                        "transactions": [
-                            { "type": "debit", "narration": "TEST TRANSFER TO PAYEE", "category": "transfer" },
-                            { "type": "credit", "narration": "TEST MONTHLY SALARY", "category": "salary" }
-                        ],
-                        "app": {},
-                        "created_at": "2026-01-02T03:04:05.000Z",
-                        "updated_at": "2026-01-02T03:04:05.000Z"
-                    },
-                    {
-                        "transactions": [
-                            { "type": "debit", "narration": "TEST BANK CHARGE", "category": "bank_charges" }
-                        ],
-                        "app": "app_0001",
-                        "created_at": "2026-01-01T03:04:05.000Z",
-                        "updated_at": "2026-01-01T03:04:05.000Z"
-                    }
-                ]
-            }
-            """;
-
-        // Shaped like Mono's sandbox reply to Transaction Metadata Records: "app" is an object and the transactions
-        // have no "id". The second record has a string "app" as the docs show. All values are synthetic.
-        private const string TransactionMetadataRecordsSandboxJson = """
-            {
-                "status": "successful",
-                "message": "Data retrieved successfully",
-                "timestamp": "2026-01-02T03:04:05.000Z",
-                "data": [
-                    {
-                        "transactions": [
-                            {
-                                "type": "debit",
-                                "narration": "TEST AIRTIME PURCHASE",
-                                "metadata": {
-                                    "category": "phone_internet",
-                                    "channel": "N/A",
-                                    "payee": "N/A",
-                                    "payment_method": "N/A",
-                                    "ref_num": "N/A",
-                                    "payment_processor": "N/A",
-                                    "location": "N/A",
-                                    "reason": "AIRTIME"
-                                }
-                            }
-                        ],
-                        "app": {},
-                        "created_at": "2026-01-02T03:04:05.000Z",
-                        "updated_at": "2026-01-02T03:04:05.000Z"
-                    },
-                    {
-                        "transactions": [],
-                        "app": "app_0001",
-                        "created_at": "2026-01-01T03:04:05.000Z",
-                        "updated_at": "2026-01-01T03:04:05.000Z"
-                    }
-                ]
-            }
-            """;
-
-        // https://docs.mono.co/api/bank-data/enrichment/transaction-metadata-records
-        // Shortened to the first, third and fourth transactions; the docs' trailing comma after the record
-        // (not valid JSON) is removed.
-        private const string TransactionMetadataRecordsJson = """
-            {
-                "status": "successful",
-                "message": "Data retrieved successfully",
-                "timestamp": "2024-06-06T09:39:11.101Z",
-                "data": [
-                    {
-                        "transactions": [
-                            {
-                                "id": "1",
-                                "type": "debit",
-                                "narration": "via gtworld zakat ref:2522397603281113 from hassan to sanni",
-                                "metadata": {
-                                    "category": "transfer",
-                                    "channel": "N/A",
-                                    "payee": "sanni",
-                                    "payment_method": "N/A",
-                                    "ref_num": "N/A",
-                                    "payment_processor": "N/A",
-                                    "location": "N/A",
-                                    "reason": "N/A"
-                                }
-                            },
-                            {
-                                "id": "3",
-                                "type": "debit",
-                                "narration": "000002 vat on nip transfer for 000000001 via gtworld",
-                                "metadata": {
-                                    "category": "bank_charge",
-                                    "channel": "N/A",
-                                    "payee": "N/A",
-                                    "payment_method": "N/A",
-                                    "ref_num": "N/A",
-                                    "payment_processor": "N/A",
-                                    "location": "N/A",
-                                    "reason": "vat"
-                                }
-                            },
-                            {
-                                "id": "4",
-                                "type": "credit",
-                                "narration": "222|mono settlement for 12/12/2021|mono_tech-543||mono settlement ref:333",
-                                "metadata": {
-                                    "category": "transfer",
-                                    "channel": "N/A",
-                                    "payee": "N/A",
-                                    "payment_method": "N/A",
-                                    "ref_num": "N/A",
-                                    "payment_processor": "N/A",
-                                    "location": "N/A",
-                                    "reason": "N/A"
-                                }
-                            }
-                        ],
-                        "app": "620fbe5f8b16",
-                        "created_at": "2024-06-03T14:53:25.592Z",
-                        "updated_at": "2024-06-03T14:53:26.030Z"
-                    }
-                ],
-                "meta": {
-                    "total": 3,
-                    "pages": 1,
-                    "previous": null,
-                    "next": null
-                }
-            }
-            """;
-
         private const string NoWebhookJson = """
             {
                 "status": "failed",
@@ -564,24 +371,6 @@ namespace Withmono.Sdk.Tests.Connect
             ex.ApiMessage.ShouldBe("No webhook found for app");
         }
 
-        // ---- Statement Insights Records (no reference page) ----
-
-        [Fact]
-        public async Task StatementInsightsRecordsAsync_sends_the_mapped_request_and_returns_raw_data()
-        {
-            var (client, http) = MonoTestClient.Create();
-            http.EnqueueJson("""{"status":"successful","message":"Data retrieved successfully","data":[{"insights":{"account":"acc_1"}}],"meta":{"total":1,"pages":1,"previous":null,"next":null}}""");
-
-            var response = await client.Connect.Enrichment.StatementInsightsRecordsAsync("acc_1");
-
-            ShouldBeBodylessRequest(http.SingleRequest, HttpMethod.Get, "/v2/enrichments/acc_1/statement-insights/records");
-            response.Status.ShouldBe("successful");
-            var data = response.Data.ShouldBeOfType<JArray>();
-            data[0]["insights"]!["account"]!.Value<string>().ShouldBe("acc_1");
-            response.Pagination.ShouldNotBeNull().Total.ShouldBe(1);
-            response.DeserializationWarnings.ShouldBeEmpty();
-        }
-
         // ---- Transaction Categorisation ----
 
         [Fact]
@@ -609,69 +398,6 @@ namespace Withmono.Sdk.Tests.Connect
                 () => client.Connect.Enrichment.TransactionCategorisationAsync("acc_1"));
 
             ex.ApiMessage.ShouldBe("No webhook found for app");
-        }
-
-        // ---- Transaction Categorisation Records ----
-
-        [Fact]
-        public async Task TransactionCategorisationRecordsAsync_sends_the_documented_request_and_maps_the_response()
-        {
-            var (client, http) = MonoTestClient.Create();
-            http.EnqueueJson(TransactionCategorisationRecordsJson);
-
-            var response = await client.Connect.Enrichment.TransactionCategorisationRecordsAsync();
-
-            ShouldBeBodylessRequest(http.SingleRequest, HttpMethod.Get, "/v1/enrichments/transaction-categorisation/records");
-            response.Status.ShouldBe("successful");
-            response.Message.ShouldBe("Data retrieved successfully");
-            var pagination = response.Pagination.ShouldNotBeNull();
-            pagination.Total.ShouldBe(3);
-            pagination.Pages.ShouldBe(1);
-            pagination.Previous.ShouldBeNull();
-            pagination.Next.ShouldBeNull();
-
-            var item = response.Data.ShouldNotBeNull().ShouldHaveSingleItem();
-            item.App.ShouldNotBeNull().Value<string>().ShouldBe("65f1890bf39b56b");
-            item.CreatedAt.ShouldBe("2024-06-06T08:26:35.788Z");
-            item.UpdatedAt.ShouldBe("2024-06-06T08:26:35.995Z");
-            item.AdditionalProperties.ShouldBeEmpty();
-            var transactions = item.Transactions.ShouldNotBeNull();
-            transactions.Count.ShouldBe(5);
-            transactions[0].Id.ShouldBe("1");
-            transactions[0].Type.ShouldBe("debit");
-            transactions[0].Narration.ShouldBe("via gtworld zakat ref:2522303281113 from hassan to khadijah");
-            transactions[0].Category.ShouldBe("transfer");
-            transactions[0].AdditionalProperties.ShouldBeEmpty();
-            transactions[2].Category.ShouldBe("bank_charge");
-            transactions[3].Id.ShouldBe("4");
-            transactions[3].Type.ShouldBe("credit");
-            transactions[4].Narration.ShouldNotBeNull().ShouldStartWith("1100062303209366201|currency exchange");
-            response.DeserializationWarnings.ShouldBeEmpty();
-        }
-
-        [Fact]
-        public async Task TransactionCategorisationRecordsAsync_maps_the_sandbox_reply_with_an_object_app()
-        {
-            var (client, http) = MonoTestClient.Create();
-            http.EnqueueJson(TransactionCategorisationRecordsSandboxJson);
-
-            var response = await client.Connect.Enrichment.TransactionCategorisationRecordsAsync();
-
-            response.DeserializationWarnings.ShouldBeEmpty();
-            var items = response.Data.ShouldNotBeNull();
-            items.Count.ShouldBe(2);
-            items[0].App.ShouldBeOfType<JObject>().Count.ShouldBe(0);
-            items[0].CreatedAt.ShouldBe("2026-01-02T03:04:05.000Z");
-            items[0].AdditionalProperties.ShouldBeEmpty();
-            var transactions = items[0].Transactions.ShouldNotBeNull();
-            transactions.Count.ShouldBe(2);
-            transactions[0].Id.ShouldBeNull();
-            transactions[0].Type.ShouldBe("debit");
-            transactions[0].Narration.ShouldBe("TEST TRANSFER TO PAYEE");
-            transactions[0].Category.ShouldBe("transfer");
-            transactions[0].AdditionalProperties.ShouldBeEmpty();
-            transactions[1].Category.ShouldBe("salary");
-            items[1].App.ShouldNotBeNull().Value<string>().ShouldBe("app_0001");
         }
 
         // ---- Transaction Categorisation (Upload) ----
@@ -755,77 +481,6 @@ namespace Withmono.Sdk.Tests.Connect
                 () => client.Connect.Enrichment.TransactionMetadataAsync("acc_1"));
 
             ex.ApiMessage.ShouldBe("No webhook found for app");
-        }
-
-        // ---- Transaction Metadata Records ----
-
-        [Fact]
-        public async Task TransactionMetadataRecordsAsync_sends_the_documented_request_and_maps_the_response()
-        {
-            var (client, http) = MonoTestClient.Create();
-            http.EnqueueJson(TransactionMetadataRecordsJson);
-
-            var response = await client.Connect.Enrichment.TransactionMetadataRecordsAsync();
-
-            ShouldBeBodylessRequest(http.SingleRequest, HttpMethod.Get, "/v1/enrichments/transaction-metadata/records");
-            response.Status.ShouldBe("successful");
-            response.Message.ShouldBe("Data retrieved successfully");
-            var pagination = response.Pagination.ShouldNotBeNull();
-            pagination.Total.ShouldBe(3);
-            pagination.Pages.ShouldBe(1);
-
-            var item = response.Data.ShouldNotBeNull().ShouldHaveSingleItem();
-            item.App.ShouldNotBeNull().Value<string>().ShouldBe("620fbe5f8b16");
-            item.CreatedAt.ShouldBe("2024-06-03T14:53:25.592Z");
-            item.UpdatedAt.ShouldBe("2024-06-03T14:53:26.030Z");
-            item.AdditionalProperties.ShouldBeEmpty();
-            var transactions = item.Transactions.ShouldNotBeNull();
-            transactions.Count.ShouldBe(3);
-            transactions[0].Id.ShouldBe("1");
-            transactions[0].Type.ShouldBe("debit");
-            transactions[0].Narration.ShouldBe("via gtworld zakat ref:2522397603281113 from hassan to sanni");
-            transactions[0].AdditionalProperties.ShouldBeEmpty();
-            var first = transactions[0].Metadata.ShouldNotBeNull();
-            first.Category.ShouldBe("transfer");
-            first.Channel.ShouldBe("N/A");
-            first.Payee.ShouldBe("sanni");
-            first.PaymentMethod.ShouldBe("N/A");
-            first.RefNum.ShouldBe("N/A");
-            first.PaymentProcessor.ShouldBe("N/A");
-            first.Location.ShouldBe("N/A");
-            first.Reason.ShouldBe("N/A");
-            first.AdditionalProperties.ShouldBeEmpty();
-            var second = transactions[1].Metadata.ShouldNotBeNull();
-            second.Category.ShouldBe("bank_charge");
-            second.Reason.ShouldBe("vat");
-            transactions[2].Type.ShouldBe("credit");
-            response.DeserializationWarnings.ShouldBeEmpty();
-        }
-
-        [Fact]
-        public async Task TransactionMetadataRecordsAsync_maps_the_sandbox_reply_with_an_object_app()
-        {
-            var (client, http) = MonoTestClient.Create();
-            http.EnqueueJson(TransactionMetadataRecordsSandboxJson);
-
-            var response = await client.Connect.Enrichment.TransactionMetadataRecordsAsync();
-
-            response.DeserializationWarnings.ShouldBeEmpty();
-            var items = response.Data.ShouldNotBeNull();
-            items.Count.ShouldBe(2);
-            items[0].App.ShouldBeOfType<JObject>().Count.ShouldBe(0);
-            items[0].UpdatedAt.ShouldBe("2026-01-02T03:04:05.000Z");
-            items[0].AdditionalProperties.ShouldBeEmpty();
-            var transaction = items[0].Transactions.ShouldNotBeNull().ShouldHaveSingleItem();
-            transaction.Id.ShouldBeNull();
-            transaction.Type.ShouldBe("debit");
-            transaction.Narration.ShouldBe("TEST AIRTIME PURCHASE");
-            transaction.AdditionalProperties.ShouldBeEmpty();
-            var metadata = transaction.Metadata.ShouldNotBeNull();
-            metadata.Category.ShouldBe("phone_internet");
-            metadata.Reason.ShouldBe("AIRTIME");
-            metadata.AdditionalProperties.ShouldBeEmpty();
-            items[1].App.ShouldNotBeNull().Value<string>().ShouldBe("app_0001");
         }
 
         // ---- Transaction Metadata (Upload) ----
@@ -929,18 +584,6 @@ namespace Withmono.Sdk.Tests.Connect
                 "/v2/enrichments/record/job_1",
                 (c, page) => c.Connect.Enrichment.EnrichmentRecordsAsync("job_1", page == null ? null : new EnrichmentRecordsQuery { Page = page })
             },
-            {
-                "/v2/enrichments/acc_1/statement-insights/records",
-                (c, page) => c.Connect.Enrichment.StatementInsightsRecordsAsync("acc_1", page == null ? null : new StatementInsightsRecordsQuery { Page = page })
-            },
-            {
-                "/v1/enrichments/transaction-categorisation/records",
-                (c, page) => c.Connect.Enrichment.TransactionCategorisationRecordsAsync(page == null ? null : new TransactionCategorisationRecordsQuery { Page = page })
-            },
-            {
-                "/v1/enrichments/transaction-metadata/records",
-                (c, page) => c.Connect.Enrichment.TransactionMetadataRecordsAsync(page == null ? null : new TransactionMetadataRecordsQuery { Page = page })
-            },
         };
 
         [Theory]
@@ -963,17 +606,11 @@ namespace Withmono.Sdk.Tests.Connect
         public async Task Records_operations_omit_page_when_the_query_has_no_page()
         {
             var (client, http) = MonoTestClient.Create();
-            for (var i = 0; i < 4; i++)
-            {
-                http.EnqueueJson("""{"status":"successful","message":"ok","data":null}""");
-            }
+            http.EnqueueJson("""{"status":"successful","message":"ok","data":null}""");
 
             await client.Connect.Enrichment.EnrichmentRecordsAsync("job_1", new EnrichmentRecordsQuery());
-            await client.Connect.Enrichment.StatementInsightsRecordsAsync("acc_1", new StatementInsightsRecordsQuery());
-            await client.Connect.Enrichment.TransactionCategorisationRecordsAsync(new TransactionCategorisationRecordsQuery());
-            await client.Connect.Enrichment.TransactionMetadataRecordsAsync(new TransactionMetadataRecordsQuery());
 
-            http.Requests.Count.ShouldBe(4);
+            http.Requests.Count.ShouldBe(1);
             http.Requests.ShouldAllBe(r => r.Uri.Query == string.Empty);
         }
 
@@ -984,7 +621,6 @@ namespace Withmono.Sdk.Tests.Connect
             { "jobId", (c, v) => c.Connect.Enrichment.EnrichmentRecordsAsync(v) },
             { "id", (c, v) => c.Connect.Enrichment.JobTrackerAsync(v) },
             { "id", (c, v) => c.Connect.Enrichment.StatementInsightsAsync(v) },
-            { "id", (c, v) => c.Connect.Enrichment.StatementInsightsRecordsAsync(v) },
             { "id", (c, v) => c.Connect.Enrichment.TransactionCategorisationAsync(v) },
             { "id", (c, v) => c.Connect.Enrichment.TransactionMetadataAsync(v) },
         };

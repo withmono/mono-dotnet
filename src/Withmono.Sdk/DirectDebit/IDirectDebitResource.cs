@@ -270,21 +270,22 @@ namespace Withmono.Sdk.DirectDebit
             CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Signed Mandate API Reference (Deprecated): creates a signed mandate. Never retried by the SDK.
-        /// <para><c>POST /v3/payments/mandates</c></para>
+        /// Retrieve Biometric Verification Data: returns the selfie check details and facial image stored for a mandate.
+        /// <para><c>GET /v3/mandates/{id}/verification_data</c> - https://docs.mono.co/api/direct-debit/mandate/retrieve-biometric-verification-data</para>
         /// </summary>
         /// <remarks>
-        /// Mono stopped supporting the creation of new signed mandates on 4 May 2026 and no longer documents this
-        /// operation, so the response data is untyped. Use <c>CreateAMandateAsync</c> or
-        /// <c>InitiateMandateAuthorisationAsync</c> (e-mandate or sweep) instead.
+        /// Only works for mandates created with <c>verification_method</c> set to <c>selfie_verification</c>. Mono support
+        /// (support@mono.co) must enable this for your account first. The <c>data</c> object holds the check's result and
+        /// <c>image</c>, the customer's face as base64: treat it as sensitive and keep it out of logs. Mono documents no
+        /// fixed shape for <c>data</c>, so it is returned as raw JSON. Unlike the other mandate routes, the path has no
+        /// <c>/payments</c> segment.
         /// </remarks>
-        /// <param name="request">The signed mandate to create.</param>
+        /// <param name="id">The mandate id.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
-        [Obsolete("Mono no longer supports creating signed mandates (sunset on 4 May 2026). Use CreateAMandateAsync or InitiateMandateAuthorisationAsync with an e-mandate or sweep mandate instead.")]
-        Task<MonoResponse<JToken>> SignedMandateApiReferenceDeprecatedAsync(
-            SignedMandateApiReferenceDeprecatedRequest request,
+        Task<MonoResponse<JToken>> RetrieveBiometricVerificationDataAsync(
+            string id,
             RequestOptions? options = null,
             CancellationToken cancellationToken = default);
 

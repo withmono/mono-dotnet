@@ -212,26 +212,6 @@ namespace Withmono.Sdk.Tests.Connect
             ex.ApiMessage.ShouldBe("You are not authorized to access this resource.");
         }
 
-        [Fact]
-        public async Task LiabilitiesAsync_sends_the_mapped_request_and_returns_raw_data()
-        {
-            // No API reference page exists for this operation: the method and path come from the SDK mapping and
-            // the data is exposed as raw JSON.
-            var (client, http) = MonoTestClient.Create();
-            http.EnqueueJson("""{"status":"successful","message":"ok","data":{"liabilities":[{"name":"Loan","amount":5000}]}}""");
-
-            var response = await client.Connect.Investments.LiabilitiesAsync("acc_1");
-
-            var request = http.SingleRequest;
-            request.Method.ShouldBe(HttpMethod.Get);
-            request.PathAndQuery.ShouldBe("/v2/accounts/acc_1/liabilities");
-            request.Body.ShouldBeNull();
-
-            response.Status.ShouldBe("successful");
-            response.Data.ShouldNotBeNull().SelectToken("liabilities[0].amount")!.Value<decimal>().ShouldBe(5000m);
-            response.DeserializationWarnings.ShouldBeEmpty();
-        }
-
         [Theory]
         [InlineData(null)]
         [InlineData("")]
@@ -243,7 +223,6 @@ namespace Withmono.Sdk.Tests.Connect
 
             (await Should.ThrowAsync<ArgumentException>(() => investments.AssetsAsync(id!))).ParamName.ShouldBe("id");
             (await Should.ThrowAsync<ArgumentException>(() => investments.EarningsAsync(id!))).ParamName.ShouldBe("id");
-            (await Should.ThrowAsync<ArgumentException>(() => investments.LiabilitiesAsync(id!))).ParamName.ShouldBe("id");
             http.Requests.ShouldBeEmpty();
         }
     }

@@ -2,12 +2,11 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Withmono.Sdk.Models.Misc;
-using Newtonsoft.Json.Linq;
 
 namespace Withmono.Sdk.Misc
 {
     /// <summary>
-    /// Miscellaneous: bank coverage and name enquiry.
+    /// Miscellaneous: bank coverage.
     /// </summary>
     public interface IMiscResource
     {
@@ -21,25 +20,6 @@ namespace Withmono.Sdk.Misc
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<IReadOnlyList<BankCoverageItem>>> BankCoverageAsync(
             BankCoverageQuery? query = null,
-            RequestOptions? options = null,
-            CancellationToken cancellationToken = default);
-
-        /// <summary>
-        /// Name enquiry: verifies a bank account.
-        /// <para><c>POST /v1/misc/verify/account</c></para>
-        /// </summary>
-        /// <remarks>
-        /// This route is not in Mono's API reference. The request declares <c>account_number</c> and
-        /// <c>bank_code</c>; any other field goes through <see cref="MonoModel.AdditionalProperties"/> of the
-        /// request. The response data is returned as raw JSON (the standard <c>status</c>/<c>message</c>/<c>data</c>
-        /// envelope is assumed; the whole body is always available as <see cref="MonoResponse.Json"/>).
-        /// </remarks>
-        /// <param name="request">The account number and bank code to resolve.</param>
-        /// <param name="options">Optional per-call settings.</param>
-        /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error.</exception>
-        Task<MonoResponse<JToken>> NameEnquiryAsync(
-            NameEnquiryRequest request,
             RequestOptions? options = null,
             CancellationToken cancellationToken = default);
     }

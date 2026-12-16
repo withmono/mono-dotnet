@@ -1,8 +1,6 @@
 using System;
-using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Newtonsoft.Json.Linq;
 using Withmono.Sdk.Http;
 using Withmono.Sdk.Models.Connect;
 
@@ -58,19 +56,6 @@ namespace Withmono.Sdk.Connect
         }
 
         /// <inheritdoc/>
-        public Task<MonoResponse<JToken>> StatementInsightsRecordsAsync(
-            string id,
-            StatementInsightsRecordsQuery? query = null,
-            RequestOptions? options = null,
-            CancellationToken cancellationToken = default)
-        {
-            var path = $"/v2/enrichments/{MonoPath.Segment(id, nameof(id))}/statement-insights/records";
-            var httpRequest = MonoRequest.Get(path)
-                .WithQuery("page", query?.Page);
-            return _transport.SendAsync<JToken>(httpRequest, options, cancellationToken);
-        }
-
-        /// <inheritdoc/>
         public Task<MonoResponse<ConnectEnrichmentJobData>> TransactionCategorisationAsync(
             string id,
             RequestOptions? options = null,
@@ -79,17 +64,6 @@ namespace Withmono.Sdk.Connect
             var path = $"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/transactions/categorise";
             var httpRequest = MonoRequest.Post(path);
             return _transport.SendAsync<ConnectEnrichmentJobData>(httpRequest, options, cancellationToken);
-        }
-
-        /// <inheritdoc/>
-        public Task<MonoResponse<IReadOnlyList<TransactionCategorisationRecordsItem>>> TransactionCategorisationRecordsAsync(
-            TransactionCategorisationRecordsQuery? query = null,
-            RequestOptions? options = null,
-            CancellationToken cancellationToken = default)
-        {
-            var httpRequest = MonoRequest.Get("/v1/enrichments/transaction-categorisation/records")
-                .WithQuery("page", query?.Page);
-            return _transport.SendAsync<IReadOnlyList<TransactionCategorisationRecordsItem>>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -113,17 +87,6 @@ namespace Withmono.Sdk.Connect
             var path = $"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/transactions/metadata";
             var httpRequest = MonoRequest.Post(path);
             return _transport.SendAsync<ConnectEnrichmentJobData>(httpRequest, options, cancellationToken);
-        }
-
-        /// <inheritdoc/>
-        public Task<MonoResponse<IReadOnlyList<TransactionMetadataRecordsItem>>> TransactionMetadataRecordsAsync(
-            TransactionMetadataRecordsQuery? query = null,
-            RequestOptions? options = null,
-            CancellationToken cancellationToken = default)
-        {
-            var httpRequest = MonoRequest.Get("/v1/enrichments/transaction-metadata/records")
-                .WithQuery("page", query?.Page);
-            return _transport.SendAsync<IReadOnlyList<TransactionMetadataRecordsItem>>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>

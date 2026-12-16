@@ -1,8 +1,6 @@
-using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Withmono.Sdk.Models.Connect;
-using Newtonsoft.Json.Linq;
 
 namespace Withmono.Sdk.Connect
 {
@@ -62,26 +60,6 @@ namespace Withmono.Sdk.Connect
             CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Statement Insights Records: returns the statement insights records for the given id.
-        /// <para><c>GET /v2/enrichments/{id}/statement-insights/records</c></para>
-        /// </summary>
-        /// <remarks>
-        /// This operation has no API reference page. Only the HTTP method and path are known, so the
-        /// <c>data</c> is returned as raw JSON and the meaning of <paramref name="id"/> is not documented.
-        /// The documented way to read statement insights is <see cref="EnrichmentRecordsAsync"/>.
-        /// </remarks>
-        /// <param name="id">The id in the path (undocumented; presumably the account id or the job id).</param>
-        /// <param name="query">Optional page number.</param>
-        /// <param name="options">Optional per-call settings.</param>
-        /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error.</exception>
-        Task<MonoResponse<JToken>> StatementInsightsRecordsAsync(
-            string id,
-            StatementInsightsRecordsQuery? query = null,
-            RequestOptions? options = null,
-            CancellationToken cancellationToken = default);
-
-        /// <summary>
         /// Transaction Categorisation: starts updating all transactions linked to the account with their
         /// categories. The envelope <c>status</c> is <c>processing</c>; a
         /// <c>mono.events.transaction_categorisation</c> webhook is sent when it is done.
@@ -93,20 +71,6 @@ namespace Withmono.Sdk.Connect
         /// <exception cref="MonoApiException">Mono returned an error, e.g. <see cref="MonoAuthenticationException"/> when the app has no webhook.</exception>
         Task<MonoResponse<ConnectEnrichmentJobData>> TransactionCategorisationAsync(
             string id,
-            RequestOptions? options = null,
-            CancellationToken cancellationToken = default);
-
-        /// <summary>
-        /// Transaction Categorisation Records: returns all the records of categorised transactions that were
-        /// uploaded for the app.
-        /// <para><c>GET /v1/enrichments/transaction-categorisation/records</c> - https://docs.mono.co/api/bank-data/enrichment/transaction-categorisation-records</para>
-        /// </summary>
-        /// <param name="query">Optional page number.</param>
-        /// <param name="options">Optional per-call settings.</param>
-        /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error.</exception>
-        Task<MonoResponse<IReadOnlyList<TransactionCategorisationRecordsItem>>> TransactionCategorisationRecordsAsync(
-            TransactionCategorisationRecordsQuery? query = null,
             RequestOptions? options = null,
             CancellationToken cancellationToken = default);
 
@@ -138,20 +102,6 @@ namespace Withmono.Sdk.Connect
         /// <exception cref="MonoApiException">Mono returned an error, e.g. <see cref="MonoAuthenticationException"/> when the app has no webhook.</exception>
         Task<MonoResponse<ConnectEnrichmentJobData>> TransactionMetadataAsync(
             string id,
-            RequestOptions? options = null,
-            CancellationToken cancellationToken = default);
-
-        /// <summary>
-        /// Transaction Metadata Records: returns all the records of transaction metadata that were uploaded for
-        /// the app.
-        /// <para><c>GET /v1/enrichments/transaction-metadata/records</c> - https://docs.mono.co/api/bank-data/enrichment/transaction-metadata-records</para>
-        /// </summary>
-        /// <param name="query">Optional page number.</param>
-        /// <param name="options">Optional per-call settings.</param>
-        /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error.</exception>
-        Task<MonoResponse<IReadOnlyList<TransactionMetadataRecordsItem>>> TransactionMetadataRecordsAsync(
-            TransactionMetadataRecordsQuery? query = null,
             RequestOptions? options = null,
             CancellationToken cancellationToken = default);
 

@@ -11,7 +11,8 @@ namespace Withmono.Sdk.DirectDebit
     /// <inheritdoc cref="IDirectDebitResource"/>
     public sealed class DirectDebitResource : IDirectDebitResource
     {
-        // Base path of every mandate operation except Get Banks and Initiate Mandate Authorisation.
+        // Base path of every mandate operation except Get Banks, Initiate Mandate Authorisation and
+        // Retrieve Biometric Verification Data.
         private const string MandatesPath = "/v3/payments/mandates";
 
         private readonly IMonoTransport _transport;
@@ -205,13 +206,15 @@ namespace Withmono.Sdk.DirectDebit
         }
 
         /// <inheritdoc/>
-        [Obsolete("Mono no longer supports creating signed mandates (sunset on 4 May 2026). Use CreateAMandateAsync or InitiateMandateAuthorisationAsync with an e-mandate or sweep mandate instead.")]
-        public Task<MonoResponse<JToken>> SignedMandateApiReferenceDeprecatedAsync(
-            SignedMandateApiReferenceDeprecatedRequest request,
+        public Task<MonoResponse<JToken>> RetrieveBiometricVerificationDataAsync(
+            string id,
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            return PostAsync<JToken>(MandatesPath, request, options, cancellationToken);
+            // Unlike the other mandate routes, this path has no "/payments".
+            var path = $"/v3/mandates/{MonoPath.Segment(id, nameof(id))}/verification_data";
+            var httpRequest = MonoRequest.Get(path);
+            return _transport.SendAsync<JToken>(httpRequest, options, cancellationToken);
         }
 
         /// <inheritdoc/>

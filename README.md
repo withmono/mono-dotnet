@@ -483,12 +483,12 @@ Amounts are passed through in the units the API uses and are never converted, sc
 
 ## Coverage
 
-140 documented operations, one SDK method each. Operations that share a route stay separate methods.
+135 documented operations, one SDK method each. Operations that share a route stay separate methods.
 
 | Group | Property on `IMonoClient` | Operations |
 | --- | --- | --- |
 | Customers | `Customers` | 8 |
-| Connect | `Connect` (`Auth` 3, `Accounts` 8, `Transactions` 3, `Statements` 2, `Enrichment` 10, `Investments` 3, `Partners` 6) | 35 |
+| Connect | `Connect` (`Auth` 3, `Accounts` 8, `Transactions` 3, `Statements` 2, `Enrichment` 7, `Investments` 2, `Partners` 6) | 31 |
 | Payments | `Payments` | 3 |
 | Direct Debit | `DirectDebit` | 16 |
 | Disburse | `Disburse` | 14 |
@@ -497,13 +497,12 @@ Amounts are passed through in the units the API uses and are never converted, sc
 | Prove | `Prove` | 6 |
 | Telco | `Telco` | 7 |
 | WhatsApp Payments | `WhatsAppPayments` | 11 |
-| Misc | `Misc` | 2 |
-| **Total** | | **140** |
+| Misc | `Misc` | 1 |
+| **Total** | | **135** |
 
 Notes:
 
-- A few operations in this list have no reference page and may not exist on the live API.
-- `DirectDebit.SignedMandateApiReferenceDeprecatedAsync` is `[Obsolete]`: Mono stopped supporting new signed mandates on 4 May 2026.
+- `Lookup.Bvn.FetchBvnAsync` (`POST /v3/lookup/bvn`) has no page in Mono's API reference. The sandbox answers it with the same record as the three-step BVN flow.
 
 ## Build and test
 

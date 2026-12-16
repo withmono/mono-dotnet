@@ -2,12 +2,11 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Withmono.Sdk.Models.Connect;
-using Newtonsoft.Json.Linq;
 
 namespace Withmono.Sdk.Connect
 {
     /// <summary>
-    /// Connect investments: assets, earnings and liabilities.
+    /// Connect investments: assets and earnings.
     /// </summary>
     public interface IConnectInvestmentsResource
     {
@@ -33,20 +32,6 @@ namespace Withmono.Sdk.Connect
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<IReadOnlyList<EarningsItem>>> EarningsAsync(
-            string id,
-            RequestOptions? options = null,
-            CancellationToken cancellationToken = default);
-
-        /// <summary>
-        /// Liabilities: returns the liabilities of a connected investment account.
-        /// <para><c>GET /v2/accounts/{id}/liabilities</c> - no API reference page is published for this operation</para>
-        /// <para>The response shape is not documented, so the data is returned as raw JSON.</para>
-        /// </summary>
-        /// <param name="id">The account id returned from token exchange.</param>
-        /// <param name="options">Optional per-call settings.</param>
-        /// <param name="cancellationToken">Cancels the call.</param>
-        /// <exception cref="MonoApiException">Mono returned an error.</exception>
-        Task<MonoResponse<JToken>> LiabilitiesAsync(
             string id,
             RequestOptions? options = null,
             CancellationToken cancellationToken = default);
