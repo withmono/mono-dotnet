@@ -5,7 +5,7 @@ namespace Withmono.Sdk.Models.Connect
     /// </summary>
     public sealed class EnrichmentRecordsQuery
     {
-        /// <summary>The page number, sent as <c>page</c>; omitted when null.</summary>
+        /// <summary>The page number, sent as <c>page</c>; omitted when null. Not in the API reference; implied by the response <c>meta</c>.</summary>
         public int? Page { get; set; }
     }
 }

@@ -26,6 +26,7 @@ namespace Withmono.Sdk.Connect
             // The query is a required argument here (not optional) because it carries the mandatory "period".
             MonoPath.NotNull(query, nameof(query));
             var path = $"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/statement";
+            MonoPath.Required(query.Period, "period", nameof(query));
             var httpRequest = MonoRequest.Get(path)
                 .WithQuery("period", query.Period)
                 .WithQuery("output", query.Output)

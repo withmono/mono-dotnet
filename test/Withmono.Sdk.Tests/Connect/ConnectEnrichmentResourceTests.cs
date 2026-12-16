@@ -206,7 +206,7 @@ namespace Withmono.Sdk.Tests.Connect
             }
             """;
 
-        private const string Csv = "Id,Type,Narration\n1,debit,VIA GTWORLD ZAKAT\n";
+        private const string Csv = "type,narration\ndebit,POS purchase\n";
 
         private static MonoFile CsvFile() => MonoFile.FromBytes(Encoding.UTF8.GetBytes(Csv), "transactions.csv", "text/csv");
 
@@ -410,7 +410,7 @@ namespace Withmono.Sdk.Tests.Connect
             using var stream = new MemoryStream(Encoding.UTF8.GetBytes(Csv));
 
             var response = await client.Connect.Enrichment.TransactionCategorisationUploadAsync(
-                new MonoFile(stream, "transactions.csv", "text/csv"));
+                new MonoFile(stream, "txns.csv", "text/csv"));
 
             var request = http.SingleRequest;
             request.Method.ShouldBe(HttpMethod.Post);
@@ -418,9 +418,10 @@ namespace Withmono.Sdk.Tests.Connect
             request.Header("mono-sec-key").ShouldBe(MonoTestClient.SecretKey);
             request.Header("Content-Type").ShouldNotBeNull().ShouldStartWith("multipart/form-data; boundary=");
             var body = request.Body.ShouldNotBeNull();
-            body.ShouldContain("name=\"transactions\"; filename=\"transactions.csv\"");
+            body.ShouldContain("name=\"transactions\"; filename=\"txns.csv\"");
+            body.ShouldNotContain("filename*");
             body.ShouldContain("Content-Type: text/csv");
-            body.ShouldContain("1,debit,VIA GTWORLD ZAKAT");
+            body.ShouldContain("type,narration\ndebit,POS purchase\n");
             stream.CanRead.ShouldBeTrue();
 
             ShouldBeJob(
@@ -430,14 +431,14 @@ namespace Withmono.Sdk.Tests.Connect
         }
 
         [Fact]
-        public async Task TransactionCategorisationUploadAsync_rejects_a_null_file()
+        public async Task TransactionCategorisationUploadAsync_rejects_a_null_transactions_file()
         {
             var (client, http) = MonoTestClient.Create();
 
             var ex = await Should.ThrowAsync<ArgumentNullException>(
                 () => client.Connect.Enrichment.TransactionCategorisationUploadAsync(null!));
 
-            ex.ParamName.ShouldBe("file");
+            ex.ParamName.ShouldBe("transactions");
             http.Requests.ShouldBeEmpty();
         }
 
@@ -491,7 +492,8 @@ namespace Withmono.Sdk.Tests.Connect
             var (client, http) = MonoTestClient.Create();
             http.EnqueueJson(TransactionMetadataUploadJson);
 
-            var response = await client.Connect.Enrichment.TransactionMetadataUploadAsync(CsvFile());
+            var response = await client.Connect.Enrichment.TransactionMetadataUploadAsync(
+                MonoFile.FromBytes(Encoding.UTF8.GetBytes(Csv), "txns.csv", "text/csv"));
 
             var request = http.SingleRequest;
             request.Method.ShouldBe(HttpMethod.Post);
@@ -499,9 +501,10 @@ namespace Withmono.Sdk.Tests.Connect
             request.Header("mono-sec-key").ShouldBe(MonoTestClient.SecretKey);
             request.Header("Content-Type").ShouldNotBeNull().ShouldStartWith("multipart/form-data; boundary=");
             var body = request.Body.ShouldNotBeNull();
-            body.ShouldContain("name=\"transactions\"; filename=\"transactions.csv\"");
+            body.ShouldContain("name=\"transactions\"; filename=\"txns.csv\"");
+            body.ShouldNotContain("filename*");
             body.ShouldContain("Content-Type: text/csv");
-            body.ShouldContain("1,debit,VIA GTWORLD ZAKAT");
+            body.ShouldContain("type,narration\ndebit,POS purchase\n");
 
             ShouldBeJob(
                 response,
@@ -553,14 +556,14 @@ namespace Withmono.Sdk.Tests.Connect
         }
 
         [Fact]
-        public async Task TransactionMetadataUploadAsync_rejects_a_null_file()
+        public async Task TransactionMetadataUploadAsync_rejects_a_null_transactions_file()
         {
             var (client, http) = MonoTestClient.Create();
 
             var ex = await Should.ThrowAsync<ArgumentNullException>(
                 () => client.Connect.Enrichment.TransactionMetadataUploadAsync(null!));
 
-            ex.ParamName.ShouldBe("file");
+            ex.ParamName.ShouldBe("transactions");
             http.Requests.ShouldBeEmpty();
         }
 
@@ -594,11 +597,11 @@ namespace Withmono.Sdk.Tests.Connect
             http.EnqueueJson("""{"status":"successful","message":"ok","data":null}""");
             http.EnqueueJson("""{"status":"successful","message":"ok","data":null}""");
 
-            await call(client, 3);
+            await call(client, 2);
             await call(client, null);
 
             http.Requests.Count.ShouldBe(2);
-            ShouldBeBodylessRequest(http.Requests[0], HttpMethod.Get, path + "?page=3");
+            ShouldBeBodylessRequest(http.Requests[0], HttpMethod.Get, path + "?page=2");
             ShouldBeBodylessRequest(http.Requests[1], HttpMethod.Get, path);
         }
 

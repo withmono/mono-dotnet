@@ -114,9 +114,9 @@ namespace Withmono.Sdk.Tests.Connect
             http.EnqueueJson(StatementsPdfOutput, HttpStatusCode.Created);
 
             var response = await client.Connect.Statements.StatementsAsync(
-                "acc_1", new StatementsQuery { Period = "last6months", Output = "pdf", Format = "v2" });
+                "acc_1", new StatementsQuery { Period = "last6months", Output = "PDF", Format = "v2" });
 
-            http.SingleRequest.PathAndQuery.ShouldBe("/v2/accounts/acc_1/statement?period=last6months&output=pdf&format=v2");
+            http.SingleRequest.PathAndQuery.ShouldBe("/v2/accounts/acc_1/statement?period=last6months&output=PDF&format=v2");
 
             response.StatusCode.ShouldBe(HttpStatusCode.Created);
             response.Status.ShouldBe("successful");
@@ -201,10 +201,10 @@ namespace Withmono.Sdk.Tests.Connect
             http.EnqueueJson("{}", HttpStatusCode.BadRequest);
 
             var ex = await Should.ThrowAsync<MonoValidationException>(
-                () => client.Connect.Statements.StatementsAsync("acc_1", new StatementsQuery()));
+                () => client.Connect.Statements.StatementsAsync("acc_1", new StatementsQuery { Period = "last12months" }));
 
             ex.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-            http.SingleRequest.PathAndQuery.ShouldBe("/v2/accounts/acc_1/statement");
+            http.SingleRequest.PathAndQuery.ShouldBe("/v2/accounts/acc_1/statement?period=last12months");
         }
 
         [Fact]
@@ -242,6 +242,51 @@ namespace Withmono.Sdk.Tests.Connect
             (await Should.ThrowAsync<ArgumentException>(() => statements.StatementsAsync(value!, new StatementsQuery()))).ParamName.ShouldBe("id");
             (await Should.ThrowAsync<ArgumentException>(() => statements.PollPdfStatusAsync(value!, "job_1"))).ParamName.ShouldBe("id");
             (await Should.ThrowAsync<ArgumentException>(() => statements.PollPdfStatusAsync("acc_1", value!))).ParamName.ShouldBe("jobId");
+            http.Requests.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task StatementsAsync_sends_the_python_golden_requests()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(StatementsJsonOutput)
+                .EnqueueJson(StatementsJsonOutput)
+                .EnqueueJson(StatementsPdfOutput, HttpStatusCode.Created);
+            const string AccountId = "65c4c03aa66a95b572cb5a86";
+
+            await client.Connect.Statements.StatementsAsync(
+                AccountId, new StatementsQuery { Period = "last12months", Format = "v2" }, new RequestOptions { Realtime = true });
+            await client.Connect.Statements.StatementsAsync(AccountId, new StatementsQuery { Period = "last6months" });
+            var pdf = await client.Connect.Statements.StatementsAsync(
+                AccountId, new StatementsQuery { Period = "last3months", Output = "PDF" });
+
+            http.Requests.Count.ShouldBe(3);
+            http.Requests.ShouldAllBe(r => r.Method == HttpMethod.Get && r.Body == null);
+            http.Requests[0].PathAndQuery.ShouldBe($"/v2/accounts/{AccountId}/statement?period=last12months&format=v2");
+            http.Requests[0].Header("x-realtime").ShouldBe("true");
+            http.Requests[1].PathAndQuery.ShouldBe($"/v2/accounts/{AccountId}/statement?period=last6months");
+            http.Requests[1].Header("x-realtime").ShouldBeNull();
+            http.Requests[2].PathAndQuery.ShouldBe($"/v2/accounts/{AccountId}/statement?period=last3months&output=PDF");
+            http.Requests[2].Header("x-realtime").ShouldBeNull();
+
+            pdf.StatusCode.ShouldBe(HttpStatusCode.Created);
+            var job = pdf.Data.ShouldNotBeNull().Pdf.ShouldNotBeNull();
+            job.Id.ShouldBe("2ojHeRva4Bfk9vvIuCuO");
+            job.Status.ShouldBe("BUILDING");
+            job.Path.ShouldBe("https://api.withmono.com/statements/0XmnvkiJZ8dWOYQOF6tM.pdf");
+        }
+
+        [Fact]
+        public async Task StatementsAsync_rejects_a_missing_required_field()
+        {
+            var (client, http) = MonoTestClient.Create();
+
+            var ex = await Should.ThrowAsync<ArgumentException>(
+                () => client.Connect.Statements.StatementsAsync("acc_1", new StatementsQuery { Period = null, Output = "PDF" }));
+
+            ex.ShouldBeOfType<ArgumentException>();
+            ex.ParamName.ShouldBe("query");
+            ex.Message.ShouldStartWith("period is required.");
             http.Requests.ShouldBeEmpty();
         }
 

@@ -9,7 +9,7 @@ namespace Withmono.Sdk.Models.Connect
     /// </summary>
     public sealed class ConnectEnrichmentTransaction : MonoModel
     {
-        /// <summary>The transaction id (the <c>Id</c> column of an uploaded file).</summary>
+        /// <summary>The transaction id, when Mono returns one.</summary>
         [JsonProperty("id")]
         public string? Id { get; set; }
 

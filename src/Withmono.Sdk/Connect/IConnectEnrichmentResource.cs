@@ -75,18 +75,21 @@ namespace Withmono.Sdk.Connect
             CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Transaction Categorisation (Upload): uploads a CSV file of transactions (columns <c>Id</c>,
-        /// <c>Type</c> = credit or debit, <c>Narration</c>) to be categorised. The envelope <c>status</c> is
+        /// Transaction Categorisation (Upload): uploads a CSV file of transactions with the columns
+        /// <c>type</c> (credit or debit) and <c>narration</c> to be categorised. The envelope <c>status</c> is
         /// <c>processing</c>; the results are available for one hour through <see cref="EnrichmentRecordsAsync"/>
         /// (when the job finishes at once, as on Mono's sandbox, they can also be in <see cref="ConnectEnrichmentJobData.JobData"/>).
         /// <para><c>POST /v2/enrichments/transaction-categorisation</c> - https://docs.mono.co/api/bank-data/enrichment/transaction-categorisation-upload</para>
         /// </summary>
-        /// <param name="file">The CSV file. It is sent as the multipart/form-data field <c>transactions</c>.</param>
+        /// <param name="transactions">
+        /// The CSV file, sent as the multipart part <c>transactions</c>. The API reference does not name the part;
+        /// <c>transactions</c> comes from Mono's enrichment guide and was accepted by the sandbox.
+        /// </param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error, e.g. <see cref="MonoValidationException"/> for "No file uploaded".</exception>
         Task<MonoResponse<ConnectEnrichmentJobData>> TransactionCategorisationUploadAsync(
-            MonoFile file,
+            MonoFile transactions,
             RequestOptions? options = null,
             CancellationToken cancellationToken = default);
 
@@ -106,18 +109,21 @@ namespace Withmono.Sdk.Connect
             CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Transaction Metadata (Upload): uploads a CSV file of transactions (columns <c>Id</c>, <c>Type</c> =
-        /// credit or debit, <c>Narration</c>) to be enriched with metadata. The envelope <c>status</c> is
+        /// Transaction Metadata (Upload): uploads a CSV file of transactions with the columns <c>type</c>
+        /// (credit or debit) and <c>narration</c> to be enriched with metadata. The envelope <c>status</c> is
         /// <c>processing</c>; the results are available for one hour through <see cref="EnrichmentRecordsAsync"/>
         /// (when the job finishes at once, as on Mono's sandbox, they can also be in <see cref="ConnectEnrichmentJobData.JobData"/>).
         /// <para><c>POST /v2/enrichments/transaction-metadata</c> - https://docs.mono.co/api/bank-data/enrichment/transaction-metadata-upload</para>
         /// </summary>
-        /// <param name="file">The CSV file. It is sent as the multipart/form-data field <c>transactions</c>.</param>
+        /// <param name="transactions">
+        /// The CSV file, sent as the multipart part <c>transactions</c>. The API reference does not name the part;
+        /// <c>transactions</c> comes from Mono's enrichment guide and was accepted by the sandbox.
+        /// </param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error, e.g. <see cref="MonoValidationException"/> for "No file uploaded".</exception>
         Task<MonoResponse<ConnectEnrichmentJobData>> TransactionMetadataUploadAsync(
-            MonoFile file,
+            MonoFile transactions,
             RequestOptions? options = null,
             CancellationToken cancellationToken = default);
     }

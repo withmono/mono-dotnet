@@ -68,13 +68,13 @@ namespace Withmono.Sdk.Connect
 
         /// <inheritdoc/>
         public Task<MonoResponse<ConnectEnrichmentJobData>> TransactionCategorisationUploadAsync(
-            MonoFile file,
+            MonoFile transactions,
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            MonoPath.NotNull(file, nameof(file));
+            MonoPath.NotNull(transactions, nameof(transactions));
             var httpRequest = MonoRequest.Post("/v2/enrichments/transaction-categorisation")
-                .WithFile(UploadFieldName, file);
+                .WithFile(UploadFieldName, transactions);
             return _transport.SendAsync<ConnectEnrichmentJobData>(httpRequest, options, cancellationToken);
         }
 
@@ -91,13 +91,13 @@ namespace Withmono.Sdk.Connect
 
         /// <inheritdoc/>
         public Task<MonoResponse<ConnectEnrichmentJobData>> TransactionMetadataUploadAsync(
-            MonoFile file,
+            MonoFile transactions,
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
-            MonoPath.NotNull(file, nameof(file));
+            MonoPath.NotNull(transactions, nameof(transactions));
             var httpRequest = MonoRequest.Post("/v2/enrichments/transaction-metadata")
-                .WithFile(UploadFieldName, file);
+                .WithFile(UploadFieldName, transactions);
             return _transport.SendAsync<ConnectEnrichmentJobData>(httpRequest, options, cancellationToken);
         }
     }

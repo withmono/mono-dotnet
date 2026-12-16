@@ -7,7 +7,7 @@ namespace Withmono.Sdk.Models.Connect
     /// The <c>data</c> of a Statements response
     /// (<see cref="Withmono.Sdk.Connect.IConnectStatementsResource.StatementsAsync"/>), which has two documented
     /// shapes: an array of transactions for the JSON output (<see cref="Transactions"/>) and a PDF job object when
-    /// <c>output=pdf</c> was requested (<see cref="Pdf"/>). Exactly one of the two is set.
+    /// <c>output=PDF</c> was requested (<see cref="Pdf"/>). Exactly one of the two is set.
     /// </summary>
     /// <remarks>
     /// The <c>meta.count</c> of the JSON output is available through <see cref="MonoResponse.Json"/>.

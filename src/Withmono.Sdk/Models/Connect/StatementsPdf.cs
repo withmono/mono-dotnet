@@ -3,7 +3,7 @@ using Newtonsoft.Json;
 namespace Withmono.Sdk.Models.Connect
 {
     /// <summary>
-    /// The PDF job returned by a Statements request with <c>output=pdf</c>.
+    /// The PDF job returned by a Statements request with <c>output=PDF</c>.
     /// </summary>
     public sealed class StatementsPdf : MonoModel
     {
