@@ -20,6 +20,7 @@ namespace Withmono.Sdk.Lookup
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
+        /// <exception cref="System.ArgumentException"><c>entries</c> is null.</exception>
         Task<MonoResponse<IReadOnlyList<string>>> BatchScreeningAsync(
             BatchScreeningRequest request,
             RequestOptions? options = null,
@@ -72,13 +73,16 @@ namespace Withmono.Sdk.Lookup
             CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Start Monitoring: starts recurring monitoring for a watchlist profile.
+        /// Start Monitoring: starts recurring monitoring for a watchlist profile. An <c>individual</c> needs
+        /// <c>date_of_birth</c> and <c>gender</c>; an <c>entity</c> needs <c>address</c>. <c>data.id</c> in the
+        /// response is the id for <see cref="StopMonitoringAsync"/>.
         /// <para><c>POST /v3/lookup/watchlist/monitor</c> - https://docs.mono.co/api/watchlist/start-monitoring</para>
         /// </summary>
         /// <param name="request">The profile to monitor.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
+        /// <exception cref="System.ArgumentException">A required field is null, or a field that <c>type</c> requires is missing. Thrown before any request is sent; an <c>AdditionalProperties</c> entry counts as given for the <c>type</c> rule.</exception>
         Task<MonoResponse<StartMonitoringData>> StartMonitoringAsync(
             StartMonitoringRequest request,
             RequestOptions? options = null,
@@ -98,13 +102,15 @@ namespace Withmono.Sdk.Lookup
             CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Submit Screening: initiates watchlist screening for an individual or entity.
+        /// Submit Screening: initiates watchlist screening for an individual or entity. An <c>individual</c> needs
+        /// <c>date_of_birth</c> and <c>gender</c>; an <c>entity</c> needs <c>address</c>.
         /// <para><c>POST /v3/lookup/watchlist</c> - https://docs.mono.co/api/watchlist/submit-screening</para>
         /// </summary>
         /// <param name="request">The individual or entity to screen.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
+        /// <exception cref="System.ArgumentException">A required field is null, or a field that <c>type</c> requires is missing. Thrown before any request is sent; an <c>AdditionalProperties</c> entry counts as given for the <c>type</c> rule.</exception>
         Task<MonoResponse<SubmitScreeningData>> SubmitScreeningAsync(
             SubmitScreeningRequest request,
             RequestOptions? options = null,

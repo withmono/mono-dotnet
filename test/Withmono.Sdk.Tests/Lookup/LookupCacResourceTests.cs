@@ -73,15 +73,30 @@ namespace Withmono.Sdk.Tests.Lookup
             var (client, http) = MonoTestClient.Create();
             http.EnqueueJson(LookupABusinessJson);
             http.EnqueueJson(LookupABusinessJson);
-            http.EnqueueJson(LookupABusinessJson);
 
             await client.Lookup.Cac.LookupABusinessAsync(new LookupABusinessQuery { Search = "abc & sons", Exact = false });
             await client.Lookup.Cac.LookupABusinessAsync(new LookupABusinessQuery { Search = "7654321" });
-            await client.Lookup.Cac.LookupABusinessAsync();
 
             http.Requests[0].PathAndQuery.ShouldBe("/v3/lookup/cac?search=abc%20%26%20sons&exact=false");
             http.Requests[1].PathAndQuery.ShouldBe("/v3/lookup/cac?search=7654321");
-            http.Requests[2].PathAndQuery.ShouldBe("/v3/lookup/cac");
+        }
+
+        [Fact]
+        public async Task LookupABusinessAsync_requires_search()
+        {
+            var (client, http) = MonoTestClient.Create();
+
+            var withoutQuery = await Should.ThrowAsync<ArgumentException>(() => client.Lookup.Cac.LookupABusinessAsync());
+            var withoutSearch = await Should.ThrowAsync<ArgumentException>(
+                () => client.Lookup.Cac.LookupABusinessAsync(new LookupABusinessQuery { Exact = true }));
+
+            foreach (var ex in new[] { withoutQuery, withoutSearch })
+            {
+                ex.ParamName.ShouldBe("query");
+                ex.Message.ShouldStartWith("search is required.");
+            }
+
+            http.Requests.ShouldBeEmpty();
         }
 
         [Fact]
@@ -368,9 +383,8 @@ namespace Withmono.Sdk.Tests.Lookup
             ex.RawBody.ShouldBe(ProfileNotFoundJson);
         }
 
-        // ------------------------------------------------------------------ Undocumented (deprecated) operations
+        // ------------------------------------------------------------------ Change of name / Previous address
 
-#pragma warning disable CS0618 // The deprecated operations stay covered until they are removed.
         [Fact]
         public async Task LookupChangeOfNameAsync_sends_the_mapped_request_and_keeps_the_data_untyped()
         {
@@ -403,17 +417,14 @@ namespace Withmono.Sdk.Tests.Lookup
         [Theory]
         [InlineData(nameof(ILookupCacResource.LookupChangeOfNameAsync))]
         [InlineData(nameof(ILookupCacResource.LookupPreviousAddressAsync))]
-        public void Deprecated_operations_are_marked_obsolete(string method)
+        public void Change_of_name_and_previous_address_are_not_obsolete(string method)
         {
             foreach (var type in new[] { typeof(ILookupCacResource), typeof(LookupCacResource) })
             {
-                var attribute = type.GetMethod(method).ShouldNotBeNull()
-                    .GetCustomAttributes(typeof(ObsoleteAttribute), inherit: false).Cast<ObsoleteAttribute>().ShouldHaveSingleItem();
-                attribute.IsError.ShouldBeFalse();
-                attribute.Message.ShouldNotBeNull().ShouldContain("deprecated");
+                var info = type.GetMethod(method).ShouldNotBeNull();
+                Attribute.IsDefined(info, typeof(ObsoleteAttribute)).ShouldBeFalse();
             }
         }
-#pragma warning restore CS0618
 
         // ------------------------------------------------------------------ CAC Status Report (PDF)
 
@@ -426,6 +437,18 @@ namespace Withmono.Sdk.Tests.Lookup
             await client.Lookup.Cac.CacStatusReportAsync("1234567");
 
             ShouldBeAPlainGet(http.SingleRequest, "/v3/lookup/cac/company/1234567/status-report");
+            http.SingleRequest.Header("Accept").ShouldBe("application/pdf, application/json");
+        }
+
+        [Fact]
+        public async Task CacStatusReportAsync_lets_options_override_the_accept_header()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.Enqueue(HttpStatusCode.OK);
+
+            await client.Lookup.Cac.CacStatusReportAsync("1234567", new RequestOptions { Headers = { ["Accept"] = "application/pdf" } });
+
+            http.SingleRequest.Header("Accept").ShouldBe("application/pdf");
         }
 
         [Fact]
@@ -468,11 +491,9 @@ namespace Withmono.Sdk.Tests.Lookup
 
         public static IEnumerable<object[]> CompanyOperations()
         {
-#pragma warning disable CS0618 // Deprecated operations are still routed and validated.
             yield return Operation("change-of-name", (c, id) => c.Lookup.Cac.LookupChangeOfNameAsync(id));
             yield return Operation("directors", (c, id) => c.Lookup.Cac.LookupTheDirectorsAsync(id));
             yield return Operation("previous-address", (c, id) => c.Lookup.Cac.LookupPreviousAddressAsync(id));
-#pragma warning restore CS0618
             yield return Operation("psc", (c, id) => c.Lookup.Cac.LookupPersonsWithSignificantControlAsync(id));
             yield return Operation("secretary", (c, id) => c.Lookup.Cac.LookupASecretaryAsync(id));
             yield return Operation(null, (c, id) => c.Lookup.Cac.LookupShareholderDetailsAsync(id));

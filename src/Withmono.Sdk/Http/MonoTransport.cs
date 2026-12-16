@@ -26,8 +26,7 @@ namespace Withmono.Sdk.Http
 
         private const string JsonMediaType = "application/json";
 
-        // File endpoints answer with a file on success and JSON on failure; this is also what the documented
-        // curl examples send.
+        // Default for file endpoints. The two Lookup PDF operations send "application/pdf, application/json" instead, as the Python SDK does.
         private const string AnyMediaType = "*/*";
 
         private static readonly byte[] EmptyBody = new byte[0];

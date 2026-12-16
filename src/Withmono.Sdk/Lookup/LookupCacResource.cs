@@ -11,13 +11,6 @@ namespace Withmono.Sdk.Lookup
     /// <inheritdoc cref="ILookupCacResource"/>
     public sealed class LookupCacResource : ILookupCacResource
     {
-        /// <summary>
-        /// The <see cref="ObsoleteAttribute"/> message of the CAC operations Mono has deprecated. Shared by the
-        /// interface and this class so both carry the same message.
-        /// </summary>
-        internal const string DeprecatedByMono =
-            "Mono lists this operation as deprecated (changelog, August 2025); it may stop working without notice.";
-
         // Base path of the operations on one company; {id} is the company id from Lookup a Business.
         private const string CompanyPath = "/v3/lookup/cac/company";
 
@@ -34,6 +27,7 @@ namespace Withmono.Sdk.Lookup
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
+            MonoPath.Required(query?.Search, "search", nameof(query));
             var httpRequest = MonoRequest.Get("/v3/lookup/cac")
                 .WithQuery("search", query?.Search)
                 .WithQuery("exact", query?.Exact);
@@ -41,7 +35,6 @@ namespace Withmono.Sdk.Lookup
         }
 
         /// <inheritdoc/>
-        [Obsolete(DeprecatedByMono)]
         public Task<MonoResponse<JToken>> LookupChangeOfNameAsync(
             string id,
             RequestOptions? options = null,
@@ -64,7 +57,6 @@ namespace Withmono.Sdk.Lookup
         }
 
         /// <inheritdoc/>
-        [Obsolete(DeprecatedByMono)]
         public Task<MonoResponse<JToken>> LookupPreviousAddressAsync(
             string id,
             RequestOptions? options = null,
@@ -128,7 +120,7 @@ namespace Withmono.Sdk.Lookup
         {
             // The success response is a PDF, so the raw bytes are returned instead of a JSON envelope.
             var path = $"{CompanyPath}/{MonoPath.Segment(id, nameof(id))}/status-report";
-            var httpRequest = MonoRequest.Get(path);
+            var httpRequest = MonoRequest.Get(path).WithHeader("Accept", "application/pdf, application/json");
             return _transport.SendFileAsync(httpRequest, options, cancellationToken);
         }
     }

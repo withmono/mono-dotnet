@@ -17,10 +17,11 @@ namespace Withmono.Sdk.Lookup
         /// result is the company id used by the other CAC operations.
         /// <para><c>GET /v3/lookup/cac</c> - https://docs.mono.co/api/cac/business</para>
         /// </summary>
-        /// <param name="query">The query parameters; <see cref="LookupABusinessQuery.Search"/> is required by Mono.</param>
+        /// <param name="query">The query parameters; <see cref="LookupABusinessQuery.Search"/> is required.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
+        /// <exception cref="System.ArgumentException"><c>search</c> is missing.</exception>
         Task<MonoResponse<IReadOnlyList<LookupABusinessItem>>> LookupABusinessAsync(
             LookupABusinessQuery? query = null,
             RequestOptions? options = null,
@@ -28,17 +29,13 @@ namespace Withmono.Sdk.Lookup
 
         /// <summary>
         /// Lookup Change of Name: returns the former and new name of a business.
-        /// <para><c>GET /v3/lookup/cac/company/{id}/change-of-name</c></para>
-        /// <para>
-        /// Deprecated by Mono: the changelog (August 2025) lists this operation as deprecated, so the method is
-        /// marked <see cref="ObsoleteAttribute"/>. It has no API reference page, so the response data is untyped.
-        /// </para>
+        /// <para><c>GET /v3/lookup/cac/company/{id}/change-of-name</c> - https://docs.mono.co/api/cac/change-of-name</para>
+        /// <para>The response data is returned untyped. Mono's sandbox answered 400 "Endpoint not found" on 2026-12-15; the maintainer confirmed the route is correct and supported.</para>
         /// </summary>
         /// <param name="id">The company id returned by <see cref="LookupABusinessAsync"/>.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
-        [Obsolete(LookupCacResource.DeprecatedByMono)]
         Task<MonoResponse<JToken>> LookupChangeOfNameAsync(
             string id,
             RequestOptions? options = null,
@@ -59,17 +56,13 @@ namespace Withmono.Sdk.Lookup
 
         /// <summary>
         /// Lookup Previous Address: returns the former address of a business.
-        /// <para><c>GET /v3/lookup/cac/company/{id}/previous-address</c></para>
-        /// <para>
-        /// Deprecated by Mono: the changelog (August 2025) lists this operation as deprecated, so the method is
-        /// marked <see cref="ObsoleteAttribute"/>. It has no API reference page, so the response data is untyped.
-        /// </para>
+        /// <para><c>GET /v3/lookup/cac/company/{id}/previous-address</c> - https://docs.mono.co/api/cac/previous-address</para>
+        /// <para>The response data is returned untyped. Mono's sandbox answered 400 "Endpoint not found" on 2026-12-15; the maintainer confirmed the route is correct and supported.</para>
         /// </summary>
         /// <param name="id">The company id returned by <see cref="LookupABusinessAsync"/>.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
-        [Obsolete(LookupCacResource.DeprecatedByMono)]
         Task<MonoResponse<JToken>> LookupPreviousAddressAsync(
             string id,
             RequestOptions? options = null,

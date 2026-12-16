@@ -410,7 +410,19 @@ namespace Withmono.Sdk.Tests.Lookup
             request.Method.ShouldBe(HttpMethod.Get);
             request.PathAndQuery.ShouldBe("/v3/lookup/watchlist/aml_scr_1/report");
             request.Header("mono-sec-key").ShouldBe(MonoTestClient.SecretKey);
+            request.Header("Accept").ShouldBe("application/pdf, application/json");
             request.Body.ShouldBeNull();
+        }
+
+        [Fact]
+        public async Task GetScreeningReportAsync_lets_options_override_the_accept_header()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.Enqueue(HttpStatusCode.OK);
+
+            await client.Lookup.Watchlist.GetScreeningReportAsync("aml_scr_1", new RequestOptions { Headers = { ["Accept"] = "application/pdf" } });
+
+            http.SingleRequest.Header("Accept").ShouldBe("application/pdf");
         }
 
         [Fact]
@@ -576,6 +588,166 @@ namespace Withmono.Sdk.Tests.Lookup
 
             ex.ApiMessage.ShouldBe("Screening not found");
             ex.Status.ShouldBe("failed");
+        }
+
+        // ------------------------------------------------------------------ Required and type-specific fields
+
+        [Fact]
+        public async Task BatchScreeningAsync_requires_entries()
+        {
+            var (client, http) = MonoTestClient.Create();
+
+            var ex = await Should.ThrowAsync<ArgumentException>(
+                () => client.Lookup.Watchlist.BatchScreeningAsync(new BatchScreeningRequest()));
+
+            ex.ParamName.ShouldBe("request");
+            ex.Message.ShouldStartWith("entries is required.");
+            http.Requests.ShouldBeEmpty();
+        }
+
+        private const string CompleteIndividualJson =
+            """{"type":"individual","name":"Amina Kolade","date_of_birth":"1941-08-17","gender":"female","bvn":"22300000000","country":"ng"}""";
+
+        private const string CompleteEntityJson = """{"type":"entity","name":"Rosneft","address":"russia","country":"ru"}""";
+
+        // The screening fields shared by Submit Screening and Start Monitoring; null leaves a field unset.
+        private sealed record Screening(
+            string? Type, string? Name, string? DateOfBirth, string? Gender, string? Bvn, string? Address, string? Country)
+        {
+            public Dictionary<string, JToken> Extra { get; } = new();
+        }
+
+        private static Screening Individual() => new("individual", "Amina Kolade", "1941-08-17", "female", "22300000000", null, "ng");
+
+        private static Screening Entity() => new("entity", "Rosneft", null, null, null, "russia", "ru");
+
+        private static Task Send(MonoClient client, string operation, Screening s)
+        {
+            if (operation == "submit_screening")
+            {
+                var request = new SubmitScreeningRequest
+                {
+                    Type = s.Type, Name = s.Name, DateOfBirth = s.DateOfBirth, Gender = s.Gender, Bvn = s.Bvn, Address = s.Address, Country = s.Country,
+                };
+                foreach (var extra in s.Extra)
+                {
+                    request.AdditionalProperties[extra.Key] = extra.Value;
+                }
+
+                return client.Lookup.Watchlist.SubmitScreeningAsync(request);
+            }
+            else
+            {
+                var request = new StartMonitoringRequest
+                {
+                    Type = s.Type, Name = s.Name, DateOfBirth = s.DateOfBirth, Gender = s.Gender, Bvn = s.Bvn, Address = s.Address, Country = s.Country,
+                };
+                foreach (var extra in s.Extra)
+                {
+                    request.AdditionalProperties[extra.Key] = extra.Value;
+                }
+
+                return client.Lookup.Watchlist.StartMonitoringAsync(request);
+            }
+        }
+
+        private static string ScreeningPath(string operation) =>
+            operation == "submit_screening" ? "/v3/lookup/watchlist" : "/v3/lookup/watchlist/monitor";
+
+        // Python test_lookup_cac_watchlist.py:154-181. The missing fields, and the condition they belong to.
+        private static (Screening Request, string Missing, string Condition, string CompleteJson) TypeCase(string name) => name switch
+        {
+            "individual without date_of_birth" => (Individual() with { DateOfBirth = null }, "date_of_birth", "individual", CompleteIndividualJson),
+            "individual without gender" => (Individual() with { Gender = null }, "gender", "individual", CompleteIndividualJson),
+            "individual without both" => (Individual() with { DateOfBirth = null, Gender = null }, "date_of_birth, gender", "individual", CompleteIndividualJson),
+            "entity without address" => (Entity() with { Address = null }, "address", "entity", CompleteEntityJson),
+            _ => throw new ArgumentOutOfRangeException(nameof(name)),
+        };
+
+        public static TheoryData<string, string> TypeCases()
+        {
+            var data = new TheoryData<string, string>();
+            foreach (var operation in new[] { "submit_screening", "start_monitoring" })
+            {
+                foreach (var name in new[] { "individual without date_of_birth", "individual without gender", "individual without both", "entity without address" })
+                {
+                    data.Add(operation, name);
+                }
+            }
+
+            return data;
+        }
+
+        [Theory]
+        [MemberData(nameof(TypeCases))]
+        public async Task Screening_requires_the_fields_its_type_needs(string operation, string name)
+        {
+            var (request, missing, condition, _) = TypeCase(name);
+            var (client, http) = MonoTestClient.Create();
+
+            var ex = await Should.ThrowAsync<ArgumentException>(() => Send(client, operation, request));
+
+            ex.ParamName.ShouldBe("request");
+            ex.Message.ShouldStartWith($"{operation} is missing {missing} (required when type is \"{condition}\")");
+            http.Requests.ShouldBeEmpty();
+        }
+
+        [Theory]
+        [MemberData(nameof(TypeCases))]
+        public async Task Screening_accepts_the_type_fields_from_additional_properties(string operation, string name)
+        {
+            var (request, missing, _, completeJson) = TypeCase(name);
+            var complete = JObject.Parse(completeJson);
+            foreach (var field in missing.Split(new[] { ", " }, StringSplitOptions.None))
+            {
+                request.Extra[field] = complete[field]!;
+            }
+
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson("""{"status":"successful","data":null}""");
+
+            await Send(client, operation, request);
+
+            http.SingleRequest.PathAndQuery.ShouldBe(ScreeningPath(operation));
+            http.SingleRequest.ShouldHaveJsonBody(completeJson);
+        }
+
+        [Theory]
+        [InlineData("submit_screening")]
+        [InlineData("start_monitoring")]
+        public async Task Screening_does_not_check_an_unknown_type(string operation)
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson("""{"status":"successful","data":null}""");
+
+            await Send(client, operation, new Screening("Individual", "Amina Kolade", null, null, null, null, "ng"));
+
+            http.SingleRequest.PathAndQuery.ShouldBe(ScreeningPath(operation));
+            http.SingleRequest.Body.ShouldBe("""{"type":"Individual","name":"Amina Kolade","country":"ng"}""");
+        }
+
+        [Theory]
+        [InlineData("submit_screening", "type")]
+        [InlineData("submit_screening", "name")]
+        [InlineData("submit_screening", "country")]
+        [InlineData("start_monitoring", "type")]
+        [InlineData("start_monitoring", "name")]
+        [InlineData("start_monitoring", "country")]
+        public async Task Screening_requires_type_name_and_country(string operation, string field)
+        {
+            var request = field switch
+            {
+                "type" => Individual() with { Type = null },
+                "name" => Individual() with { Name = null },
+                _ => Individual() with { Country = null },
+            };
+            var (client, http) = MonoTestClient.Create();
+
+            var ex = await Should.ThrowAsync<ArgumentException>(() => Send(client, operation, request));
+
+            ex.ParamName.ShouldBe("request");
+            ex.Message.ShouldStartWith($"{field} is required.");
+            http.Requests.ShouldBeEmpty();
         }
     }
 }
