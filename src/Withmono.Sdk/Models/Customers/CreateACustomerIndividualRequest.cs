@@ -35,5 +35,9 @@ namespace Withmono.Sdk.Models.Customers
         /// <summary>Required. The phone number.</summary>
         [JsonProperty("phone")]
         public string? Phone { get; set; }
+
+        /// <summary>Optional. The customer's date of birth, <c>YYYY-MM-DD</c>. Sent only when set; the format is not checked.</summary>
+        [JsonProperty("date_of_birth")]
+        public string? DateOfBirth { get; set; }
     }
 }

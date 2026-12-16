@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -18,6 +19,7 @@ namespace Withmono.Sdk.Customers
         /// <param name="request">The customer to create. <see cref="CreateACustomerIndividualRequest.Type"/> is already <c>individual</c>.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="ArgumentException">A required field (email, first_name, last_name, address, phone, identity) is null.</exception>
         /// <exception cref="MonoApiException">Mono returned an error, e.g. <see cref="MonoValidationException"/> when the customer already exists.</exception>
         Task<MonoResponse<CreateACustomerIndividualData>> CreateACustomerIndividualAsync(
             CreateACustomerIndividualRequest request,
@@ -31,6 +33,7 @@ namespace Withmono.Sdk.Customers
         /// <param name="request">The customer to create. <see cref="CreateACustomerBusinessRequest.Type"/> is already <c>business</c>.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="ArgumentException">A required field (email, business_name, address, phone, identity) is null.</exception>
         /// <exception cref="MonoApiException">Mono returned an error, e.g. <see cref="MonoValidationException"/> when the customer already exists.</exception>
         Task<MonoResponse<CreateACustomerBusinessData>> CreateACustomerBusinessAsync(
             CreateACustomerBusinessRequest request,
@@ -95,14 +98,13 @@ namespace Withmono.Sdk.Customers
             CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Get all Customer Transactions: returns the transactions a customer performed through Mono's payments
-        /// products, grouped by account.
+        /// Get all Customer Transactions: lists the transactions of a customer's linked accounts, grouped by account.
         /// <para><c>GET /v2/customers/{id}/transactions</c> - https://docs.mono.co/api/customer/get-all-customer-transactions</para>
         /// </summary>
         /// <param name="id">The customer id.</param>
         /// <param name="query">
-        /// The period, page and optional account filter. Mono documents <c>period</c> and <c>page</c> as required;
-        /// the SDK does not enforce that.
+        /// The period and page (both required; the SDK throws <see cref="ArgumentException"/> before sending when
+        /// either is null) and an optional account filter.
         /// </param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
@@ -110,6 +112,7 @@ namespace Withmono.Sdk.Customers
         /// One entry per account. Paging is per account, in
         /// <see cref="GetAllCustomerTransactionsAccountPage.Meta"/>, so <see cref="MonoResponse.Pagination"/> is null.
         /// </returns>
+        /// <exception cref="ArgumentException">period or page is null.</exception>
         /// <exception cref="MonoApiException">Mono returned an error, e.g. <see cref="MonoNotFoundException"/> when no connected account is found for the customer.</exception>
         Task<MonoResponse<IReadOnlyList<GetAllCustomerTransactionsItem>>> GetAllCustomerTransactionsAsync(
             string id,

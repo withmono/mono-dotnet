@@ -27,6 +27,12 @@ namespace Withmono.Sdk.Customers
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
+            MonoPath.Required(request.Email, "email", nameof(request));
+            MonoPath.Required(request.FirstName, "first_name", nameof(request));
+            MonoPath.Required(request.LastName, "last_name", nameof(request));
+            MonoPath.Required(request.Address, "address", nameof(request));
+            MonoPath.Required(request.Phone, "phone", nameof(request));
+            MonoPath.Required(request.Identity, "identity", nameof(request));
             var httpRequest = MonoRequest.Post("/v2/customers").WithBody(request);
             return _transport.SendAsync<CreateACustomerIndividualData>(httpRequest, options, cancellationToken);
         }
@@ -38,6 +44,11 @@ namespace Withmono.Sdk.Customers
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
+            MonoPath.Required(request.Email, "email", nameof(request));
+            MonoPath.Required(request.BusinessName, "business_name", nameof(request));
+            MonoPath.Required(request.Address, "address", nameof(request));
+            MonoPath.Required(request.Phone, "phone", nameof(request));
+            MonoPath.Required(request.Identity, "identity", nameof(request));
             var httpRequest = MonoRequest.Post("/v2/customers").WithBody(request);
             return _transport.SendAsync<CreateACustomerBusinessData>(httpRequest, options, cancellationToken);
         }
@@ -98,6 +109,8 @@ namespace Withmono.Sdk.Customers
             CancellationToken cancellationToken = default)
         {
             var path = $"/v2/customers/{MonoPath.Segment(id, nameof(id))}/transactions";
+            MonoPath.Required(query?.Period, "period", nameof(query));
+            MonoPath.Required(query!.Page, "page", nameof(query));
             var httpRequest = MonoRequest.Get(path)
                 .WithQuery("period", query?.Period)
                 .WithQuery("page", query?.Page)

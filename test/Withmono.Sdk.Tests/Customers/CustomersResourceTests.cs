@@ -291,11 +291,81 @@ namespace Withmono.Sdk.Tests.Customers
             var (client, http) = MonoTestClient.Create();
             http.EnqueueJson(CreateIndividualJson, HttpStatusCode.Created);
 
-            var body = new CreateACustomerIndividualRequest { Email = "a@b.co", Type = null };
+            var body = new CreateACustomerIndividualRequest
+            {
+                Identity = new CustomersIdentity { Type = "bvn", Number = "0123456789011" },
+                Email = "a@b.co",
+                Type = null,
+                FirstName = "Samuel",
+                LastName = "Olamide",
+                Address = "A",
+                Phone = "1",
+            };
             body.AdditionalProperties["nickname"] = "sam";
             await client.Customers.CreateACustomerIndividualAsync(body);
 
-            http.SingleRequest.ShouldHaveJsonBody("""{"email":"a@b.co","nickname":"sam"}""");
+            http.SingleRequest.ShouldHaveJsonBody("""
+                {
+                  "identity": { "type": "bvn", "number": "0123456789011" },
+                  "email": "a@b.co",
+                  "first_name": "Samuel",
+                  "last_name": "Olamide",
+                  "address": "A",
+                  "phone": "1",
+                  "nickname": "sam"
+                }
+                """);
+        }
+
+        [Fact]
+        public async Task CreateACustomerIndividualAsync_sends_date_of_birth_only_when_set()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(CreateIndividualJson, HttpStatusCode.Created).EnqueueJson(CreateIndividualJson, HttpStatusCode.Created);
+
+            var body = NewIndividual();
+            await client.Customers.CreateACustomerIndividualAsync(body);
+            body.DateOfBirth = null;
+            await client.Customers.CreateACustomerIndividualAsync(body);
+
+            http.Requests.Count.ShouldBe(2);
+            http.Requests[0].Method.ShouldBe(HttpMethod.Post);
+            http.Requests[0].PathAndQuery.ShouldBe("/v2/customers");
+            http.Requests[0].ShouldHaveJsonBody("""
+                {"identity": {"type": "bvn", "number": "0123456789011"}, "email": "a@b.co", "type": "individual", "first_name": "Samuel", "last_name": "Olamide", "address": "A", "phone": "1", "date_of_birth": "1990-04-12"}
+                """);
+            http.Requests[1].ShouldHaveJsonBody("""
+                {"identity": {"type": "bvn", "number": "0123456789011"}, "email": "a@b.co", "type": "individual", "first_name": "Samuel", "last_name": "Olamide", "address": "A", "phone": "1"}
+                """);
+        }
+
+        [Theory]
+        [InlineData("email")]
+        [InlineData("first_name")]
+        [InlineData("last_name")]
+        [InlineData("address")]
+        [InlineData("phone")]
+        [InlineData("identity")]
+        public async Task CreateACustomerIndividualAsync_rejects_a_missing_required_field(string wireName)
+        {
+            var (client, http) = MonoTestClient.Create();
+            var body = NewIndividual();
+            switch (wireName)
+            {
+                case "email": body.Email = null; break;
+                case "first_name": body.FirstName = null; break;
+                case "last_name": body.LastName = null; break;
+                case "address": body.Address = null; break;
+                case "phone": body.Phone = null; break;
+                case "identity": body.Identity = null; break;
+            }
+
+            var ex = await Should.ThrowAsync<ArgumentException>(() => client.Customers.CreateACustomerIndividualAsync(body));
+
+            ex.ShouldBeOfType<ArgumentException>();
+            ex.ParamName.ShouldBe("request");
+            ex.Message.ShouldStartWith(wireName + " is required.");
+            http.Requests.ShouldBeEmpty();
         }
 
         [Fact]
@@ -344,6 +414,55 @@ namespace Withmono.Sdk.Tests.Customers
         }
 
         [Fact]
+        public async Task CreateACustomerBusinessAsync_sends_date_of_birth_only_when_set()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(CreateBusinessJson, HttpStatusCode.Created).EnqueueJson(CreateBusinessJson, HttpStatusCode.Created);
+
+            var body = NewBusiness();
+            await client.Customers.CreateACustomerBusinessAsync(body);
+            body.DateOfBirth = null;
+            await client.Customers.CreateACustomerBusinessAsync(body);
+
+            http.Requests.Count.ShouldBe(2);
+            http.Requests[0].Method.ShouldBe(HttpMethod.Post);
+            http.Requests[0].PathAndQuery.ShouldBe("/v2/customers");
+            http.Requests[0].ShouldHaveJsonBody("""
+                {"identity": {"type": "bvn", "number": "0123456789011"}, "email": "a@b.co", "type": "business", "business_name": "B", "address": "A", "phone": "1", "date_of_birth": "1990-04-12"}
+                """);
+            http.Requests[1].ShouldHaveJsonBody("""
+                {"identity": {"type": "bvn", "number": "0123456789011"}, "email": "a@b.co", "type": "business", "business_name": "B", "address": "A", "phone": "1"}
+                """);
+        }
+
+        [Theory]
+        [InlineData("email")]
+        [InlineData("business_name")]
+        [InlineData("address")]
+        [InlineData("phone")]
+        [InlineData("identity")]
+        public async Task CreateACustomerBusinessAsync_rejects_a_missing_required_field(string wireName)
+        {
+            var (client, http) = MonoTestClient.Create();
+            var body = NewBusiness();
+            switch (wireName)
+            {
+                case "email": body.Email = null; break;
+                case "business_name": body.BusinessName = null; break;
+                case "address": body.Address = null; break;
+                case "phone": body.Phone = null; break;
+                case "identity": body.Identity = null; break;
+            }
+
+            var ex = await Should.ThrowAsync<ArgumentException>(() => client.Customers.CreateACustomerBusinessAsync(body));
+
+            ex.ShouldBeOfType<ArgumentException>();
+            ex.ParamName.ShouldBe("request");
+            ex.Message.ShouldStartWith(wireName + " is required.");
+            http.Requests.ShouldBeEmpty();
+        }
+
+        [Fact]
         public async Task Create_customer_methods_reject_a_null_request()
         {
             var (client, http) = MonoTestClient.Create();
@@ -363,9 +482,24 @@ namespace Withmono.Sdk.Tests.Customers
             http.EnqueueJson(CustomerExistsJson, HttpStatusCode.BadRequest);
 
             var individual = await Should.ThrowAsync<MonoValidationException>(
-                () => client.Customers.CreateACustomerIndividualAsync(new CreateACustomerIndividualRequest()));
+                () => client.Customers.CreateACustomerIndividualAsync(new CreateACustomerIndividualRequest
+                {
+                    Email = "adaeze.okafor@example.com",
+                    FirstName = "Adaeze",
+                    LastName = "Okafor",
+                    Address = "14 Adeola Odeku Street, Victoria Island, Lagos",
+                    Phone = "08031234567",
+                    Identity = new CustomersIdentity { Type = "bvn", Number = "12345678901" },
+                }));
             var business = await Should.ThrowAsync<MonoValidationException>(
-                () => client.Customers.CreateACustomerBusinessAsync(new CreateACustomerBusinessRequest()));
+                () => client.Customers.CreateACustomerBusinessAsync(new CreateACustomerBusinessRequest
+                {
+                    Email = "adaeze.okafor@example.com",
+                    BusinessName = "Okafor Foods Ltd",
+                    Address = "14 Adeola Odeku Street, Victoria Island, Lagos",
+                    Phone = "08031234567",
+                    Identity = new CustomersIdentity { Type = "bvn", Number = "12345678901" },
+                }));
 
             individual.ApiMessage.ShouldBe("Customer already exists with similar credentials (email or names supplied)");
             individual.Status.ShouldBe("failed");
@@ -607,14 +741,69 @@ namespace Withmono.Sdk.Tests.Customers
         }
 
         [Fact]
-        public async Task GetAllCustomerTransactionsAsync_sends_no_query_string_without_a_query_and_escapes_the_id()
+        public async Task GetAllCustomerTransactionsAsync_escapes_the_id()
         {
             var (client, http) = MonoTestClient.Create();
             http.EnqueueJson(TransactionsJson);
 
-            await client.Customers.GetAllCustomerTransactionsAsync("a/b c");
+            await client.Customers.GetAllCustomerTransactionsAsync(
+                "a/b c", new GetAllCustomerTransactionsQuery { Period = "last12months", Page = 1 });
 
-            http.SingleRequest.PathAndQuery.ShouldBe("/v2/customers/a%2Fb%20c/transactions");
+            http.SingleRequest.PathAndQuery.ShouldBe("/v2/customers/a%2Fb%20c/transactions?period=last12months&page=1");
+        }
+
+        [Fact]
+        public async Task GetAllCustomerTransactionsAsync_sends_the_python_golden_request()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(TransactionsJson);
+
+            await client.Customers.GetAllCustomerTransactionsAsync(
+                "cust_1", new GetAllCustomerTransactionsQuery { Period = "last12months", Page = 1, Account = "acc_1" });
+
+            var request = http.SingleRequest;
+            request.Method.ShouldBe(HttpMethod.Get);
+            request.PathAndQuery.ShouldBe("/v2/customers/cust_1/transactions?period=last12months&page=1&account=acc_1");
+            request.Body.ShouldBeNull();
+        }
+
+        [Fact]
+        public async Task GetAllCustomerTransactionsAsync_omits_account_when_unset()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(TransactionsJson);
+
+            await client.Customers.GetAllCustomerTransactionsAsync(
+                "cust_1", new GetAllCustomerTransactionsQuery { Period = "last5months", Page = 4 });
+
+            var request = http.SingleRequest;
+            request.Method.ShouldBe(HttpMethod.Get);
+            request.PathAndQuery.ShouldBe("/v2/customers/cust_1/transactions?period=last5months&page=4");
+            request.Body.ShouldBeNull();
+        }
+
+        [Theory]
+        [InlineData("period")]
+        [InlineData("page")]
+        [InlineData(null)]
+        public async Task GetAllCustomerTransactionsAsync_rejects_a_missing_required_field(string? wireName)
+        {
+            var (client, http) = MonoTestClient.Create();
+            GetAllCustomerTransactionsQuery? query = new GetAllCustomerTransactionsQuery { Period = "last12months", Page = 1 };
+            switch (wireName)
+            {
+                case "period": query.Period = null; break;
+                case "page": query.Page = null; break;
+                default: query = null; break;
+            }
+
+            var ex = await Should.ThrowAsync<ArgumentException>(
+                () => client.Customers.GetAllCustomerTransactionsAsync("cust_1", query));
+
+            ex.ShouldBeOfType<ArgumentException>();
+            ex.ParamName.ShouldBe("query");
+            ex.Message.ShouldStartWith((wireName ?? "period") + " is required.");
+            http.Requests.ShouldBeEmpty();
         }
 
         [Fact]
@@ -626,7 +815,8 @@ namespace Withmono.Sdk.Tests.Customers
                 HttpStatusCode.NotFound);
 
             var ex = await Should.ThrowAsync<MonoNotFoundException>(
-                () => client.Customers.GetAllCustomerTransactionsAsync("cus_1"));
+                () => client.Customers.GetAllCustomerTransactionsAsync(
+                    "cus_1", new GetAllCustomerTransactionsQuery { Period = "last12months", Page = 1 }));
 
             ex.ApiMessage.ShouldBe("Unable to fetch connected account from customer supplied");
         }
@@ -750,5 +940,27 @@ namespace Withmono.Sdk.Tests.Customers
 
             http.Requests.ShouldAllBe(r => r.PathAndQuery == "/v2/customers/a%2Fb%20c");
         }
+
+        // The Python date_of_birth fixture, with every required field set.
+        private static CreateACustomerIndividualRequest NewIndividual() => new()
+        {
+            Identity = new CustomersIdentity { Type = "bvn", Number = "0123456789011" },
+            Email = "a@b.co",
+            FirstName = "Samuel",
+            LastName = "Olamide",
+            Address = "A",
+            Phone = "1",
+            DateOfBirth = "1990-04-12",
+        };
+
+        private static CreateACustomerBusinessRequest NewBusiness() => new()
+        {
+            Identity = new CustomersIdentity { Type = "bvn", Number = "0123456789011" },
+            Email = "a@b.co",
+            BusinessName = "B",
+            Address = "A",
+            Phone = "1",
+            DateOfBirth = "1990-04-12",
+        };
     }
 }
