@@ -8,11 +8,11 @@ namespace Withmono.Sdk.Models.Lookup
     /// </summary>
     public sealed class VerifyBvnOtpRequest : MonoModel
     {
-        /// <summary>Required. The verification method: <c>phone</c> (primary phone number), <c>phone_1</c> (secondary phone number), <c>alternate_phone</c> (a phone number that is not on file) or <c>email</c>.</summary>
+        /// <summary>Required. Where the OTP goes. Use one of the methods Initiate BVN Lookup returned for this BVN (the method of an entry in data.methods). Examples: <c>phone</c> (primary phone number), <c>phone_1</c> (secondary phone number), <c>alternate_phone</c> (a number not on file) and <c>email</c>.</summary>
         [JsonProperty("method")]
         public string? Method { get; set; }
 
-        /// <summary>An alternative phone number that is not on file, for the <c>alternate_phone</c> method. The API reference marks it required; the changelog introduces it for <c>alternate_phone</c> only, so the SDK does not enforce it.</summary>
+        /// <summary>The phone number for the chosen method. Required when <see cref="Method"/> is <c>phone</c>, <c>phone_1</c> or <c>alternate_phone</c>; the SDK throws ArgumentException before sending when it is missing. For <c>phone</c> and <c>phone_1</c>, give the full number on file for the customer, which the methods list shows partly hidden; Mono refuses any other number.</summary>
         [JsonProperty("phone_number")]
         public string? PhoneNumber { get; set; }
     }

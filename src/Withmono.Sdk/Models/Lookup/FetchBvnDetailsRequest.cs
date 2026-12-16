@@ -8,7 +8,7 @@ namespace Withmono.Sdk.Models.Lookup
     /// </summary>
     public sealed class FetchBvnDetailsRequest : MonoModel
     {
-        /// <summary>Required. The OTP the user received after &lt;see cref="Withmono.Sdk.Lookup.ILookupBvnResource.VerifyBvnOtpAsync"/&gt;.</summary>
+        /// <summary>Required. The OTP the user received after <see cref="Withmono.Sdk.Lookup.ILookupBvnResource.VerifyBvnOtpAsync"/>.</summary>
         [JsonProperty("otp")]
         public string? Otp { get; set; }
     }

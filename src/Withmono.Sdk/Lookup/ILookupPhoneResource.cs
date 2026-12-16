@@ -9,10 +9,10 @@ namespace Withmono.Sdk.Lookup
     /// Phone number NIN lookup.
     /// </summary>
     /// <remarks>
-    /// The documented flow has two steps: <see cref="InitiatePhoneNumberNinLookupAsync"/> sends an OTP to the
-    /// phone number and returns <see cref="InitiatePhoneNumberNinLookupData.Reference"/>, which is sent with the
-    /// OTP in the body of <see cref="VerifyPhoneNumberNinOtpAsync"/> to retrieve the NIN details. Both steps are
-    /// billable, including failed lookups.
+    /// <see cref="PhoneNumberNinLookupAsync"/> does the lookup in one call. To have the customer confirm with an
+    /// OTP, use two calls: <see cref="InitiatePhoneNumberNinLookupAsync"/> sends the OTP and returns
+    /// <see cref="InitiatePhoneNumberNinLookupData.Reference"/>, then <see cref="VerifyPhoneNumberNinOtpAsync"/>
+    /// hands it in. Lookups are billable, including failed ones.
     /// </remarks>
     public interface ILookupPhoneResource
     {
@@ -25,23 +25,22 @@ namespace Withmono.Sdk.Lookup
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
+        /// <exception cref="System.ArgumentException"><c>phone_number</c> is null.</exception>
         Task<MonoResponse<InitiatePhoneNumberNinLookupData>> InitiatePhoneNumberNinLookupAsync(
             InitiatePhoneNumberNinLookupRequest request,
             RequestOptions? options = null,
             CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Phone Number NIN Lookup on the bare <c>/v3/lookup/phone</c> route. Mono lists this operation but it is
-        /// not in Mono's API reference: the request declares <c>phone_number</c> (any other field goes through
-        /// <see cref="MonoModel.AdditionalProperties"/> of the request) and the response data is returned untyped.
-        /// The documented flow is <see cref="InitiatePhoneNumberNinLookupAsync"/> followed by
-        /// <see cref="VerifyPhoneNumberNinOtpAsync"/>.
-        /// <para><c>POST /v3/lookup/phone</c> - no API reference page</para>
+        /// Phone Number NIN Lookup: looks up the NIN linked to a phone number in one call, without an OTP step.
+        /// The response data is returned untyped.
+        /// <para><c>POST /v3/lookup/phone</c> - https://docs.mono.co/api/phone</para>
         /// </summary>
         /// <param name="request">The phone number to look up.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
+        /// <exception cref="System.ArgumentException"><c>phone_number</c> is null.</exception>
         Task<MonoResponse<JToken>> PhoneNumberNinLookupAsync(
             PhoneNumberNinLookupRequest request,
             RequestOptions? options = null,
@@ -56,6 +55,7 @@ namespace Withmono.Sdk.Lookup
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
+        /// <exception cref="System.ArgumentException">A required field (<c>reference</c>, <c>otp</c>) is null.</exception>
         Task<MonoResponse<VerifyPhoneNumberNinOtpData>> VerifyPhoneNumberNinOtpAsync(
             VerifyPhoneNumberNinOtpRequest request,
             RequestOptions? options = null,

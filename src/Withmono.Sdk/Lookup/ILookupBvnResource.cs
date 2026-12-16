@@ -28,6 +28,7 @@ namespace Withmono.Sdk.Lookup
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
+        /// <exception cref="System.ArgumentException"><c>otp</c> is null, or <paramref name="sessionId"/> is empty or whitespace.</exception>
         Task<MonoResponse<FetchBvnDetailsData>> FetchBvnDetailsAsync(
             string sessionId,
             FetchBvnDetailsRequest request,
@@ -60,6 +61,7 @@ namespace Withmono.Sdk.Lookup
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
+        /// <exception cref="System.ArgumentException"><c>bvn</c> is null.</exception>
         Task<MonoResponse<InitiateBvnLookupData>> InitiateBvnLookupAsync(
             InitiateBvnLookupRequest request,
             RequestOptions? options = null,
@@ -74,10 +76,11 @@ namespace Withmono.Sdk.Lookup
         /// The session id returned by <see cref="InitiateBvnLookupAsync"/>
         /// (<see cref="InitiateBvnLookupData.SessionId"/>); sent as the required <c>x-session-id</c> header.
         /// </param>
-        /// <param name="request">The verification method (and, for <c>alternate_phone</c>, the phone number).</param>
+        /// <param name="request">The verification method and, when the method is <c>phone</c>, <c>phone_1</c> or <c>alternate_phone</c>, the phone number.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
+        /// <exception cref="System.ArgumentException"><c>method</c> is null, or <c>method</c> is <c>phone</c>, <c>phone_1</c> or <c>alternate_phone</c> and <c>phone_number</c> is missing. Thrown before any request is sent; an <c>AdditionalProperties["phone_number"]</c> entry counts as given.</exception>
         Task<MonoResponse<JToken>> VerifyBvnOtpAsync(
             string sessionId,
             VerifyBvnOtpRequest request,

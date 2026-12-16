@@ -8,7 +8,7 @@ namespace Withmono.Sdk.Models.Lookup
     /// </summary>
     public sealed class VerifyPhoneNumberNinOtpRequest : MonoModel
     {
-        /// <summary>Required. The reference returned by &lt;see cref="Withmono.Sdk.Lookup.ILookupPhoneResource.InitiatePhoneNumberNinLookupAsync"/&gt; (&lt;see cref="InitiatePhoneNumberNinLookupData.Reference"/&gt;).</summary>
+        /// <summary>Required. The reference returned by <see cref="Withmono.Sdk.Lookup.ILookupPhoneResource.InitiatePhoneNumberNinLookupAsync"/> (<see cref="InitiatePhoneNumberNinLookupData.Reference"/>).</summary>
         [JsonProperty("reference")]
         public string? Reference { get; set; }
 

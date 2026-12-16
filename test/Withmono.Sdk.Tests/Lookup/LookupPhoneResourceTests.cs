@@ -155,5 +155,86 @@ namespace Withmono.Sdk.Tests.Lookup
             (await Should.ThrowAsync<ArgumentNullException>(() => phone.PhoneNumberNinLookupAsync(null!))).ParamName.ShouldBe("request");
             http.Requests.ShouldBeEmpty();
         }
+
+        [Fact]
+        public async Task InitiatePhoneNumberNinLookupAsync_requires_the_phone_number()
+        {
+            var (client, http) = MonoTestClient.Create();
+
+            var ex = await Should.ThrowAsync<ArgumentException>(
+                () => client.Lookup.Phone.InitiatePhoneNumberNinLookupAsync(new InitiatePhoneNumberNinLookupRequest()));
+
+            ex.ParamName.ShouldBe("request");
+            ex.Message.ShouldStartWith("phone_number is required.");
+            http.Requests.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task PhoneNumberNinLookupAsync_requires_the_phone_number()
+        {
+            var (client, http) = MonoTestClient.Create();
+
+            var empty = await Should.ThrowAsync<ArgumentException>(
+                () => client.Lookup.Phone.PhoneNumberNinLookupAsync(new PhoneNumberNinLookupRequest()));
+            // Only the typed property satisfies the required field.
+            var extraOnly = await Should.ThrowAsync<ArgumentException>(
+                () => client.Lookup.Phone.PhoneNumberNinLookupAsync(
+                    new PhoneNumberNinLookupRequest { AdditionalProperties = { ["phone_number"] = "07012300000" } }));
+
+            foreach (var ex in new[] { empty, extraOnly })
+            {
+                ex.ParamName.ShouldBe("request");
+                ex.Message.ShouldStartWith("phone_number is required.");
+            }
+
+            http.Requests.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task PhoneNumberNinLookupAsync_sends_one_phone_number_key()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson("""{"status":"successful","data":null}""");
+
+            await client.Lookup.Phone.PhoneNumberNinLookupAsync(new PhoneNumberNinLookupRequest
+            {
+                PhoneNumber = "07012300000",
+                AdditionalProperties = { ["phone_number"] = "+2347012300000" },
+            });
+
+            http.SingleRequest.Body.ShouldBe("""{"phone_number":"+2347012300000"}""");
+        }
+
+        [Fact]
+        public async Task PhoneNumberNinLookupAsync_sends_extra_fields_after_the_phone_number()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson("""{"status":"successful","data":null}""");
+
+            await client.Lookup.Phone.PhoneNumberNinLookupAsync(new PhoneNumberNinLookupRequest
+            {
+                PhoneNumber = "07012300000",
+                AdditionalProperties = { ["extra"] = 1, ["note"] = JValue.CreateNull() },
+            });
+
+            http.SingleRequest.Body.ShouldBe("""{"phone_number":"07012300000","extra":1,"note":null}""");
+        }
+
+        [Theory]
+        [InlineData("reference")]
+        [InlineData("otp")]
+        public async Task VerifyPhoneNumberNinOtpAsync_requires_reference_and_otp(string missing)
+        {
+            var (client, http) = MonoTestClient.Create();
+            var request = missing == "reference"
+                ? new VerifyPhoneNumberNinOtpRequest { Otp = "449127" }
+                : new VerifyPhoneNumberNinOtpRequest { Reference = "ref-1" };
+
+            var ex = await Should.ThrowAsync<ArgumentException>(() => client.Lookup.Phone.VerifyPhoneNumberNinOtpAsync(request));
+
+            ex.ParamName.ShouldBe("request");
+            ex.Message.ShouldStartWith($"{missing} is required.");
+            http.Requests.ShouldBeEmpty();
+        }
     }
 }

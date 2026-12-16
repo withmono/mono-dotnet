@@ -219,7 +219,7 @@ namespace Withmono.Sdk.Tests.Lookup
             http.EnqueueJson(InvalidSessionJson, HttpStatusCode.BadRequest);
 
             var ex = await Should.ThrowAsync<MonoValidationException>(
-                () => client.Lookup.Bvn.VerifyBvnOtpAsync("expired", new VerifyBvnOtpRequest { Method = "phone" }));
+                () => client.Lookup.Bvn.VerifyBvnOtpAsync("expired", new VerifyBvnOtpRequest { Method = "alternate_phone", PhoneNumber = "08012345678" }));
 
             ex.ApiMessage.ShouldBe("Invalid or expired session id, please re-initiate session and try again");
         }
@@ -349,7 +349,7 @@ namespace Withmono.Sdk.Tests.Lookup
         }
 
         [Fact]
-        public async Task FetchBvnAsync_sends_an_empty_object_and_no_session_header_by_default()
+        public async Task FetchBvnAsync_sends_no_body_and_no_session_header_by_default()
         {
             var (client, http) = MonoTestClient.Create();
             http.EnqueueJson("""{"status":"successful","data":null}""");
@@ -357,7 +357,7 @@ namespace Withmono.Sdk.Tests.Lookup
             var response = await client.Lookup.Bvn.FetchBvnAsync(new FetchBvnRequest());
 
             http.SingleRequest.Header("x-session-id").ShouldBeNull();
-            http.SingleRequest.ShouldHaveJsonBody("{}");
+            http.SingleRequest.Body.ShouldBeNull();
             response.Data.ShouldBeNull();
         }
 
@@ -389,6 +389,145 @@ namespace Withmono.Sdk.Tests.Lookup
             (await Should.ThrowAsync<ArgumentNullException>(() => bvn.VerifyBvnOtpAsync(SessionId, null!))).ParamName.ShouldBe("request");
             (await Should.ThrowAsync<ArgumentNullException>(() => bvn.FetchBvnDetailsAsync(SessionId, null!))).ParamName.ShouldBe("request");
             (await Should.ThrowAsync<ArgumentNullException>(() => bvn.FetchBvnAsync(null!))).ParamName.ShouldBe("request");
+            http.Requests.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task FetchBvnDetailsAsync_requires_the_otp()
+        {
+            var (client, http) = MonoTestClient.Create();
+
+            var ex = await Should.ThrowAsync<ArgumentException>(
+                () => client.Lookup.Bvn.FetchBvnDetailsAsync(SessionId, new FetchBvnDetailsRequest()));
+
+            ex.ParamName.ShouldBe("request");
+            ex.Message.ShouldStartWith("otp is required.");
+            http.Requests.ShouldBeEmpty();
+        }
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(2)]
+        [InlineData(3)]
+        [InlineData(4)]
+        public async Task FetchBvnAsync_sends_the_golden_bodies(int goldenCase)
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson("""{"status":"successful","data":null}""");
+            (FetchBvnRequest Request, string? Body) golden = goldenCase switch
+            {
+                1 => (new FetchBvnRequest { Bvn = "12345678901", AdditionalProperties = { ["bvn"] = "old", ["extra"] = 1 } },
+                    """{"bvn":"12345678901","extra":1}"""),
+                2 => (new FetchBvnRequest { Bvn = "1" }, """{"bvn":"1"}"""),
+                3 => (new FetchBvnRequest { AdditionalProperties = { ["anything"] = JValue.CreateNull() } }, """{"anything":null}"""),
+                _ => (new FetchBvnRequest(), null),
+            };
+
+            await client.Lookup.Bvn.FetchBvnAsync(golden.Request);
+
+            var sent = http.SingleRequest;
+            sent.Method.ShouldBe(HttpMethod.Post);
+            sent.PathAndQuery.ShouldBe("/v3/lookup/bvn");
+            sent.Header("x-session-id").ShouldBeNull();
+            sent.Body.ShouldBe(golden.Body);
+        }
+
+        [Fact]
+        public async Task InitiateBvnLookupAsync_requires_the_bvn()
+        {
+            var (client, http) = MonoTestClient.Create();
+
+            var ex = await Should.ThrowAsync<ArgumentException>(
+                () => client.Lookup.Bvn.InitiateBvnLookupAsync(new InitiateBvnLookupRequest { Scope = "identity" }));
+
+            ex.ParamName.ShouldBe("request");
+            ex.Message.ShouldStartWith("bvn is required.");
+            http.Requests.ShouldBeEmpty();
+        }
+
+        [Theory]
+        [InlineData("phone", false)]
+        [InlineData("phone", true)]
+        [InlineData("phone_1", false)]
+        [InlineData("phone_1", true)]
+        [InlineData("alternate_phone", false)]
+        [InlineData("alternate_phone", true)]
+        public async Task VerifyBvnOtpAsync_requires_phone_number_for_phone_methods(string method, bool phoneNumberInQuery)
+        {
+            var (client, http) = MonoTestClient.Create();
+            // A query parameter never counts as the body field.
+            var options = phoneNumberInQuery ? new RequestOptions { QueryParameters = { ["phone_number"] = "0801" } } : null;
+
+            var ex = await Should.ThrowAsync<ArgumentException>(
+                () => client.Lookup.Bvn.VerifyBvnOtpAsync("sess-1", new VerifyBvnOtpRequest { Method = method }, options));
+
+            ex.ParamName.ShouldBe("request");
+            ex.Message.ShouldStartWith($"verify_bvn_otp is missing phone_number (required when method is \"{method}\")");
+            http.Requests.ShouldBeEmpty();
+        }
+
+        [Theory]
+        [InlineData("phone")]
+        [InlineData("phone_1")]
+        [InlineData("alternate_phone")]
+        public async Task VerifyBvnOtpAsync_accepts_phone_number_from_the_property_or_additional_properties(string method)
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson("""{"status":"successful","data":null}""");
+            http.EnqueueJson("""{"status":"successful","data":null}""");
+
+            await client.Lookup.Bvn.VerifyBvnOtpAsync("sess-1", new VerifyBvnOtpRequest { Method = method, PhoneNumber = "0801" });
+            await client.Lookup.Bvn.VerifyBvnOtpAsync(
+                "sess-1", new VerifyBvnOtpRequest { Method = method, AdditionalProperties = { ["phone_number"] = "0801" } });
+
+            http.Requests.Count.ShouldBe(2);
+            foreach (var request in http.Requests)
+            {
+                request.Method.ShouldBe(HttpMethod.Post);
+                request.PathAndQuery.ShouldBe("/v3/lookup/bvn/verify");
+                request.Header("x-session-id").ShouldBe("sess-1");
+                request.Body.ShouldBe($$"""{"method":"{{method}}","phone_number":"0801"}""");
+            }
+        }
+
+        [Theory]
+        [InlineData("email")]
+        [InlineData("Phone")]
+        [InlineData("phone_2")]
+        [InlineData("whatsapp")]
+        public async Task VerifyBvnOtpAsync_does_not_check_other_methods(string method)
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson("""{"status":"successful","data":null}""");
+
+            await client.Lookup.Bvn.VerifyBvnOtpAsync("sess-1", new VerifyBvnOtpRequest { Method = method });
+
+            http.SingleRequest.Header("x-session-id").ShouldBe("sess-1");
+            http.SingleRequest.Body.ShouldBe($$"""{"method":"{{method}}"}""");
+        }
+
+        [Fact]
+        public async Task VerifyBvnOtpAsync_sends_phone_number_with_email()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson("""{"status":"successful","data":null}""");
+
+            await client.Lookup.Bvn.VerifyBvnOtpAsync("sess-1", new VerifyBvnOtpRequest { Method = "email", PhoneNumber = "0801" });
+
+            http.SingleRequest.Header("x-session-id").ShouldBe("sess-1");
+            http.SingleRequest.Body.ShouldBe("""{"method":"email","phone_number":"0801"}""");
+        }
+
+        [Fact]
+        public async Task VerifyBvnOtpAsync_requires_the_method()
+        {
+            var (client, http) = MonoTestClient.Create();
+
+            var ex = await Should.ThrowAsync<ArgumentException>(
+                () => client.Lookup.Bvn.VerifyBvnOtpAsync("sess-1", new VerifyBvnOtpRequest()));
+
+            ex.ParamName.ShouldBe("request");
+            ex.Message.ShouldStartWith("method is required.");
             http.Requests.ShouldBeEmpty();
         }
     }

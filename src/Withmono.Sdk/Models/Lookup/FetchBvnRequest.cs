@@ -10,7 +10,7 @@ namespace Withmono.Sdk.Models.Lookup
     /// </summary>
     public sealed class FetchBvnRequest : MonoModel
     {
-        /// <summary>The 11-digit BVN to look up.</summary>
+        /// <summary>The 11-digit BVN to look up. Overrides an <c>AdditionalProperties["bvn"]</c> entry; only one <c>bvn</c> key is sent.</summary>
         [JsonProperty("bvn")]
         public string? Bvn { get; set; }
     }

@@ -7,7 +7,7 @@ namespace Withmono.Sdk.Models.Lookup
     /// </summary>
     public sealed class InitiateBvnLookupMethod : MonoModel
     {
-        /// <summary>The method to send in &lt;see cref="VerifyBvnOtpRequest.Method"/&gt;: <c>email</c>, <c>phone</c>, <c>phone_1</c> or <c>alternate_phone</c>.</summary>
+        /// <summary>The method to send in <see cref="VerifyBvnOtpRequest.Method"/>. Mono returns the methods available for this BVN; examples are <c>phone</c>, <c>phone_1</c>, <c>alternate_phone</c> and <c>email</c>.</summary>
         [JsonProperty("method")]
         public string? Method { get; set; }
 
