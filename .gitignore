@@ -354,3 +354,16 @@ MigrationBackup/
 # Local-only notes and tooling (not published)
 *.md
 !README.md
+
+# Local secrets, settings and notes: never committed
+.env
+.env.*
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+docs/
+appsettings.json
+appsettings.*.json
+secrets.json
+.vscode/
+.DS_Store
