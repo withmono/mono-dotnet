@@ -29,6 +29,7 @@ namespace Withmono.Sdk.Connect
         {
             MonoPath.NotNullOrEmpty(sessionId, nameof(sessionId));
             MonoPath.NotNull(request, nameof(request));
+            MonoPath.Required(request.AccountNumber, "accountNumber", nameof(request));
             var httpRequest = MonoRequest.Post("/v2/connect/commit")
                 .WithHeader(SessionIdHeader, sessionId)
                 .WithBody(request);
@@ -42,6 +43,8 @@ namespace Withmono.Sdk.Connect
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
+            MonoPath.Required(request.Customer, "customer", nameof(request));
+            MonoPath.Required(request.Scope, "scope", nameof(request));
             var httpRequest = MonoRequest.Post("/v2/connect/session").WithBody(request);
             return _transport.SendAsync<CreateAccountLinkingSessionData>(httpRequest, options, cancellationToken);
         }
@@ -55,6 +58,8 @@ namespace Withmono.Sdk.Connect
         {
             MonoPath.NotNullOrEmpty(sessionId, nameof(sessionId));
             MonoPath.NotNull(request, nameof(request));
+            MonoPath.Required(request.Username, "username", nameof(request));
+            MonoPath.Required(request.Password, "password", nameof(request));
             var httpRequest = MonoRequest.Post("/v2/connect/login")
                 .WithHeader(SessionIdHeader, sessionId)
                 .WithBody(request);
@@ -70,6 +75,8 @@ namespace Withmono.Sdk.Connect
         {
             MonoPath.NotNullOrEmpty(sessionId, nameof(sessionId));
             MonoPath.NotNull(request, nameof(request));
+            MonoPath.Required(request.Username, "username", nameof(request));
+            MonoPath.Required(request.Password, "password", nameof(request));
             var httpRequest = MonoRequest.Post("/v2/connect/reauth/login")
                 .WithHeader(SessionIdHeader, sessionId)
                 .WithBody(request);
@@ -83,6 +90,7 @@ namespace Withmono.Sdk.Connect
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
+            MonoPath.Required(request.Account, "account", nameof(request));
             var httpRequest = MonoRequest.Post("/v2/connect/reauth/session").WithBody(request);
             return _transport.SendAsync<ReauthSessionData>(httpRequest, options, cancellationToken);
         }
@@ -94,7 +102,7 @@ namespace Withmono.Sdk.Connect
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNullOrEmpty(sessionId, nameof(sessionId));
-            var httpRequest = MonoRequest.Post("/v2/connect/sandbox")
+            var httpRequest = MonoRequest.Get("/v2/connect/sandbox")
                 .WithHeader(SessionIdHeader, sessionId);
             return _transport.SendAsync<RetrieveSandboxCredentialsData>(httpRequest, options, cancellationToken);
         }

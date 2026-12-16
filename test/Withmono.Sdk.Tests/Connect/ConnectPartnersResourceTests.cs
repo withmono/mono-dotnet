@@ -426,6 +426,42 @@ namespace Withmono.Sdk.Tests.Connect
             ex.ResponseCode.ShouldBe("400");
         }
 
+        [Theory]
+        [InlineData("accountNumber")]
+        public async Task CommitSessionAsync_rejects_a_missing_required_field(string wireName)
+        {
+            var (client, http) = MonoTestClient.Create();
+            var body = new CommitSessionRequest { AccountNumber = "2000123456", Otp = "123456", Answer = "dog" };
+            switch (wireName)
+            {
+                case "accountNumber": body.AccountNumber = null; break;
+            }
+
+            var ex = await Should.ThrowAsync<ArgumentException>(() => client.Connect.Partners.CommitSessionAsync(SessionId, body));
+
+            ex.ShouldBeOfType<ArgumentException>();
+            ex.ParamName.ShouldBe("request");
+            ex.Message.ShouldStartWith(wireName + " is required.");
+            http.Requests.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task CommitSessionAsync_maps_the_response_code_inside_data()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson("""{"status":"successful","message":"Request completed successfully","data":{"responseCode":99,"code":"code_euTJM7yOuohSpSFVoBtc"}}""");
+
+            var response = await client.Connect.Partners.CommitSessionAsync(
+                SessionId, new CommitSessionRequest { AccountNumber = "2000123456" });
+
+            var data = response.Data.ShouldNotBeNull();
+            data.ResponseCode.ShouldBe(99);
+            data.Code.ShouldBe("code_euTJM7yOuohSpSFVoBtc");
+            data.AdditionalProperties.ShouldBeEmpty();
+            response.ResponseCode.ShouldBeNull();
+            response.DeserializationWarnings.ShouldBeEmpty();
+        }
+
         [Fact]
         public async Task CommitSessionAsync_rejects_a_null_request()
         {
@@ -507,6 +543,31 @@ namespace Withmono.Sdk.Tests.Connect
             form[0].ContentType.ShouldBe("string");
             form[1].ContentType.ShouldBe("password");
             response.DeserializationWarnings.ShouldBeEmpty();
+        }
+
+        [Theory]
+        [InlineData("customer")]
+        [InlineData("scope")]
+        public async Task CreateAccountLinkingSessionAsync_rejects_a_missing_required_field(string wireName)
+        {
+            var (client, http) = MonoTestClient.Create();
+            var body = new CreateAccountLinkingSessionRequest
+            {
+                Customer = new CreateAccountLinkingSessionCustomer { Name = "Samuel Olamide", Email = "samuel@neem.com" },
+                Scope = "financial_data",
+            };
+            switch (wireName)
+            {
+                case "customer": body.Customer = null; break;
+                case "scope": body.Scope = null; break;
+            }
+
+            var ex = await Should.ThrowAsync<ArgumentException>(() => client.Connect.Partners.CreateAccountLinkingSessionAsync(body));
+
+            ex.ShouldBeOfType<ArgumentException>();
+            ex.ParamName.ShouldBe("request");
+            ex.Message.ShouldStartWith(wireName + " is required.");
+            http.Requests.ShouldBeEmpty();
         }
 
         [Fact]
@@ -612,12 +673,66 @@ namespace Withmono.Sdk.Tests.Connect
         {
             var (client, http) = MonoTestClient.Create();
             http.EnqueueJson(LoginSingleAccountJson);
-            var body = new LoginRequest { Password = "123456" };
-            body.AdditionalProperties["email"] = "johndoe@gmail.com";
+            var body = new LoginRequest { Username = "u", Password = "p" };
+            body.AdditionalProperties["pin"] = "1234";
 
             await client.Connect.Partners.LoginAsync(SessionId, body);
 
-            http.SingleRequest.ShouldHaveJsonBody("""{"password":"123456","email":"johndoe@gmail.com"}""");
+            http.SingleRequest.ShouldHaveJsonBody("""{"username":"u","password":"p","pin":"1234"}""");
+        }
+
+        [Fact]
+        public async Task LoginAsync_sends_the_python_golden_request()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(LoginJson);
+
+            await client.Connect.Partners.LoginAsync(
+                "sess_vmx9qk1qmwmw8tgmad460fg7", new LoginRequest { Username = "2000123456", Password = "secret" });
+
+            var request = http.SingleRequest;
+            request.Method.ShouldBe(HttpMethod.Post);
+            request.PathAndQuery.ShouldBe("/v2/connect/login");
+            request.Header("x-session-id").ShouldBe("sess_vmx9qk1qmwmw8tgmad460fg7");
+            request.ShouldHaveJsonBody("""{"username": "2000123456", "password": "secret"}""");
+        }
+
+        [Fact]
+        public async Task LoginAsync_maps_the_response_code_inside_data()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson("""{"status":"successful","message":"Request completed successfully","data":{"responseCode":101,"accounts":[{"accountNumber":"0131883461","name":"Samuel Olamide","type":"SAVINGS_ACCOUNT","currency":"NGN","status":"active","balance":10000000}]}}""");
+
+            var response = await client.Connect.Partners.LoginAsync(
+                SessionId, new LoginRequest { Username = "user_good_1", Password = "123456" });
+
+            var data = response.Data.ShouldNotBeNull();
+            data.ResponseCode.ShouldBe(101);
+            data.Accounts.ShouldNotBeNull().ShouldHaveSingleItem().AccountNumber.ShouldBe("0131883461");
+            data.AdditionalProperties.ShouldBeEmpty();
+            response.ResponseCode.ShouldBeNull();
+            response.DeserializationWarnings.ShouldBeEmpty();
+        }
+
+        [Theory]
+        [InlineData("username")]
+        [InlineData("password")]
+        public async Task LoginAsync_rejects_a_missing_required_field(string wireName)
+        {
+            var (client, http) = MonoTestClient.Create();
+            var body = new LoginRequest { Username = "2000123456", Password = "secret" };
+            switch (wireName)
+            {
+                case "username": body.Username = null; break;
+                case "password": body.Password = null; break;
+            }
+
+            var ex = await Should.ThrowAsync<ArgumentException>(() => client.Connect.Partners.LoginAsync(SessionId, body));
+
+            ex.ShouldBeOfType<ArgumentException>();
+            ex.ParamName.ShouldBe("request");
+            ex.Message.ShouldStartWith(wireName + " is required.");
+            http.Requests.ShouldBeEmpty();
         }
 
         [Fact]
@@ -674,6 +789,43 @@ namespace Withmono.Sdk.Tests.Connect
             data.Code.ShouldBe("code_geiyk72og91xl2rox16b4emc");
             data.AdditionalProperties.ShouldBeEmpty();
             response.DeserializationWarnings.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task ReauthLoginAsync_sends_the_python_golden_request()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(CodeJson);
+
+            await client.Connect.Partners.ReauthLoginAsync(
+                "sess_vmx9qk1qmwmw8tgmad460fg7", new ReauthLoginRequest { Username = "2000123456", Password = "secret" });
+
+            var request = http.SingleRequest;
+            request.Method.ShouldBe(HttpMethod.Post);
+            request.PathAndQuery.ShouldBe("/v2/connect/reauth/login");
+            request.Header("x-session-id").ShouldBe("sess_vmx9qk1qmwmw8tgmad460fg7");
+            request.ShouldHaveJsonBody("""{"username": "2000123456", "password": "secret"}""");
+        }
+
+        [Theory]
+        [InlineData("username")]
+        [InlineData("password")]
+        public async Task ReauthLoginAsync_rejects_a_missing_required_field(string wireName)
+        {
+            var (client, http) = MonoTestClient.Create();
+            var body = new ReauthLoginRequest { Username = "2000123456", Password = "secret" };
+            switch (wireName)
+            {
+                case "username": body.Username = null; break;
+                case "password": body.Password = null; break;
+            }
+
+            var ex = await Should.ThrowAsync<ArgumentException>(() => client.Connect.Partners.ReauthLoginAsync(SessionId, body));
+
+            ex.ShouldBeOfType<ArgumentException>();
+            ex.ParamName.ShouldBe("request");
+            ex.Message.ShouldStartWith(wireName + " is required.");
+            http.Requests.ShouldBeEmpty();
         }
 
         [Fact]
@@ -742,6 +894,25 @@ namespace Withmono.Sdk.Tests.Connect
             response.DeserializationWarnings.ShouldBeEmpty();
         }
 
+        [Theory]
+        [InlineData("account")]
+        public async Task ReauthSessionAsync_rejects_a_missing_required_field(string wireName)
+        {
+            var (client, http) = MonoTestClient.Create();
+            var body = new ReauthSessionRequest { Account = "65c4c03aa66a95b572cb5a86" };
+            switch (wireName)
+            {
+                case "account": body.Account = null; break;
+            }
+
+            var ex = await Should.ThrowAsync<ArgumentException>(() => client.Connect.Partners.ReauthSessionAsync(body));
+
+            ex.ShouldBeOfType<ArgumentException>();
+            ex.ParamName.ShouldBe("request");
+            ex.Message.ShouldStartWith(wireName + " is required.");
+            http.Requests.ShouldBeEmpty();
+        }
+
         [Fact]
         public async Task ReauthSessionAsync_rejects_a_null_request()
         {
@@ -764,7 +935,7 @@ namespace Withmono.Sdk.Tests.Connect
             var response = await client.Connect.Partners.RetrieveSandboxCredentialsAsync(SessionId);
 
             var request = http.SingleRequest;
-            request.Method.ShouldBe(HttpMethod.Post);
+            request.Method.ShouldBe(HttpMethod.Get);
             request.PathAndQuery.ShouldBe("/v2/connect/sandbox");
             request.Header("mono-sec-key").ShouldBe(MonoTestClient.SecretKey);
             request.Header("x-session-id").ShouldBe(SessionId);

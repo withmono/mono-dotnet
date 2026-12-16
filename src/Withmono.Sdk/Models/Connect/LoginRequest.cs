@@ -7,7 +7,7 @@ namespace Withmono.Sdk.Models.Connect
     /// </summary>
     public sealed class LoginRequest : MonoModel
     {
-        /// <summary>Required. The username or account number of the customer's bank account.</summary>
+        /// <summary>Required. The customer's bank login id, usually an email or account number.</summary>
         [JsonProperty("username")]
         public string? Username { get; set; }
 
