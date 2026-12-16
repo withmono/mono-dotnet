@@ -20,16 +20,18 @@ namespace Withmono.Sdk.Models.Prove
         [JsonProperty("kyc_level")]
         public string? KycLevel { get; set; }
 
-        /// <summary>Required when <see cref="KycLevel"/> is <c>custom</c>: the identity checks to run. Documented values: <c>bvn</c>, <c>nin</c>, <c>address</c>, <c>passport</c>, <c>drivers_license</c>; at least one of <c>bvn</c> or <c>nin</c> must be included.</summary>
+        /// <summary>Required when <see cref="KycLevel"/> is <c>custom</c>: the identity checks to run. Documented values: <c>bvn</c>, <c>nin</c>, <c>address</c>, <c>passport</c>, <c>drivers_license</c>; at least one of <c>bvn</c> or <c>nin</c> must be included. It must not be empty when <see cref="KycLevel"/> is <c>custom</c>; the SDK throws <see cref="System.ArgumentException"/> before sending when it is null or empty there.</summary>
         [JsonProperty("identities")]
         public IList<string>? Identities { get; set; }
 
         /// <summary>
-        /// Required. Whether bank account details should be verified. Always sent (defaults to <c>false</c>), because
-        /// Mono rejects a request without it ("bank_accounts must be a boolean value").
+        /// Required. <c>true</c> to have the customer's bank account details verified and returned after the
+        /// verification, <c>false</c> to leave them out. The SDK throws <see cref="System.ArgumentException"/> before
+        /// sending when it is null, because Mono rejects a request without it (400 "bank_accounts should not be empty,
+        /// bank_accounts must be a boolean value").
         /// </summary>
         [JsonProperty("bank_accounts")]
-        public bool BankAccounts { get; set; }
+        public bool? BankAccounts { get; set; }
 
         /// <summary>The URL to redirect the user to after verification, e.g. <c>https://mono.co</c>.</summary>
         [JsonProperty("redirect_url")]

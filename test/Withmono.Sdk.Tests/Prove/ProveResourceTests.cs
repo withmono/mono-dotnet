@@ -178,6 +178,15 @@ namespace Withmono.Sdk.Tests.Prove
             }
             """;
 
+        // The optionals-omitted golden request of the Python SDK's tests.
+        private static InitiateProveRequest ShortInitiateProveRequest() => new InitiateProveRequest
+        {
+            Customer = new InitiateProveCustomer { Name = "Samuel Olamide", Phone = "08100110000" },
+            Reference = "r1",
+            KycLevel = "tier_1",
+            BankAccounts = true,
+        };
+
         private static void ShouldBeTheDocumentedCustomer(ProveCustomer? customer)
         {
             customer.ShouldNotBeNull();
@@ -320,33 +329,95 @@ namespace Withmono.Sdk.Tests.Prove
             await client.Prove.InitiateProveAsync(new InitiateProveRequest
             {
                 Customer = new InitiateProveCustomer { Name = "Samuel Olamide", Phone = "08100110000" },
-                Reference = "refId001",
+                Reference = "r1",
                 KycLevel = "tier_1",
                 BankAccounts = true,
             });
 
-            http.SingleRequest.ShouldHaveJsonBody("""
-                {"customer":{"name":"Samuel Olamide","phone":"08100110000"},"reference":"refId001","kyc_level":"tier_1","bank_accounts":true}
+            var request = http.SingleRequest;
+            request.Method.ShouldBe(HttpMethod.Post);
+            request.PathAndQuery.ShouldBe("/v1/prove/initiate");
+            request.ShouldHaveJsonBody("""
+                {"customer":{"name":"Samuel Olamide","phone":"08100110000"},"reference":"r1","kyc_level":"tier_1","bank_accounts":true}
                 """);
         }
 
-        [Fact]
-        public async Task InitiateProveAsync_always_sends_bank_accounts()
+        [Theory]
+        [InlineData("customer")]
+        [InlineData("reference")]
+        [InlineData("kyc_level")]
+        [InlineData("bank_accounts")]
+        public async Task InitiateProveAsync_rejects_a_missing_required_field(string wireName)
         {
-            // Mono rejects a request without bank_accounts ("bank_accounts must be a boolean value"), so it is sent
-            // as false when the caller does not set it.
+            var (client, http) = MonoTestClient.Create();
+            var request = ShortInitiateProveRequest();
+            switch (wireName)
+            {
+                case "customer": request.Customer = null; break;
+                case "reference": request.Reference = null; break;
+                case "kyc_level": request.KycLevel = null; break;
+                case "bank_accounts": request.BankAccounts = null; break;
+            }
+
+            var ex = await Should.ThrowAsync<ArgumentException>(() => client.Prove.InitiateProveAsync(request));
+
+            ex.Message.ShouldStartWith($"{wireName} is required.");
+            ex.ParamName.ShouldBe("request");
+            http.Requests.ShouldBeEmpty();
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task InitiateProveAsync_custom_requires_identities(bool emptyList)
+        {
+            var (client, http) = MonoTestClient.Create();
+            var request = ShortInitiateProveRequest();
+            request.KycLevel = "custom";
+            request.Identities = emptyList ? new List<string>() : null;
+
+            var ex = await Should.ThrowAsync<ArgumentException>(() => client.Prove.InitiateProveAsync(request));
+
+            ex.Message.ShouldStartWith("initiate_prove is missing identities (required when kyc_level is \"custom\")");
+            ex.ParamName.ShouldBe("request");
+            http.Requests.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task InitiateProveAsync_accepts_identities_from_additional_properties()
+        {
             var (client, http) = MonoTestClient.Create();
             http.EnqueueJson(InitiateProveJson);
+            var request = ShortInitiateProveRequest();
+            request.KycLevel = "custom";
+            request.AdditionalProperties["identities"] = new JArray("nin");
 
-            await client.Prove.InitiateProveAsync(new InitiateProveRequest
-            {
-                Customer = new InitiateProveCustomer { Name = "Test Customer", Email = "test@example.com" },
-                Reference = "test-ref-0001",
-                KycLevel = "tier_1",
-            });
+            await client.Prove.InitiateProveAsync(request);
 
-            http.SingleRequest.ShouldHaveJsonBody("""
-                {"customer":{"name":"Test Customer","email":"test@example.com"},"reference":"test-ref-0001","kyc_level":"tier_1","bank_accounts":false}
+            var sent = http.SingleRequest;
+            sent.Method.ShouldBe(HttpMethod.Post);
+            sent.PathAndQuery.ShouldBe("/v1/prove/initiate");
+            sent.ShouldHaveJsonBody("""
+                {"customer": {"name": "Samuel Olamide", "phone": "08100110000"}, "reference": "r1", "kyc_level": "custom", "bank_accounts": true, "identities": ["nin"]}
+                """);
+        }
+
+        [Theory]
+        [InlineData("tier_1")]
+        [InlineData("Custom")]
+        public async Task InitiateProveAsync_checks_identities_only_for_lowercase_custom(string kycLevel)
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(InitiateProveJson);
+            var request = ShortInitiateProveRequest();
+            request.KycLevel = kycLevel;
+
+            await client.Prove.InitiateProveAsync(request);
+
+            var sent = http.SingleRequest;
+            sent.PathAndQuery.ShouldBe("/v1/prove/initiate");
+            sent.ShouldHaveJsonBody($$"""
+                {"customer": {"name": "Samuel Olamide", "phone": "08100110000"}, "reference": "r1", "kyc_level": "{{kycLevel}}", "bank_accounts": true}
                 """);
         }
 
@@ -375,7 +446,7 @@ namespace Withmono.Sdk.Tests.Prove
                 }
                 """);
 
-            var response = await client.Prove.InitiateProveAsync(new InitiateProveRequest());
+            var response = await client.Prove.InitiateProveAsync(ShortInitiateProveRequest());
 
             var data = response.Data.ShouldNotBeNull();
             data.Id.ShouldBe("reRVZW59A3Q123");
@@ -411,7 +482,12 @@ namespace Withmono.Sdk.Tests.Prove
                 HttpStatusCode.BadRequest);
 
             var ex = await Should.ThrowAsync<MonoValidationException>(
-                () => client.Prove.InitiateProveAsync(new InitiateProveRequest { Reference = "refId001" }));
+                () =>
+                {
+                    var request = ShortInitiateProveRequest();
+                    request.Reference = "refId001";
+                    return client.Prove.InitiateProveAsync(request);
+                });
 
             ex.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
             ex.ApiMessage.ShouldBe("Invalid reference, please retry with a unique reference");
@@ -481,15 +557,33 @@ namespace Withmono.Sdk.Tests.Prove
             response.DeserializationWarnings.ShouldBeEmpty();
         }
 
-        [Fact]
-        public async Task FetchCustomerDetailsAsync_escapes_the_reference()
+        [Theory]
+        [InlineData(true, "/v1/prove/customers/ref-9?include_identity_images=true")]
+        [InlineData(false, "/v1/prove/customers/ref-9?include_identity_images=false")]
+        public async Task FetchCustomerDetailsAsync_sends_include_identity_images(bool include, string expectedPathAndQuery)
         {
             var (client, http) = MonoTestClient.Create();
             http.EnqueueJson(FetchCustomerDetailsJson);
 
-            await client.Prove.FetchCustomerDetailsAsync("ref/9 a");
+            await client.Prove.FetchCustomerDetailsAsync("ref-9", new FetchCustomerDetailsQuery { IncludeIdentityImages = include });
 
-            http.SingleRequest.PathAndQuery.ShouldBe("/v1/prove/customers/ref%2F9%20a");
+            var request = http.SingleRequest;
+            request.Method.ShouldBe(HttpMethod.Get);
+            request.PathAndQuery.ShouldBe(expectedPathAndQuery);
+            request.Body.ShouldBeNull();
+        }
+
+        [Theory]
+        [InlineData("ref/9 a", "/v1/prove/customers/ref%2F9%20a")]
+        [InlineData("a/b c", "/v1/prove/customers/a%2Fb%20c")]
+        public async Task FetchCustomerDetailsAsync_escapes_the_reference(string reference, string expectedPathAndQuery)
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(FetchCustomerDetailsJson);
+
+            await client.Prove.FetchCustomerDetailsAsync(reference);
+
+            http.SingleRequest.PathAndQuery.ShouldBe(expectedPathAndQuery);
         }
 
         [Theory]
@@ -528,9 +622,9 @@ namespace Withmono.Sdk.Tests.Prove
 
             var response = await client.Prove.BlacklistCustomerAsync(new BlacklistCustomerRequest
             {
-                Reference = "customer_reference",
-                Reason = "blacklist_reason",
-                Code = "blacklist_code",
+                Reference = "ref-9",
+                Reason = "Legal Violations",
+                Code = "101",
             });
 
             var request = http.SingleRequest;
@@ -538,11 +632,7 @@ namespace Withmono.Sdk.Tests.Prove
             request.PathAndQuery.ShouldBe("/v1/prove/customers/blacklist");
             request.Header("mono-sec-key").ShouldBe(MonoTestClient.SecretKey);
             request.ShouldHaveJsonBody("""
-                {
-                    "reference": "customer_reference",
-                    "reason": "blacklist_reason",
-                    "code": "blacklist_code"
-                }
+                {"reference": "ref-9", "reason": "Legal Violations", "code": "101"}
                 """);
 
             response.Status.ShouldBe("successful");
@@ -560,6 +650,27 @@ namespace Withmono.Sdk.Tests.Prove
 
             var ex = await Should.ThrowAsync<ArgumentNullException>(() => client.Prove.BlacklistCustomerAsync(null!));
 
+            ex.ParamName.ShouldBe("request");
+            http.Requests.ShouldBeEmpty();
+        }
+
+        [Theory]
+        [InlineData("reference")]
+        [InlineData("reason")]
+        [InlineData("code")]
+        public async Task BlacklistCustomerAsync_rejects_a_missing_required_field(string wireName)
+        {
+            var (client, http) = MonoTestClient.Create();
+            var request = new BlacklistCustomerRequest
+            {
+                Reference = wireName == "reference" ? null : "ref-9",
+                Reason = wireName == "reason" ? null : "Legal Violations",
+                Code = wireName == "code" ? null : "101",
+            };
+
+            var ex = await Should.ThrowAsync<ArgumentException>(() => client.Prove.BlacklistCustomerAsync(request));
+
+            ex.Message.ShouldStartWith($"{wireName} is required.");
             ex.ParamName.ShouldBe("request");
             http.Requests.ShouldBeEmpty();
         }
@@ -584,16 +695,14 @@ namespace Withmono.Sdk.Tests.Prove
             var (client, http) = MonoTestClient.Create();
             http.EnqueueJson(WhitelistCustomerJson);
 
-            var response = await client.Prove.WhitelistCustomerAsync(new WhitelistCustomerRequest { Reference = "customer_reference" });
+            var response = await client.Prove.WhitelistCustomerAsync(new WhitelistCustomerRequest { Reference = "ref-9" });
 
             var request = http.SingleRequest;
             request.Method.ShouldBe(HttpMethod.Post);
             request.PathAndQuery.ShouldBe("/v1/prove/customers/whitelist");
             request.Header("mono-sec-key").ShouldBe(MonoTestClient.SecretKey);
             request.ShouldHaveJsonBody("""
-                {
-                    "reference": "customer_reference"
-                }
+                {"reference": "ref-9"}
                 """);
 
             response.Status.ShouldBe("successful");
@@ -611,6 +720,19 @@ namespace Withmono.Sdk.Tests.Prove
 
             var ex = await Should.ThrowAsync<ArgumentNullException>(() => client.Prove.WhitelistCustomerAsync(null!));
 
+            ex.ParamName.ShouldBe("request");
+            http.Requests.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task WhitelistCustomerAsync_rejects_a_missing_reference()
+        {
+            var (client, http) = MonoTestClient.Create();
+
+            var ex = await Should.ThrowAsync<ArgumentException>(
+                () => client.Prove.WhitelistCustomerAsync(new WhitelistCustomerRequest()));
+
+            ex.Message.ShouldStartWith("reference is required.");
             ex.ParamName.ShouldBe("request");
             http.Requests.ShouldBeEmpty();
         }
@@ -649,6 +771,20 @@ namespace Withmono.Sdk.Tests.Prove
             data.Message.ShouldBe("Access to customer details revoked successfully");
             data.AdditionalProperties.ShouldBeEmpty();
             response.DeserializationWarnings.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task RevokeDataAccessAsync_escapes_the_reference()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(RevokeDataAccessJson);
+
+            await client.Prove.RevokeDataAccessAsync("a/b c");
+
+            var request = http.SingleRequest;
+            request.Method.ShouldBe(HttpMethod.Delete);
+            request.PathAndQuery.ShouldBe("/v1/prove/customers/a%2Fb%20c");
+            request.Body.ShouldBeNull();
         }
 
         [Theory]

@@ -24,6 +24,9 @@ namespace Withmono.Sdk.Prove
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
+            MonoPath.Required(request.Reference, "reference", nameof(request));
+            MonoPath.Required(request.Reason, "reason", nameof(request));
+            MonoPath.Required(request.Code, "code", nameof(request));
             var httpRequest = MonoRequest.Post("/v1/prove/customers/blacklist").WithBody(request);
             return _transport.SendAsync<BlacklistCustomerData>(httpRequest, options, cancellationToken);
         }
@@ -45,11 +48,12 @@ namespace Withmono.Sdk.Prove
         /// <inheritdoc/>
         public Task<MonoResponse<ProveCustomer>> FetchCustomerDetailsAsync(
             string reference,
+            FetchCustomerDetailsQuery? query = null,
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
             var path = $"/v1/prove/customers/{MonoPath.Segment(reference, nameof(reference))}";
-            var httpRequest = MonoRequest.Get(path);
+            var httpRequest = MonoRequest.Get(path).WithQuery("include_identity_images", query?.IncludeIdentityImages);
             return _transport.SendAsync<ProveCustomer>(httpRequest, options, cancellationToken);
         }
 
@@ -60,6 +64,21 @@ namespace Withmono.Sdk.Prove
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
+            MonoPath.Required(request.Customer, "customer", nameof(request));
+            MonoPath.Required(request.Reference, "reference", nameof(request));
+            MonoPath.Required(request.KycLevel, "kyc_level", nameof(request));
+            MonoPath.Required(request.BankAccounts, "bank_accounts", nameof(request));
+
+            // The same rule and message as the Python SDK. Only the exact value "custom" triggers it, and an
+            // "identities" entry in AdditionalProperties counts as given.
+            if (string.Equals(request.KycLevel, "custom", StringComparison.Ordinal)
+                && (request.Identities == null || request.Identities.Count == 0)
+                && request.AdditionalProperties?.ContainsKey("identities") != true)
+            {
+                throw new ArgumentException(
+                    "initiate_prove is missing identities (required when kyc_level is \"custom\")", nameof(request));
+            }
+
             var httpRequest = MonoRequest.Post("/v1/prove/initiate").WithBody(request);
             return _transport.SendAsync<InitiateProveData>(httpRequest, options, cancellationToken);
         }
@@ -82,6 +101,7 @@ namespace Withmono.Sdk.Prove
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
+            MonoPath.Required(request.Reference, "reference", nameof(request));
             var httpRequest = MonoRequest.Post("/v1/prove/customers/whitelist").WithBody(request);
             return _transport.SendAsync<WhitelistCustomerData>(httpRequest, options, cancellationToken);
         }
