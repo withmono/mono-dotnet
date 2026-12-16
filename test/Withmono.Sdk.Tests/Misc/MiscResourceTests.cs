@@ -119,12 +119,15 @@ namespace Withmono.Sdk.Tests.Misc
             {
                 Type = "personal_banking",
                 Country = "ng",
-                Scope = "onetime-debit",
-                AuthMethod = "internet_banking",
+                Scope = "financial_data",
+                AuthMethod = "mobile_banking",
             });
 
-            http.SingleRequest.PathAndQuery.ShouldBe(
-                "/v3/institutions?type=personal_banking&country=ng&scope=onetime-debit&auth_method=internet_banking");
+            var request = http.SingleRequest;
+            request.Method.ShouldBe(HttpMethod.Get);
+            request.PathAndQuery.ShouldBe(
+                "/v3/institutions?type=personal_banking&country=ng&scope=financial_data&auth_method=mobile_banking");
+            request.Body.ShouldBeNull();
         }
 
         [Fact]

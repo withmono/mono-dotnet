@@ -530,7 +530,10 @@ namespace Withmono.Sdk.Tests.Prove
             await client.Prove.FetchAllSharedCustomersDetailsAsync(
                 new FetchAllSharedCustomersDetailsQuery { Page = 2, IncludeIdentityImages = true });
 
-            http.SingleRequest.PathAndQuery.ShouldBe("/v1/prove/customers?page=2&include_identity_images=true");
+            var request = http.SingleRequest;
+            request.Method.ShouldBe(HttpMethod.Get);
+            request.PathAndQuery.ShouldBe("/v1/prove/customers?page=2&include_identity_images=true");
+            request.Body.ShouldBeNull();
         }
 
         // ---- Fetch Customer Details ----
