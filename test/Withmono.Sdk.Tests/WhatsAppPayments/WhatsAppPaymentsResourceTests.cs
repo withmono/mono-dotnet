@@ -115,7 +115,7 @@ namespace Withmono.Sdk.Tests.WhatsAppPayments
                         "status": "completed",
                         "reference": "wd6Bu8OLyNUHOesf",
                         "type": "onetime",
-                        "description": "Test kobi Single Fund Request",
+                        "description": "Market stall restock",
                         "amount": 20000,
                         "currency": "NGN"
                     }
@@ -572,7 +572,7 @@ namespace Withmono.Sdk.Tests.WhatsAppPayments
             oneTime.AdditionalProperties.ShouldBeEmpty();
 
             data[2].Id.ShouldBe("frq_0tJkxQuaEBWX");
-            data[2].Description.ShouldBe("Test kobi Single Fund Request");
+            data[2].Description.ShouldBe("Market stall restock");
             response.DeserializationWarnings.ShouldBeEmpty();
 
             var pagination = response.Pagination.ShouldNotBeNull();
