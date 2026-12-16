@@ -190,7 +190,7 @@ var debit = await client.DirectDebit.DebitAccountAsync("mandate_id", new DebitAc
 });
 Console.WriteLine(debit.Data?.Status);
 
-var mandates = await client.DirectDebit.GetAllMandatesAsync(new GetAllMandatesQuery());
+var mandates = await client.DirectDebit.GetAllMandatesAsync(new GetAllMandatesQuery { Limit = 10, Page = 1 });
 ```
 
 `CreateAMandateAsync` and `InitiateMandateAuthorisationAsync` each have two overloads, one for variable and one for fixed mandates (`CreateAMandateVariableRequest` / `CreateAMandateFixedRequest`, and the equivalents for authorisation).
@@ -262,7 +262,7 @@ using (var file = File.Create(report.FileName ?? "status-report.pdf"))
 }
 ```
 
-`Lookup.Cac.CacStatusReportAsync` and `Lookup.Watchlist.GetScreeningReportAsync` return `MonoFileResponse` (PDF bytes, content type, file name, status code, headers; `OpenRead()` and `WriteToAsync(...)` for convenience). Errors still throw the exceptions below. `Lookup.Cac.LookupChangeOfNameAsync` and `LookupPreviousAddressAsync` are `[Obsolete]` because Mono deprecated them.
+`Lookup.Cac.CacStatusReportAsync` and `Lookup.Watchlist.GetScreeningReportAsync` return `MonoFileResponse` (PDF bytes, content type, file name, status code, headers; `OpenRead()` and `WriteToAsync(...)` for convenience). Errors still throw the exceptions below.
 
 ### Prove
 
@@ -273,6 +273,7 @@ var prove = await client.Prove.InitiateProveAsync(new InitiateProveRequest
 {
     Reference = "kyc-ada-1",
     KycLevel = "tier_1",
+    BankAccounts = true,
     RedirectUrl = "https://example.com/done",
     Customer = new InitiateProveCustomer { Name = "Ada Obi", Email = "ada@example.com", Phone = "08012345678" },
 });
@@ -312,7 +313,7 @@ Console.WriteLine(requests.Pagination?.HasMore);
 ```csharp
 using Withmono.Sdk.Models.Misc;
 
-var banks = await client.Misc.BankCoverageAsync(new BankCoverageQuery { Country = "NG" });
+var banks = await client.Misc.BankCoverageAsync(new BankCoverageQuery { Country = "ng" });
 ```
 
 ## Responses
@@ -386,7 +387,7 @@ A `MonoApiException` carries `StatusCode`, `ApiMessage`, `Status`, `ResponseCode
 
 Two cases are not `MonoException`s:
 
-- Invalid arguments (a null request, an empty path argument) throw the standard `ArgumentException` types before any request is sent.
+- Invalid arguments (a null request, an empty path argument, a missing required field) throw the standard `ArgumentException` types before any request is sent.
 - Cancelling the `CancellationToken` you passed throws `OperationCanceledException`.
 
 ```csharp
@@ -479,7 +480,7 @@ app.MapPost("/webhooks/mono", async (HttpRequest request) =>
 Amounts are passed through in the units the API uses and are never converted, scaled or rounded.
 
 - Mono generally uses minor currency units (kobo). Not every page states the unit; where it does not, the XML docs say so.
-- Amounts are `decimal?` on the models.
+- Amounts are `decimal?` on the models, except `BalanceInquiryQuery.Amount`, which is `long?` because it is sent in the query string as whole kobo.
 
 ## Coverage
 
