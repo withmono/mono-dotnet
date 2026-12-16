@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -75,6 +76,7 @@ namespace Withmono.Sdk.Telco
         /// The session id (<see cref="TelcoLoginData.SessionId"/>) to pass to <see cref="TelcoOtpVerificationAsync"/>,
         /// and the form describing the OTP the user must enter.
         /// </returns>
+        /// <exception cref="ArgumentException">phone or provider is null.</exception>
         /// <exception cref="MonoApiException">Mono returned an error, e.g. <see cref="MonoValidationException"/> for an unknown phone number.</exception>
         Task<MonoResponse<TelcoLoginData>> TelcoLoginAsync(
             TelcoLoginRequest request,
@@ -92,6 +94,7 @@ namespace Withmono.Sdk.Telco
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <returns>The temporary code to pass to <see cref="TelcoTokenExchangeAsync"/>.</returns>
+        /// <exception cref="ArgumentException">sessionId is null, empty or whitespace, or otp is null.</exception>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<TelcoOtpVerificationData>> TelcoOtpVerificationAsync(
             string sessionId,
@@ -107,6 +110,7 @@ namespace Withmono.Sdk.Telco
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <returns>The account id. Read from the envelope's <c>data</c> (as the sandbox returns it) or from the whole body (as documented, without the envelope).</returns>
+        /// <exception cref="ArgumentException">code is null.</exception>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<TelcoTokenExchangeData>> TelcoTokenExchangeAsync(
             TelcoTokenExchangeRequest request,
@@ -123,7 +127,9 @@ namespace Withmono.Sdk.Telco
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <returns>
         /// The transactions (the body's <c>data</c>); its <c>paging</c> object is exposed as
-        /// <see cref="MonoResponse.Pagination"/>. The documented response has no <c>status</c> or <c>message</c>.
+        /// <see cref="MonoResponse.Pagination"/>. The documented response has no <c>status</c> or <c>message</c>; the
+        /// sandbox returns the standard envelope, and an empty result can come with <c>meta</c> and no <c>data</c>, in
+        /// which case <see cref="MonoResponse{T}.Data"/> is null.
         /// </returns>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<IReadOnlyList<TelcoTransactionsItem>>> TelcoTransactionsAsync(

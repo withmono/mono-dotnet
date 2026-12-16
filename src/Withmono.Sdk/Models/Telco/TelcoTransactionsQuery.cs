@@ -5,10 +5,10 @@ namespace Withmono.Sdk.Models.Telco
     /// </summary>
     public sealed class TelcoTransactionsQuery
     {
-        /// <summary>The start of the period, formatted <c>dd-MM-yyyy</c>, e.g. <c>01-10-2020</c> (<c>start</c>).</summary>
+        /// <summary>The start of the period, e.g. <c>01-10-2020</c> (<c>start</c>) (the format is shown only by example; the value is sent as given).</summary>
         public string? Start { get; set; }
 
-        /// <summary>The end of the period, formatted <c>dd-MM-yyyy</c>, e.g. <c>07-10-2020</c> (<c>end</c>).</summary>
+        /// <summary>The end of the period, e.g. <c>07-10-2020</c> (<c>end</c>) (the format is shown only by example; the value is sent as given).</summary>
         public string? End { get; set; }
 
         /// <summary>Filters transactions by narration, e.g. <c>VTU</c> (<c>narration</c>).</summary>

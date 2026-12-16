@@ -275,6 +275,61 @@ namespace Withmono.Sdk.Tests.Telco
             ex.Message.ShouldContain("Invalid provider supplied.");
         }
 
+        // ---- Account reads (Balances, Details, Identity, Transactions) ----
+
+        private static Task SendAccountReadAsync(IMonoClient client, FakeHttpMessageHandler http, string operation, string id)
+        {
+            switch (operation)
+            {
+                case "balances":
+                    http.EnqueueJson(BalancesJson);
+                    return client.Telco.TelcoBalancesAsync(id);
+                case "details":
+                    http.EnqueueJson(DetailsJson);
+                    return client.Telco.TelcoDetailsAsync(id);
+                case "identity":
+                    http.EnqueueJson(IdentityJson);
+                    return client.Telco.TelcoIdentityAsync(id);
+                case "transactions":
+                    http.EnqueueJson(TransactionsJson);
+                    return client.Telco.TelcoTransactionsAsync(id);
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(operation), operation, null);
+            }
+        }
+
+        [Theory]
+        [InlineData("balances", "/v2/accounts/acc_1/balances")]
+        [InlineData("details", "/v2/accounts/acc_1")]
+        [InlineData("identity", "/v2/accounts/acc_1/identity")]
+        [InlineData("transactions", "/v2/accounts/acc_1/transactions")]
+        public async Task Telco_account_reads_send_the_golden_request(string operation, string expectedPathAndQuery)
+        {
+            var (client, http) = MonoTestClient.Create();
+
+            await SendAccountReadAsync(client, http, operation, "acc_1");
+
+            var request = http.SingleRequest;
+            request.Method.ShouldBe(HttpMethod.Get);
+            request.PathAndQuery.ShouldBe(expectedPathAndQuery);
+            request.Header("x-realtime").ShouldBeNull();
+            request.Body.ShouldBeNull();
+        }
+
+        [Theory]
+        [InlineData("balances", "/v2/accounts/a%2Fb%20c/balances")]
+        [InlineData("details", "/v2/accounts/a%2Fb%20c")]
+        [InlineData("identity", "/v2/accounts/a%2Fb%20c/identity")]
+        [InlineData("transactions", "/v2/accounts/a%2Fb%20c/transactions")]
+        public async Task Telco_account_id_is_escaped(string operation, string expectedPathAndQuery)
+        {
+            var (client, http) = MonoTestClient.Create();
+
+            await SendAccountReadAsync(client, http, operation, "a/b c");
+
+            http.SingleRequest.PathAndQuery.ShouldBe(expectedPathAndQuery);
+        }
+
         // ---- Balances ----
 
         [Fact]
@@ -626,6 +681,25 @@ namespace Withmono.Sdk.Tests.Telco
             http.Requests.ShouldBeEmpty();
         }
 
+        [Theory]
+        [InlineData("phone")]
+        [InlineData("provider")]
+        public async Task TelcoLoginAsync_rejects_a_missing_required_field(string wireName)
+        {
+            var (client, http) = MonoTestClient.Create();
+            var request = new TelcoLoginRequest
+            {
+                Phone = wireName == "phone" ? null : "08012345678",
+                Provider = wireName == "provider" ? null : "airtel",
+            };
+
+            var ex = await Should.ThrowAsync<ArgumentException>(() => client.Telco.TelcoLoginAsync(request));
+
+            ex.Message.ShouldStartWith($"{wireName} is required.");
+            ex.ParamName.ShouldBe("request");
+            http.Requests.ShouldBeEmpty();
+        }
+
         [Fact]
         public async Task TelcoLoginAsync_surfaces_the_documented_400()
         {
@@ -655,14 +729,14 @@ namespace Withmono.Sdk.Tests.Telco
             http.EnqueueJson(OtpVerificationJson);
 
             var response = await client.Telco.TelcoOtpVerificationAsync(
-                "4YM7TXtvU1viUWFH", new TelcoOtpVerificationRequest { Otp = "123654" });
+                "4YM7TXtvU1viUWFH", new TelcoOtpVerificationRequest { Otp = "123456" });
 
             var request = http.SingleRequest;
             request.Method.ShouldBe(HttpMethod.Post);
             request.PathAndQuery.ShouldBe("/v2/telecom/verify");
             request.Header("mono-sec-key").ShouldBe(MonoTestClient.SecretKey);
             request.Header("x-session-id").ShouldBe("4YM7TXtvU1viUWFH");
-            request.ShouldHaveJsonBody("""{"otp":"123654"}""");
+            request.ShouldHaveJsonBody("""{"otp": "123456"}""");
 
             response.Status.ShouldBe("successful");
             var data = response.Data.ShouldNotBeNull();
@@ -694,6 +768,19 @@ namespace Withmono.Sdk.Tests.Telco
             var ex = await Should.ThrowAsync<ArgumentNullException>(
                 () => client.Telco.TelcoOtpVerificationAsync("4YM7TXtvU1viUWFH", null!));
 
+            ex.ParamName.ShouldBe("request");
+            http.Requests.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task TelcoOtpVerificationAsync_rejects_a_missing_otp()
+        {
+            var (client, http) = MonoTestClient.Create();
+
+            var ex = await Should.ThrowAsync<ArgumentException>(
+                () => client.Telco.TelcoOtpVerificationAsync("4YM7TXtvU1viUWFH", new TelcoOtpVerificationRequest()));
+
+            ex.Message.ShouldStartWith("otp is required.");
             ex.ParamName.ShouldBe("request");
             http.Requests.ShouldBeEmpty();
         }
@@ -762,6 +849,19 @@ namespace Withmono.Sdk.Tests.Telco
 
             var ex = await Should.ThrowAsync<ArgumentNullException>(() => client.Telco.TelcoTokenExchangeAsync(null!));
 
+            ex.ParamName.ShouldBe("request");
+            http.Requests.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task TelcoTokenExchangeAsync_rejects_a_missing_code()
+        {
+            var (client, http) = MonoTestClient.Create();
+
+            var ex = await Should.ThrowAsync<ArgumentException>(
+                () => client.Telco.TelcoTokenExchangeAsync(new TelcoTokenExchangeRequest()));
+
+            ex.Message.ShouldStartWith("code is required.");
             ex.ParamName.ShouldBe("request");
             http.Requests.ShouldBeEmpty();
         }
@@ -845,12 +945,27 @@ namespace Withmono.Sdk.Tests.Telco
                 Narration = "VTU",
                 Type = "debit",
                 Paginate = false,
-                Limit = 10,
+                Limit = 20,
                 Page = 2,
             });
 
-            http.SingleRequest.PathAndQuery.ShouldBe(
-                "/v2/accounts/acc_1/transactions?start=01-10-2020&end=07-10-2020&narration=VTU&type=debit&paginate=false&limit=10&page=2");
+            var request = http.SingleRequest;
+            request.Method.ShouldBe(HttpMethod.Get);
+            request.PathAndQuery.ShouldBe(
+                "/v2/accounts/acc_1/transactions?start=01-10-2020&end=07-10-2020&narration=VTU&type=debit&paginate=false&limit=20&page=2");
+            request.Header("x-realtime").ShouldBeNull();
+            request.Body.ShouldBeNull();
+        }
+
+        [Fact]
+        public async Task TelcoTransactionsAsync_sends_only_paginate_true()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(TransactionsJson);
+
+            await client.Telco.TelcoTransactionsAsync("acc_1", new TelcoTransactionsQuery { Paginate = true });
+
+            http.SingleRequest.PathAndQuery.ShouldBe("/v2/accounts/acc_1/transactions?paginate=true");
         }
 
         [Fact]

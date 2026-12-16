@@ -68,6 +68,8 @@ namespace Withmono.Sdk.Telco
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
+            MonoPath.Required(request.Phone, "phone", nameof(request));
+            MonoPath.Required(request.Provider, "provider", nameof(request));
             var httpRequest = MonoRequest.Post("/v2/telecom/auth").WithBody(request);
             return _transport.SendAsync<TelcoLoginData>(httpRequest, options, cancellationToken);
         }
@@ -81,6 +83,7 @@ namespace Withmono.Sdk.Telco
         {
             MonoPath.NotNullOrEmpty(sessionId, nameof(sessionId));
             MonoPath.NotNull(request, nameof(request));
+            MonoPath.Required(request.Otp, "otp", nameof(request));
             var httpRequest = MonoRequest.Post("/v2/telecom/verify")
                 .WithHeader(SessionIdHeader, sessionId)
                 .WithBody(request);
@@ -95,6 +98,7 @@ namespace Withmono.Sdk.Telco
         {
             // Documented as a bare { "id": "..." } object; the sandbox wraps it in the envelope.
             MonoPath.NotNull(request, nameof(request));
+            MonoPath.Required(request.Code, "code", nameof(request));
             var httpRequest = MonoRequest.Post("/v2/accounts/auth").WithBody(request).AsEnvelopeDetected();
             return _transport.SendAsync<TelcoTokenExchangeData>(httpRequest, options, cancellationToken);
         }
