@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Net;
 using System.Net.Http;
 using System.Threading.Tasks;
+using Withmono.Sdk.Lookup;
 using Withmono.Sdk.Models.Lookup;
 using Withmono.Sdk.Tests.Infrastructure;
 using Shouldly;
@@ -787,24 +789,16 @@ namespace Withmono.Sdk.Tests.Lookup
         }
 
         [Fact]
-        public async Task InternationalPassportLookupAsync_surfaces_the_documented_missing_date_of_birth_400()
+        public async Task InternationalPassportLookupAsync_rejects_a_missing_date_of_birth_before_sending()
         {
             var (client, http) = MonoTestClient.Create();
-            http.EnqueueJson(
-                """
-                {
-                    "status": "failed",
-                    "message": "Sorry passport number lookup failed, please supply date_of_birth and try again",
-                    "timestamp": "2024-07-10T15:20:30.266Z"
-                }
-                """,
-                HttpStatusCode.BadRequest);
 
-            var ex = await Should.ThrowAsync<MonoValidationException>(
+            var ex = await Should.ThrowAsync<ArgumentException>(
                 () => client.Lookup.InternationalPassportLookupAsync(new InternationalPassportLookupRequest { PassportNumber = "B50500882", LastName = "Hassan" }));
 
-            ex.ApiMessage.ShouldBe("Sorry passport number lookup failed, please supply date_of_birth and try again");
-            http.SingleRequest.ShouldHaveJsonBody("""{"passport_number":"B50500882","last_name":"Hassan"}""");
+            ex.ParamName.ShouldBe("request");
+            ex.Message.ShouldStartWith("date_of_birth is required.");
+            http.Requests.ShouldBeEmpty();
         }
 
         [Fact]
@@ -1168,6 +1162,76 @@ namespace Withmono.Sdk.Tests.Lookup
             (await Should.ThrowAsync<ArgumentNullException>(() => lookup.NinLookupAsync(null!))).ParamName.ShouldBe("request");
             (await Should.ThrowAsync<ArgumentNullException>(() => lookup.TinLookupAsync(null!))).ParamName.ShouldBe("request");
             http.Requests.ShouldBeEmpty();
+        }
+
+        // Each case sets every other field and leaves one required field null (Python's required arguments).
+        private static readonly Dictionary<string, (string WireName, Func<ILookupResource, Task> Send)> RequiredFieldCases = new()
+        {
+            ["AccountNumberLookupAsync without nip_code"] = ("nip_code",
+                l => l.AccountNumberLookupAsync(new AccountNumberLookupRequest { AccountNumber = "0123456789" })),
+            ["AccountNumberLookupAsync without account_number"] = ("account_number",
+                l => l.AccountNumberLookupAsync(new AccountNumberLookupRequest { NipCode = "000015" })),
+            ["HouseAddressVerificationAsync without meter_number"] = ("meter_number",
+                l => l.HouseAddressVerificationAsync(new HouseAddressVerificationRequest { Address = "1 Road", DiscoCode = "IKEJA" })),
+            ["HouseAddressVerificationAsync without address"] = ("address",
+                l => l.HouseAddressVerificationAsync(new HouseAddressVerificationRequest { MeterNumber = "123", DiscoCode = "IKEJA" })),
+            ["HouseAddressVerificationAsync without disco_code"] = ("disco_code",
+                l => l.HouseAddressVerificationAsync(new HouseAddressVerificationRequest { MeterNumber = "123", Address = "1 Road" })),
+            ["CreditHistoryAsync without bvn"] = ("bvn",
+                l => l.CreditHistoryAsync("xds", new CreditHistoryRequest())),
+            ["DriversLicenseLookupAsync without license_number"] = ("license_number",
+                l => l.DriversLicenseLookupAsync(new DriversLicenseLookupRequest { DateOfBirth = "2020-06-01", FirstName = "Samuel", LastName = "Olamide" })),
+            ["DriversLicenseLookupAsync without date_of_birth"] = ("date_of_birth",
+                l => l.DriversLicenseLookupAsync(new DriversLicenseLookupRequest { LicenseNumber = "AAD23208212298", FirstName = "Samuel", LastName = "Olamide" })),
+            ["DriversLicenseLookupAsync without first_name"] = ("first_name",
+                l => l.DriversLicenseLookupAsync(new DriversLicenseLookupRequest { LicenseNumber = "AAD23208212298", DateOfBirth = "2020-06-01", LastName = "Olamide" })),
+            ["DriversLicenseLookupAsync without last_name"] = ("last_name",
+                l => l.DriversLicenseLookupAsync(new DriversLicenseLookupRequest { LicenseNumber = "AAD23208212298", DateOfBirth = "2020-06-01", FirstName = "Samuel" })),
+            ["InternationalPassportLookupAsync without passport_number"] = ("passport_number",
+                l => l.InternationalPassportLookupAsync(new InternationalPassportLookupRequest { LastName = "Hassan", DateOfBirth = "1996-05-06" })),
+            ["InternationalPassportLookupAsync without last_name"] = ("last_name",
+                l => l.InternationalPassportLookupAsync(new InternationalPassportLookupRequest { PassportNumber = "B50500882", DateOfBirth = "1996-05-06" })),
+            ["InternationalPassportLookupAsync without date_of_birth"] = ("date_of_birth",
+                l => l.InternationalPassportLookupAsync(new InternationalPassportLookupRequest { PassportNumber = "B50500882", LastName = "Hassan" })),
+            ["MashupLookupAsync without nin"] = ("nin",
+                l => l.MashupLookupAsync(new MashupLookupRequest { Bvn = "10987654321", DateOfBirth = "1960-10-01" })),
+            ["MashupLookupAsync without bvn"] = ("bvn",
+                l => l.MashupLookupAsync(new MashupLookupRequest { Nin = "12345678901", DateOfBirth = "1960-10-01" })),
+            ["MashupLookupAsync without date_of_birth"] = ("date_of_birth",
+                l => l.MashupLookupAsync(new MashupLookupRequest { Nin = "12345678901", Bvn = "10987654321" })),
+            ["NinLookupAsync without nin"] = ("nin",
+                l => l.NinLookupAsync(new NinLookupRequest { DateOfBirth = "1990-01-01" })),
+            ["TinLookupAsync without number"] = ("number",
+                l => l.TinLookupAsync(new TinLookupRequest { Channel = "TIN" })),
+            ["TinLookupAsync without channel"] = ("channel",
+                l => l.TinLookupAsync(new TinLookupRequest { Number = "12345075-0001" })),
+        };
+
+        public static TheoryData<string> RequiredFieldCaseNames() => new(RequiredFieldCases.Keys);
+
+        [Theory]
+        [MemberData(nameof(RequiredFieldCaseNames))]
+        public async Task Required_fields_are_checked_before_sending(string name)
+        {
+            var (wireName, send) = RequiredFieldCases[name];
+            var (client, http) = MonoTestClient.Create();
+
+            var ex = await Should.ThrowAsync<ArgumentException>(() => send(client.Lookup));
+
+            ex.ParamName.ShouldBe("request");
+            ex.Message.ShouldStartWith($"{wireName} is required.");
+            http.Requests.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task Required_fields_accept_an_empty_string()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson("""{"status":"successful","message":"ok","data":null}""");
+
+            await client.Lookup.TinLookupAsync(new TinLookupRequest { Number = "", Channel = "" });
+
+            http.SingleRequest.Body.ShouldBe("""{"number":"","channel":""}""");
         }
     }
 }

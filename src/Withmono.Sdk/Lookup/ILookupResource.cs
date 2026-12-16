@@ -29,6 +29,7 @@ namespace Withmono.Sdk.Lookup
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
+        /// <exception cref="System.ArgumentException">A required field (<c>nip_code</c>, <c>account_number</c>) is null.</exception>
         Task<MonoResponse<AccountNumberLookupData>> AccountNumberLookupAsync(
             AccountNumberLookupRequest request,
             RequestOptions? options = null,
@@ -42,6 +43,7 @@ namespace Withmono.Sdk.Lookup
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
+        /// <exception cref="System.ArgumentException">A required field (<c>meter_number</c>, <c>address</c>, <c>disco_code</c>) is null.</exception>
         Task<MonoResponse<HouseAddressVerificationData>> HouseAddressVerificationAsync(
             HouseAddressVerificationRequest request,
             RequestOptions? options = null,
@@ -70,6 +72,7 @@ namespace Withmono.Sdk.Lookup
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
+        /// <exception cref="System.ArgumentException"><c>bvn</c> is null, or <paramref name="provider"/> is empty, whitespace or a dot segment.</exception>
         Task<MonoResponse<CreditHistoryData>> CreditHistoryAsync(
             string provider,
             CreditHistoryRequest request,
@@ -84,6 +87,7 @@ namespace Withmono.Sdk.Lookup
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
+        /// <exception cref="System.ArgumentException">A required field (<c>license_number</c>, <c>date_of_birth</c>, <c>first_name</c>, <c>last_name</c>) is null.</exception>
         Task<MonoResponse<DriversLicenseLookupData>> DriversLicenseLookupAsync(
             DriversLicenseLookupRequest request,
             RequestOptions? options = null,
@@ -97,6 +101,7 @@ namespace Withmono.Sdk.Lookup
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
+        /// <exception cref="System.ArgumentException">A required field (<c>passport_number</c>, <c>last_name</c>, <c>date_of_birth</c>) is null.</exception>
         Task<MonoResponse<InternationalPassportLookupData>> InternationalPassportLookupAsync(
             InternationalPassportLookupRequest request,
             RequestOptions? options = null,
@@ -110,6 +115,7 @@ namespace Withmono.Sdk.Lookup
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
+        /// <exception cref="System.ArgumentException">A required field (<c>nin</c>, <c>bvn</c>, <c>date_of_birth</c>) is null.</exception>
         Task<MonoResponse<MashupLookupData>> MashupLookupAsync(
             MashupLookupRequest request,
             RequestOptions? options = null,
@@ -144,6 +150,7 @@ namespace Withmono.Sdk.Lookup
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
+        /// <exception cref="System.ArgumentException"><c>nin</c> is null.</exception>
         Task<MonoResponse<NinLookupData>> NinLookupAsync(
             NinLookupRequest request,
             NinLookupQuery? query = null,
@@ -158,6 +165,7 @@ namespace Withmono.Sdk.Lookup
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
+        /// <exception cref="System.ArgumentException">A required field (<c>number</c>, <c>channel</c>) is null.</exception>
         Task<MonoResponse<TinLookupData>> TinLookupAsync(
             TinLookupRequest request,
             RequestOptions? options = null,

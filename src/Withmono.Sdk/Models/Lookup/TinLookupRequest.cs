@@ -8,7 +8,7 @@ namespace Withmono.Sdk.Models.Lookup
     /// </summary>
     public sealed class TinLookupRequest : MonoModel
     {
-        /// <summary>Required. The tax identification number, or the CAC RC number when &lt;see cref="Channel"/&gt; is the CAC channel.</summary>
+        /// <summary>Required. The tax identification number, or the CAC RC number when <see cref="Channel"/> is the CAC channel.</summary>
         [JsonProperty("number")]
         public string? Number { get; set; }
 
