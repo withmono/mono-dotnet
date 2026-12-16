@@ -692,6 +692,40 @@ namespace Withmono.Sdk.Tests.Payments
         }
 
         [Fact]
+        public async Task Lookups_send_the_python_golden_requests()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(VerifyJson);
+            http.EnqueueJson(VerifyJson);
+            http.EnqueueJson(FetchAllJson);
+
+            await client.Payments.VerifyPaymentStatusAsync("ref03098");
+            await client.Payments.VerifyPaymentStatusAsync("a/b c?d");
+            await client.Payments.FetchAllPaymentsAsync(new FetchAllPaymentsQuery
+            {
+                Limit = 100,
+                Page = 1,
+                Start = "01-01-2022",
+                End = "10-01-2022",
+                Status = "successful",
+                Account = "acc_1",
+                Customer = "cus_1",
+            });
+
+            http.Requests.Count.ShouldBe(3);
+            foreach (var request in http.Requests)
+            {
+                request.Method.ShouldBe(HttpMethod.Get);
+                request.Body.ShouldBeNull();
+            }
+
+            http.Requests[0].PathAndQuery.ShouldBe("/v2/payments/verify/ref03098");
+            http.Requests[1].PathAndQuery.ShouldBe("/v2/payments/verify/a%2Fb%20c%3Fd");
+            http.Requests[2].PathAndQuery.ShouldBe(
+                "/v2/payments/transactions?limit=100&page=1&start=01-01-2022&end=10-01-2022&status=successful&account=acc_1&customer=cus_1");
+        }
+
+        [Fact]
         public async Task VerifyPaymentStatusAsync_escapes_the_reference()
         {
             var (client, http) = MonoTestClient.Create();

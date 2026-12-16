@@ -12,7 +12,7 @@ namespace Withmono.Sdk.Models.MoneyOperations
         [JsonProperty("nip_code")]
         public string? NipCode { get; set; }
 
-        /// <summary>The account number payments will be split to.</summary>
+        /// <summary>Required. The account number that receives the split payments. Mono's reference leaves it untagged, but the Split Payments guide requires it.</summary>
         [JsonProperty("account_number")]
         public string? AccountNumber { get; set; }
     }

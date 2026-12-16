@@ -242,6 +242,26 @@ namespace Withmono.Sdk.Tests.MoneyOperations
             response.DeserializationWarnings.ShouldBeEmpty();
         }
 
+        [Theory]
+        [InlineData("nip_code")]
+        [InlineData("account_number")]
+        public async Task CreateASubaccountAsync_rejects_a_missing_required_field(string field)
+        {
+            var (client, http) = MonoTestClient.Create();
+            var request = new CreateASubaccountRequest { NipCode = "000000", AccountNumber = "1234567890" };
+            switch (field)
+            {
+                case "nip_code": request.NipCode = null; break;
+                case "account_number": request.AccountNumber = null; break;
+            }
+
+            var ex = await Should.ThrowAsync<ArgumentException>(() => client.MoneyOperations.CreateASubaccountAsync(request));
+
+            ex.ParamName.ShouldBe("request");
+            ex.Message.ShouldBe($"{field} is required. (Parameter 'request')");
+            http.Requests.ShouldBeEmpty();
+        }
+
         [Fact]
         public async Task FetchAllSubaccountsAsync_sends_the_documented_request_and_maps_the_response()
         {
@@ -388,7 +408,7 @@ namespace Withmono.Sdk.Tests.MoneyOperations
                 }
                 """);
 
-            var response = await client.MoneyOperations.PayoutsAsync();
+            var response = await client.MoneyOperations.PayoutsAsync(new PayoutsQuery { Status = "settled" });
 
             var payouts = response.Data.ShouldNotBeNull().Payouts.ShouldNotBeNull();
             payouts.Count.ShouldBe(2);
@@ -421,14 +441,34 @@ namespace Withmono.Sdk.Tests.MoneyOperations
         }
 
         [Fact]
-        public async Task PayoutsAsync_sends_no_query_string_without_a_query()
+        public async Task PayoutsAsync_requires_status()
+        {
+            var (client, http) = MonoTestClient.Create();
+
+            var noQuery = await Should.ThrowAsync<ArgumentException>(() => client.MoneyOperations.PayoutsAsync());
+            noQuery.ParamName.ShouldBe("query");
+            noQuery.Message.ShouldBe("status is required. (Parameter 'query')");
+
+            var noStatus = await Should.ThrowAsync<ArgumentException>(() => client.MoneyOperations.PayoutsAsync(new PayoutsQuery()));
+            noStatus.ParamName.ShouldBe("query");
+            noStatus.Message.ShouldBe("status is required. (Parameter 'query')");
+
+            http.Requests.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task PayoutsAsync_appends_an_extra_query_parameter_from_the_options()
         {
             var (client, http) = MonoTestClient.Create();
             http.EnqueueJson(PayoutsJson);
+            var options = new RequestOptions();
+            options.QueryParameters["page"] = "2";
 
-            await client.MoneyOperations.PayoutsAsync();
+            await client.MoneyOperations.PayoutsAsync(new PayoutsQuery { Status = "settled" }, options);
 
-            http.SingleRequest.PathAndQuery.ShouldBe("/v2/payments/payouts");
+            http.SingleRequest.Method.ShouldBe(HttpMethod.Get);
+            http.SingleRequest.PathAndQuery.ShouldBe("/v2/payments/payouts?status=settled&page=2");
+            http.SingleRequest.Body.ShouldBeNull();
         }
 
         [Fact]
@@ -485,14 +525,32 @@ namespace Withmono.Sdk.Tests.MoneyOperations
         }
 
         [Fact]
-        public async Task PayoutTransactionsAsync_sends_no_query_string_without_a_query_and_escapes_the_payout_id()
+        public async Task PayoutTransactionsAsync_escapes_the_payout_id()
         {
             var (client, http) = MonoTestClient.Create();
             http.EnqueueJson(PayoutTransactionsJson);
 
-            await client.MoneyOperations.PayoutTransactionsAsync("a/b c");
+            await client.MoneyOperations.PayoutTransactionsAsync("a/b c", new PayoutTransactionsQuery { Account = "acc" });
 
-            http.SingleRequest.PathAndQuery.ShouldBe("/v2/payments/payout/a%2Fb%20c/transactions");
+            http.SingleRequest.PathAndQuery.ShouldBe("/v2/payments/payout/a%2Fb%20c/transactions?account=acc");
+        }
+
+        [Fact]
+        public async Task PayoutTransactionsAsync_requires_account()
+        {
+            var (client, http) = MonoTestClient.Create();
+
+            var noQuery = await Should.ThrowAsync<ArgumentException>(
+                () => client.MoneyOperations.PayoutTransactionsAsync("payout_1"));
+            noQuery.ParamName.ShouldBe("query");
+            noQuery.Message.ShouldBe("account is required. (Parameter 'query')");
+
+            var noAccount = await Should.ThrowAsync<ArgumentException>(
+                () => client.MoneyOperations.PayoutTransactionsAsync("payout_1", new PayoutTransactionsQuery()));
+            noAccount.ParamName.ShouldBe("query");
+            noAccount.Message.ShouldBe("account is required. (Parameter 'query')");
+
+            http.Requests.ShouldBeEmpty();
         }
 
         [Theory]
@@ -590,6 +648,19 @@ namespace Withmono.Sdk.Tests.MoneyOperations
                 () => client.MoneyOperations.RefundAsync(new RefundRequest { Reference = "ref-123-456" }));
 
             http.Requests.Count.ShouldBe(1);
+        }
+
+        [Fact]
+        public async Task RefundAsync_rejects_a_missing_required_field()
+        {
+            var (client, http) = MonoTestClient.Create();
+
+            var ex = await Should.ThrowAsync<ArgumentException>(
+                () => client.MoneyOperations.RefundAsync(new RefundRequest { Source = "wallet" }));
+
+            ex.ParamName.ShouldBe("request");
+            ex.Message.ShouldBe("reference is required. (Parameter 'request')");
+            http.Requests.ShouldBeEmpty();
         }
 
         [Fact]

@@ -24,6 +24,8 @@ namespace Withmono.Sdk.MoneyOperations
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
+            MonoPath.Required(request.NipCode, "nip_code", nameof(request));
+            MonoPath.Required(request.AccountNumber, "account_number", nameof(request));
             var httpRequest = MonoRequest.Post("/v2/payments/payout/sub-account").WithBody(request);
             return _transport.SendAsync<CreateASubaccountData>(httpRequest, options, cancellationToken);
         }
@@ -44,6 +46,7 @@ namespace Withmono.Sdk.MoneyOperations
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
+            MonoPath.Required(query?.Status, "status", nameof(query));
             var httpRequest = MonoRequest.Get("/v2/payments/payouts")
                 .WithQuery("status", query?.Status);
             return _transport.SendAsync<PayoutsData>(httpRequest, options, cancellationToken);
@@ -57,6 +60,7 @@ namespace Withmono.Sdk.MoneyOperations
             CancellationToken cancellationToken = default)
         {
             var path = $"/v2/payments/payout/{MonoPath.Segment(payout, nameof(payout))}/transactions";
+            MonoPath.Required(query?.Account, "account", nameof(query));
             var httpRequest = MonoRequest.Get(path)
                 .WithQuery("account", query?.Account);
             return _transport.SendAsync<PayoutTransactionsData>(httpRequest, options, cancellationToken);
@@ -69,6 +73,7 @@ namespace Withmono.Sdk.MoneyOperations
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
+            MonoPath.Required(request.Reference, "reference", nameof(request));
             var httpRequest = MonoRequest.Post("/v2/payments/refund").WithBody(request);
             return _transport.SendAsync<RefundData>(httpRequest, options, cancellationToken);
         }
