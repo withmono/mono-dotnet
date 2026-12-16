@@ -419,7 +419,7 @@ namespace Withmono.Sdk.Tests.Payments
                 }
                 """);
 
-            var response = await client.Payments.InitiateOnetimePaymentAsync(new InitiateOnetimePaymentRequest { Amount = 150000 });
+            var response = await client.Payments.InitiateOnetimePaymentAsync(new InitiateOnetimePaymentRequest { Amount = 150000, Description = "Shipping fee", Reference = "testing10039819098" });
 
             var data = response.Data.ShouldNotBeNull();
             data.Id.ShouldBe("txreq_test0000001");
@@ -442,6 +442,8 @@ namespace Withmono.Sdk.Tests.Payments
             await client.Payments.InitiateOnetimePaymentAsync(new InitiateOnetimePaymentRequest
             {
                 Amount = 20000,
+                Description = "Shipping fee",
+                Reference = "testing10039819098",
                 Split = new InitiateOnetimePaymentSplit
                 {
                     Distribution = new List<InitiateOnetimePaymentSplitDistribution> { new() { Account = "sub_1", Value = 0.25m } },
@@ -449,7 +451,55 @@ namespace Withmono.Sdk.Tests.Payments
             });
 
             http.SingleRequest.ShouldHaveJsonBody(
-                """{"amount":20000,"type":"onetime-debit","split":{"distribution":[{"account":"sub_1","value":0.25}]}}""");
+                """{"amount":20000,"type":"onetime-debit","description":"Shipping fee","reference":"testing10039819098","split":{"distribution":[{"account":"sub_1","value":0.25}]}}""");
+        }
+
+        [Fact]
+        public async Task InitiateOnetimePaymentAsync_sends_only_the_required_fields()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(InitiateJson);
+
+            await client.Payments.InitiateOnetimePaymentAsync(new InitiateOnetimePaymentRequest
+            {
+                Amount = 20000,
+                Description = "Shipping fee",
+                Reference = "testing10039819098",
+            });
+
+            var request = http.SingleRequest;
+            request.Method.ShouldBe(HttpMethod.Post);
+            request.PathAndQuery.ShouldBe("/v2/payments/initiate");
+            request.Header("mono-sec-key").ShouldBe(MonoTestClient.SecretKey);
+            request.ShouldHaveJsonBody(
+                """{"amount":20000,"type":"onetime-debit","description":"Shipping fee","reference":"testing10039819098"}""");
+        }
+
+        [Theory]
+        [InlineData("amount")]
+        [InlineData("description")]
+        [InlineData("reference")]
+        public async Task InitiateOnetimePaymentAsync_rejects_a_missing_required_field(string field)
+        {
+            var (client, http) = MonoTestClient.Create();
+            var request = new InitiateOnetimePaymentRequest
+            {
+                Amount = 20000,
+                Description = "Shipping fee",
+                Reference = "testing10039819098",
+            };
+            switch (field)
+            {
+                case "amount": request.Amount = null; break;
+                case "description": request.Description = null; break;
+                case "reference": request.Reference = null; break;
+            }
+
+            var ex = await Should.ThrowAsync<ArgumentException>(() => client.Payments.InitiateOnetimePaymentAsync(request));
+
+            ex.ParamName.ShouldBe("request");
+            ex.Message.ShouldBe($"{field} is required. (Parameter 'request')");
+            http.Requests.ShouldBeEmpty();
         }
 
         [Fact]
@@ -479,7 +529,7 @@ namespace Withmono.Sdk.Tests.Payments
                 HttpStatusCode.BadRequest);
 
             var ex = await Should.ThrowAsync<MonoValidationException>(
-                () => client.Payments.InitiateOnetimePaymentAsync(new InitiateOnetimePaymentRequest { Amount = 20000 }));
+                () => client.Payments.InitiateOnetimePaymentAsync(new InitiateOnetimePaymentRequest { Amount = 20000, Description = "Shipping fee", Reference = "testing10039819098" }));
 
             ex.ApiMessage.ShouldBe("Invalid reference, please retry with a unique reference");
             ex.Status.ShouldBe("failed");
@@ -492,7 +542,7 @@ namespace Withmono.Sdk.Tests.Payments
             http.EnqueueJson("""{"status":"failed","message":"Internal error","data":null}""", HttpStatusCode.InternalServerError);
 
             await Should.ThrowAsync<MonoServerException>(
-                () => client.Payments.InitiateOnetimePaymentAsync(new InitiateOnetimePaymentRequest { Amount = 20000 }));
+                () => client.Payments.InitiateOnetimePaymentAsync(new InitiateOnetimePaymentRequest { Amount = 20000, Description = "Shipping fee", Reference = "testing10039819098" }));
 
             http.Requests.Count.ShouldBe(1);
         }

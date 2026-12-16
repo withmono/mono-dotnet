@@ -23,6 +23,9 @@ namespace Withmono.Sdk.Payments
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
+            MonoPath.Required(request.Amount, "amount", nameof(request));
+            MonoPath.Required(request.Description, "description", nameof(request));
+            MonoPath.Required(request.Reference, "reference", nameof(request));
             var httpRequest = MonoRequest.Post("/v2/payments/initiate").WithBody(request);
             return _transport.SendAsync<InitiateOnetimePaymentData>(httpRequest, options, cancellationToken);
         }

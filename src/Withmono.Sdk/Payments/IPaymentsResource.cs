@@ -1,3 +1,4 @@
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Withmono.Sdk.Models.Payments;
@@ -20,7 +21,11 @@ namespace Withmono.Sdk.Payments
         /// </param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
-        /// <remarks>The SDK sends this request exactly once and never retries it.</remarks>
+        /// <remarks>
+        /// The SDK sends this request exactly once and never retries it. <c>DirectDebit.InitiateMandateAuthorisationAsync</c>
+        /// uses the same route; the <c>type</c> field (<c>onetime-debit</c> here) tells the two apart.
+        /// </remarks>
+        /// <exception cref="ArgumentException">A required field is null (or a conditional rule is not met); nothing is sent.</exception>
         /// <exception cref="MonoApiException">Mono returned an error, e.g. <see cref="MonoValidationException"/> for a reference that is not unique.</exception>
         Task<MonoResponse<InitiateOnetimePaymentData>> InitiateOnetimePaymentAsync(
             InitiateOnetimePaymentRequest request,
