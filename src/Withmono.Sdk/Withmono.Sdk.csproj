@@ -14,7 +14,7 @@
   <PropertyGroup>
     <!-- https://learn.microsoft.com/nuget/reference/msbuild-targets#pack-target -->
     <PackageId>Withmono.Sdk</PackageId>
-    <Version>1.0.0</Version>
+    <Version>0.1.0</Version>
     <Title>Mono .NET SDK</Title>
     <Description>.NET SDK for the Mono open-banking API (https://docs.mono.co): Customers, Connect (financial data), Payments, Direct Debit, Disburse, Lookup, Prove, Telco and WhatsApp Payments, with typed responses that preserve the raw JSON, typed errors and webhook verification.</Description>
     <AssemblyTitle>Withmono.Sdk</AssemblyTitle>
@@ -29,9 +29,12 @@
     <PackageIcon>logo.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageReleaseNotes>Initial release of the .NET SDK for the Mono API (v1, v2, v3 and /owo/v1 endpoints).
-- MonoClient with resource groups: Customers, Connect, Payments, DirectDebit, Disburse, MoneyOperations, Lookup, Prove, Telco, WhatsAppPayments, Misc.
-- Every response is typed (MonoResponse&lt;T&gt;) and keeps the raw JSON body.
+- 135 documented operations, one method each, through MonoClient's resource groups: Customers, Connect, Payments, DirectDebit, Disburse, MoneyOperations, Lookup, Prove, Telco, WhatsAppPayments, Misc.
+- Every response is typed (MonoResponse&lt;T&gt;) and keeps the raw JSON body; the two PDF reports return MonoFileResponse.
+- Fields Mono requires are checked before anything is sent.
 - Typed exceptions for authentication, permission, validation, not-found, conflict, rate-limit, server, network and timeout failures.
+- The secret key is read from MONO_SEC_KEY when none is given, is never written to exceptions or logs; the built-in HTTP handler does not follow redirects.
+- No automatic retries.
 - Webhook secret verification and event parsing.
 - Targets netstandard2.0 and net8.0.</PackageReleaseNotes>
   </PropertyGroup>

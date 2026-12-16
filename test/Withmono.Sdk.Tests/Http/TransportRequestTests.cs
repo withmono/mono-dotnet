@@ -44,7 +44,7 @@ namespace Withmono.Sdk.Tests.Http
             var request = http.SingleRequest;
             request.Header("mono-sec-key").ShouldBe(MonoTestClient.SecretKey);
             request.Header("Accept").ShouldBe("application/json");
-            request.Header("User-Agent").ShouldNotBeNull().ShouldStartWith("Withmono.Sdk/1.0.0");
+            request.Header("User-Agent").ShouldNotBeNull().ShouldStartWith("Withmono.Sdk/0.1.0");
             request.Header("x-realtime").ShouldBeNull();
             request.Header("x-session-id").ShouldBeNull();
         }
