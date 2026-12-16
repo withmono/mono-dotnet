@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -37,6 +38,7 @@ namespace Withmono.Sdk.Connect
         /// <param name="request">The loan to assess.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="ArgumentException">A required field (bvn, principal, interest_rate, term, run_credit_check) is null.</exception>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<JToken>> CreditWorthinessAsync(
             string id,

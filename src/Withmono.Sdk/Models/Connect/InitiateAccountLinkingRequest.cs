@@ -15,7 +15,7 @@ namespace Withmono.Sdk.Models.Connect
         [JsonProperty("meta")]
         public ConnectAuthMeta? Meta { get; set; }
 
-        /// <summary>Required. Fixed to <c>auth</c> for account linking; initialised to that value.</summary>
+        /// <summary>Required. Documented value: <c>auth</c>; initialised to that value.</summary>
         [JsonProperty("scope")]
         public string? Scope { get; set; } = "auth";
 

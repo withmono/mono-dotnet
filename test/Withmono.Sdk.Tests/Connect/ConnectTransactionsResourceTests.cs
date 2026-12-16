@@ -204,6 +204,105 @@ namespace Withmono.Sdk.Tests.Connect
         }
 
         [Fact]
+        public async Task TransactionsAsync_sends_the_python_golden_request()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(TransactionsJson);
+
+            await client.Connect.Transactions.TransactionsAsync(
+                "65c4c03aa66a95b572cb5a86",
+                new TransactionsQuery
+                {
+                    Start = "01-10-2020",
+                    End = "07-10-2020",
+                    Narration = "Uber",
+                    Type = "debit",
+                    Paginate = false,
+                    Limit = 50,
+                },
+                new RequestOptions { Realtime = true });
+
+            var request = http.SingleRequest;
+            request.Method.ShouldBe(HttpMethod.Get);
+            request.PathAndQuery.ShouldBe(
+                "/v2/accounts/65c4c03aa66a95b572cb5a86/transactions?start=01-10-2020&end=07-10-2020&narration=Uber&type=debit&paginate=false&limit=50");
+            request.Header("x-realtime").ShouldBe("true");
+            request.Body.ShouldBeNull();
+        }
+
+        [Fact]
+        public async Task TransactionsAsync_sends_no_query_and_no_realtime_without_arguments()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(TransactionsJson);
+
+            await client.Connect.Transactions.TransactionsAsync("65c4c03aa66a95b572cb5a86");
+
+            var request = http.SingleRequest;
+            request.Method.ShouldBe(HttpMethod.Get);
+            request.PathAndQuery.ShouldBe("/v2/accounts/65c4c03aa66a95b572cb5a86/transactions");
+            request.Header("x-realtime").ShouldBeNull();
+            request.Body.ShouldBeNull();
+        }
+
+        [Theory]
+        [InlineData("no options")]
+        [InlineData("extra limit")]
+        [InlineData("null extra end")]
+        public async Task TransactionsAsync_rejects_start_without_end(string variant)
+        {
+            var (client, http) = MonoTestClient.Create();
+            RequestOptions? options = null;
+            if (variant == "extra limit")
+            {
+                options = new RequestOptions();
+                options.QueryParameters["limit"] = "5";
+            }
+            else if (variant == "null extra end")
+            {
+                options = new RequestOptions();
+                options.QueryParameters["end"] = null!;
+            }
+
+            var ex = await Should.ThrowAsync<ArgumentException>(() => client.Connect.Transactions.TransactionsAsync(
+                "acc_1", new TransactionsQuery { Start = "01-10-2020" }, options));
+
+            ex.ShouldBeOfType<ArgumentException>();
+            ex.ParamName.ShouldBe("query");
+            ex.Message.ShouldStartWith("transactions is missing end (required when start is given)");
+            http.Requests.ShouldBeEmpty();
+        }
+
+        [Theory]
+        [InlineData(null, "07-10-2020", null, null, "/v2/accounts/acc_1/transactions?end=07-10-2020")]
+        [InlineData("01-10-2020", "07-10-2020", null, null, "/v2/accounts/acc_1/transactions?start=01-10-2020&end=07-10-2020")]
+        [InlineData("01-10-2020", null, "07-10-2020", null, "/v2/accounts/acc_1/transactions?start=01-10-2020&end=07-10-2020")]
+        [InlineData(null, null, null, "01-10-2020", "/v2/accounts/acc_1/transactions?start=01-10-2020")]
+        public async Task TransactionsAsync_accepts_the_python_date_combinations(
+            string? start, string? end, string? extraEnd, string? extraStart, string expectedPathAndQuery)
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(TransactionsJson);
+            var options = new RequestOptions();
+            if (extraEnd != null)
+            {
+                options.QueryParameters["end"] = extraEnd;
+            }
+
+            if (extraStart != null)
+            {
+                options.QueryParameters["start"] = extraStart;
+            }
+
+            await client.Connect.Transactions.TransactionsAsync(
+                "acc_1", new TransactionsQuery { Start = start, End = end }, options);
+
+            var request = http.SingleRequest;
+            request.Method.ShouldBe(HttpMethod.Get);
+            request.PathAndQuery.ShouldBe(expectedPathAndQuery);
+        }
+
+        [Fact]
         public async Task TransactionsAsync_sends_only_the_page_when_only_the_page_is_set()
         {
             var (client, http) = MonoTestClient.Create();

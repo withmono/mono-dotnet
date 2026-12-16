@@ -362,10 +362,112 @@ namespace Withmono.Sdk.Tests.Connect
             http.EnqueueJson(NotFoundJson, HttpStatusCode.NotFound);
 
             var ex = await Should.ThrowAsync<MonoNotFoundException>(
-                () => client.Connect.Accounts.CreditWorthinessAsync("missing", new CreditWorthinessRequest()));
+                () => client.Connect.Accounts.CreditWorthinessAsync("missing", NewCreditWorthiness()));
 
             ex.ApiMessage.ShouldBe("This account does not exist.");
         }
+
+        [Fact]
+        public async Task CreditWorthinessAsync_sends_the_python_golden_request()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(CreditWorthinessJson);
+
+            await client.Connect.Accounts.CreditWorthinessAsync("65c4c03aa66a95b572cb5a86", new CreditWorthinessRequest
+            {
+                Bvn = "12345678901",
+                Principal = 30000000,
+                InterestRate = 5,
+                Term = 12,
+                RunCreditCheck = false,
+                ExistingLoans = new List<CreditWorthinessExistingLoan>
+                {
+                    new CreditWorthinessExistingLoan
+                    {
+                        Tenor = 10,
+                        DateOpened = "2023-10-31",
+                        Institution = "PROVIDUS BANK PLC",
+                        ClosedDate = null,
+                        RepaymentSchedule = new List<IDictionary<string, string>>
+                        {
+                            new Dictionary<string, string> { ["10-2023"] = "paid", ["12-2023"] = "failed" },
+                        },
+                    },
+                },
+            });
+
+            var request = http.SingleRequest;
+            request.Method.ShouldBe(HttpMethod.Post);
+            request.PathAndQuery.ShouldBe("/v2/accounts/65c4c03aa66a95b572cb5a86/creditworthiness");
+            request.ShouldHaveJsonBody("""
+                {"bvn": "12345678901", "principal": 30000000, "interest_rate": 5, "term": 12, "run_credit_check": false, "existing_loans": [{"tenor": 10, "date_opened": "2023-10-31", "institution": "PROVIDUS BANK PLC", "repayment_schedule": [{"10-2023": "paid", "12-2023": "failed"}]}]}
+                """);
+        }
+
+        [Fact]
+        public async Task CreditWorthinessAsync_sends_a_fractional_term()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(CreditWorthinessJson).EnqueueJson(CreditWorthinessJson);
+
+            var body = new CreditWorthinessRequest
+            {
+                Bvn = "1",
+                Principal = 100,
+                InterestRate = 2.5m,
+                Term = 3,
+                RunCreditCheck = true,
+            };
+            await client.Connect.Accounts.CreditWorthinessAsync("acc_1", body);
+            body.Term = 1.5m;
+            await client.Connect.Accounts.CreditWorthinessAsync("acc_1", body);
+
+            http.Requests.Count.ShouldBe(2);
+            http.Requests[0].Method.ShouldBe(HttpMethod.Post);
+            http.Requests[0].PathAndQuery.ShouldBe("/v2/accounts/acc_1/creditworthiness");
+            http.Requests[0].ShouldHaveJsonBody(
+                """{"bvn": "1", "principal": 100, "interest_rate": 2.5, "term": 3, "run_credit_check": true}""");
+            http.Requests[0].Body.ShouldNotBeNull().ShouldContain("\"term\":3,");
+            http.Requests[1].ShouldHaveJsonBody(
+                """{"bvn": "1", "principal": 100, "interest_rate": 2.5, "term": 1.5, "run_credit_check": true}""");
+            http.Requests[1].Body.ShouldNotBeNull().ShouldContain("\"term\":1.5");
+        }
+
+        [Theory]
+        [InlineData("bvn")]
+        [InlineData("principal")]
+        [InlineData("interest_rate")]
+        [InlineData("term")]
+        [InlineData("run_credit_check")]
+        public async Task CreditWorthinessAsync_rejects_a_missing_required_field(string wireName)
+        {
+            var (client, http) = MonoTestClient.Create();
+            var body = NewCreditWorthiness();
+            switch (wireName)
+            {
+                case "bvn": body.Bvn = null; break;
+                case "principal": body.Principal = null; break;
+                case "interest_rate": body.InterestRate = null; break;
+                case "term": body.Term = null; break;
+                case "run_credit_check": body.RunCreditCheck = null; break;
+            }
+
+            var ex = await Should.ThrowAsync<ArgumentException>(() => client.Connect.Accounts.CreditWorthinessAsync("acc_1", body));
+
+            ex.ShouldBeOfType<ArgumentException>();
+            ex.ParamName.ShouldBe("request");
+            ex.Message.ShouldStartWith(wireName + " is required.");
+            http.Requests.ShouldBeEmpty();
+        }
+
+        private static CreditWorthinessRequest NewCreditWorthiness() => new()
+        {
+            Bvn = "12345678901",
+            Principal = 30000000,
+            InterestRate = 5,
+            Term = 12,
+            RunCreditCheck = false,
+        };
 
         [Fact]
         public async Task CreditWorthinessAsync_rejects_a_null_request()

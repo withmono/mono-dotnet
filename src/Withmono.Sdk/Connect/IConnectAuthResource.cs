@@ -1,3 +1,4 @@
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Withmono.Sdk.Models.Connect;
@@ -16,6 +17,7 @@ namespace Withmono.Sdk.Connect
         /// <param name="request">The code to exchange.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="ArgumentException">code is null.</exception>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<ExchangeTokenData>> ExchangeTokenAsync(
             ExchangeTokenRequest request,
@@ -29,6 +31,7 @@ namespace Withmono.Sdk.Connect
         /// <param name="request">The customer, scope (<c>auth</c>) and redirect URL.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="ArgumentException">A required field (customer, scope, redirect_url) is null.</exception>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<InitiateAccountLinkingData>> InitiateAccountLinkingAsync(
             InitiateAccountLinkingRequest request,
@@ -42,6 +45,7 @@ namespace Withmono.Sdk.Connect
         /// <param name="request">The account, scope (<c>reauth</c>) and redirect URL.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="ArgumentException">A required field (account, redirect_url) is null.</exception>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<AccountReauthorisationData>> AccountReauthorisationAsync(
             AccountReauthorisationRequest request,

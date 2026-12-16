@@ -7,7 +7,7 @@ namespace Withmono.Sdk.Models.Connect
     /// </summary>
     public sealed class ConnectAuthMeta : MonoModel
     {
-        /// <summary>A unique reference (minimum of 10 characters).</summary>
+        /// <summary>Your reference. For account linking Mono asks for a unique value of at least 10 characters; the reauthorisation page states no minimum. Not checked by the SDK.</summary>
         [JsonProperty("ref")]
         public string? Ref { get; set; }
     }

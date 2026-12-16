@@ -11,7 +11,7 @@ namespace Withmono.Sdk.Models.Connect
         [JsonProperty("account")]
         public string? Account { get; set; }
 
-        /// <summary>Required. Fixed to <c>reauth</c> for reauthorisation; initialised to that value.</summary>
+        /// <summary>Documented value: <c>reauth</c> (the default).</summary>
         [JsonProperty("scope")]
         public string? Scope { get; set; } = "reauth";
 

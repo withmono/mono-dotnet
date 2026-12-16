@@ -38,6 +38,11 @@ namespace Withmono.Sdk.Connect
         {
             MonoPath.NotNull(request, nameof(request));
             var path = $"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/creditworthiness";
+            MonoPath.Required(request.Bvn, "bvn", nameof(request));
+            MonoPath.Required(request.Principal, "principal", nameof(request));
+            MonoPath.Required(request.InterestRate, "interest_rate", nameof(request));
+            MonoPath.Required(request.Term, "term", nameof(request));
+            MonoPath.Required(request.RunCreditCheck, "run_credit_check", nameof(request));
             var httpRequest = MonoRequest.Post(path).WithBody(request);
             return _transport.SendAsync<JToken>(httpRequest, options, cancellationToken);
         }

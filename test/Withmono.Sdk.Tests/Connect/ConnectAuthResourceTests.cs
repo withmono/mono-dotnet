@@ -227,10 +227,98 @@ namespace Withmono.Sdk.Tests.Connect
             http.EnqueueJson("""{"status":"failed","message":"Invalid account id","data":null}""", HttpStatusCode.NotFound);
 
             var ex = await Should.ThrowAsync<MonoNotFoundException>(
-                () => client.Connect.Auth.AccountReauthorisationAsync(new AccountReauthorisationRequest { Account = "x" }));
+                () => client.Connect.Auth.AccountReauthorisationAsync(new AccountReauthorisationRequest { Account = "x", RedirectUrl = "https://mono.co" }));
 
             ex.ApiMessage.ShouldBe("Invalid account id");
         }
+
+        [Fact]
+        public async Task ExchangeTokenAsync_rejects_a_missing_required_field()
+        {
+            var (client, http) = MonoTestClient.Create();
+
+            var ex = await Should.ThrowAsync<ArgumentException>(
+                () => client.Connect.Auth.ExchangeTokenAsync(new ExchangeTokenRequest { Code = null }));
+
+            ex.ShouldBeOfType<ArgumentException>();
+            ex.ParamName.ShouldBe("request");
+            ex.Message.ShouldStartWith("code is required.");
+            http.Requests.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task InitiateAccountLinkingAsync_sends_the_python_golden_request()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(InitiateAccountLinkingJson);
+
+            await client.Connect.Auth.InitiateAccountLinkingAsync(NewAccountLinking());
+
+            var request = http.SingleRequest;
+            request.Method.ShouldBe(HttpMethod.Post);
+            request.PathAndQuery.ShouldBe("/v2/accounts/initiate");
+            request.ShouldHaveJsonBody("""
+                {"customer": {"name": "Samuel Olamide", "email": "samuel@neem.com"}, "scope": "auth", "institution": {"id": "5f2d08bf", "auth_method": "mobile_banking"}, "meta": {"ref": "99008877TEST"}, "redirect_url": "https://mono.co"}
+                """);
+        }
+
+        [Theory]
+        [InlineData("customer")]
+        [InlineData("scope")]
+        [InlineData("redirect_url")]
+        public async Task InitiateAccountLinkingAsync_rejects_a_missing_required_field(string wireName)
+        {
+            var (client, http) = MonoTestClient.Create();
+            var body = NewAccountLinking();
+            switch (wireName)
+            {
+                case "customer": body.Customer = null; break;
+                case "scope": body.Scope = null; break;
+                case "redirect_url": body.RedirectUrl = null; break;
+            }
+
+            var ex = await Should.ThrowAsync<ArgumentException>(() => client.Connect.Auth.InitiateAccountLinkingAsync(body));
+
+            ex.ShouldBeOfType<ArgumentException>();
+            ex.ParamName.ShouldBe("request");
+            ex.Message.ShouldStartWith(wireName + " is required.");
+            http.Requests.ShouldBeEmpty();
+        }
+
+        [Theory]
+        [InlineData("account")]
+        [InlineData("redirect_url")]
+        public async Task AccountReauthorisationAsync_rejects_a_missing_required_field(string wireName)
+        {
+            var (client, http) = MonoTestClient.Create();
+            var body = new AccountReauthorisationRequest
+            {
+                Account = "65c4c03aa66a95b572cb5a86",
+                Meta = new ConnectAuthMeta { Ref = "099777" },
+                RedirectUrl = "https://mono.co",
+            };
+            switch (wireName)
+            {
+                case "account": body.Account = null; break;
+                case "redirect_url": body.RedirectUrl = null; break;
+            }
+
+            var ex = await Should.ThrowAsync<ArgumentException>(() => client.Connect.Auth.AccountReauthorisationAsync(body));
+
+            ex.ShouldBeOfType<ArgumentException>();
+            ex.ParamName.ShouldBe("request");
+            ex.Message.ShouldStartWith(wireName + " is required.");
+            http.Requests.ShouldBeEmpty();
+        }
+
+        private static InitiateAccountLinkingRequest NewAccountLinking() => new()
+        {
+            Customer = new InitiateAccountLinkingCustomer { Name = "Samuel Olamide", Email = "samuel@neem.com" },
+            Scope = "auth",
+            Institution = new InitiateAccountLinkingInstitution { Id = "5f2d08bf", AuthMethod = "mobile_banking" },
+            Meta = new ConnectAuthMeta { Ref = "99008877TEST" },
+            RedirectUrl = "https://mono.co",
+        };
 
         [Fact]
         public async Task Operations_reject_a_null_request()

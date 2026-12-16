@@ -23,6 +23,7 @@ namespace Withmono.Sdk.Connect
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
+            MonoPath.Required(request.Code, "code", nameof(request));
             var httpRequest = MonoRequest.Post("/v2/accounts/auth").WithBody(request);
             return _transport.SendAsync<ExchangeTokenData>(httpRequest, options, cancellationToken);
         }
@@ -36,6 +37,9 @@ namespace Withmono.Sdk.Connect
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
+            MonoPath.Required(request.Customer, "customer", nameof(request));
+            MonoPath.Required(request.Scope, "scope", nameof(request));
+            MonoPath.Required(request.RedirectUrl, "redirect_url", nameof(request));
             var httpRequest = MonoRequest.Post("/v2/accounts/initiate").WithBody(request);
             return _transport.SendAsync<InitiateAccountLinkingData>(httpRequest, options, cancellationToken);
         }
@@ -47,6 +51,8 @@ namespace Withmono.Sdk.Connect
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
+            MonoPath.Required(request.Account, "account", nameof(request));
+            MonoPath.Required(request.RedirectUrl, "redirect_url", nameof(request));
             var httpRequest = MonoRequest.Post("/v2/accounts/initiate").WithBody(request);
             return _transport.SendAsync<AccountReauthorisationData>(httpRequest, options, cancellationToken);
         }

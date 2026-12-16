@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -48,6 +49,7 @@ namespace Withmono.Sdk.Connect
         /// <see cref="MonoResponse.JobId"/> and <see cref="MonoResponse.JobStatus"/>.
         /// </param>
         /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="ArgumentException"><see cref="TransactionsQuery.Start"/> is set without <see cref="TransactionsQuery.End"/>.</exception>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<IReadOnlyList<TransactionsItem>>> TransactionsAsync(
             string id,

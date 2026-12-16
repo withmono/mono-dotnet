@@ -47,6 +47,16 @@ namespace Withmono.Sdk.Connect
             CancellationToken cancellationToken = default)
         {
             var path = $"/v2/accounts/{MonoPath.Segment(id, nameof(id))}/transactions";
+
+            // Python's conditional rule, with its exact message. An end given through QueryParameters counts;
+            // a null entry does not, because the transport skips it.
+            if (query?.Start != null
+                && query.End == null
+                && !(options != null && options.QueryParameters.TryGetValue("end", out var extraEnd) && extraEnd != null))
+            {
+                throw new ArgumentException("transactions is missing end (required when start is given)", nameof(query));
+            }
+
             var httpRequest = MonoRequest.Get(path)
                 .WithQuery("start", query?.Start)
                 .WithQuery("end", query?.End)

@@ -22,7 +22,7 @@ namespace Withmono.Sdk.Models.Connect
 
         /// <summary>Required. The term in months, e.g. <c>12</c>.</summary>
         [JsonProperty("term")]
-        public int? Term { get; set; }
+        public decimal? Term { get; set; }
 
         /// <summary>Required. Whether Mono includes the user's credit bureau history in the calculation.</summary>
         [JsonProperty("run_credit_check")]
