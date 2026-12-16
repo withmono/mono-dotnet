@@ -20,7 +20,7 @@ namespace Withmono.Sdk.Models.WhatsAppPayments
         [JsonProperty("type")]
         public string? Type { get; set; } = "recurring";
 
-        /// <summary>A brief description of the payment (the integration guide marks it required).</summary>
+        /// <summary>Required. A brief description of the payment.</summary>
         [JsonProperty("description")]
         public string? Description { get; set; }
 

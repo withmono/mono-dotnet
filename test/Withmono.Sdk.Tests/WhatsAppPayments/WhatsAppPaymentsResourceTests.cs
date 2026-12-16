@@ -330,9 +330,13 @@ namespace Withmono.Sdk.Tests.WhatsAppPayments
             var (client, http) = MonoTestClient.Create();
             http.EnqueueJson(GetBeneficiaryJson);
 
-            await client.WhatsAppPayments.GetBeneficiaryAsync("a/b c");
+            http.EnqueueJson(GetBeneficiaryJson);
 
-            http.SingleRequest.PathAndQuery.ShouldBe("/owo/v1/beneficiaries/a%2Fb%20c");
+            await client.WhatsAppPayments.GetBeneficiaryAsync("a/b c");
+            await client.WhatsAppPayments.GetBeneficiaryAsync("ben/1 ?");
+
+            http.Requests[0].PathAndQuery.ShouldBe("/owo/v1/beneficiaries/a%2Fb%20c");
+            http.Requests[1].PathAndQuery.ShouldBe("/owo/v1/beneficiaries/ben%2F1%20%3F");
         }
 
         [Theory]
@@ -360,7 +364,7 @@ namespace Withmono.Sdk.Tests.WhatsAppPayments
             var response = await client.WhatsAppPayments.LinkAsync(new LinkRequest
             {
                 Phone = "2349136923755",
-                Bvn = "12X4X67X9X1",
+                Bvn = "12345678901",
                 FundBeneficiary = new LinkFundBeneficiary
                 {
                     Name = "MARY JANE",
@@ -379,7 +383,6 @@ namespace Withmono.Sdk.Tests.WhatsAppPayments
                         Period = "week",
                         Interval = 1,
                         StartDate = "2026-01-01",
-                        EndDate = "2026-01-02",
                     },
                 },
             });
@@ -391,7 +394,7 @@ namespace Withmono.Sdk.Tests.WhatsAppPayments
             request.ShouldHaveJsonBody("""
                 {
                     "phone": "2349136923755",
-                    "bvn": "12X4X67X9X1",
+                    "bvn": "12345678901",
                     "fund_beneficiary": {
                         "name": "MARY JANE",
                         "nip_code": "000013",
@@ -406,8 +409,7 @@ namespace Withmono.Sdk.Tests.WhatsAppPayments
                         "schedule": {
                             "period": "week",
                             "interval": 1,
-                            "start_date": "2026-01-01",
-                            "end_date": "2026-01-02"
+                            "start_date": "2026-01-01"
                         }
                     }
                 }
@@ -440,6 +442,27 @@ namespace Withmono.Sdk.Tests.WhatsAppPayments
                 """);
             response.StatusCode.ShouldBe(HttpStatusCode.Accepted);
             response.Data.ShouldNotBeNull().RedirectUrl.ShouldNotBeNull();
+        }
+
+        [Theory]
+        [InlineData("phone")]
+        [InlineData("fund_beneficiary")]
+        public async Task LinkAsync_rejects_a_missing_required_field(string wireName)
+        {
+            var (client, http) = MonoTestClient.Create();
+            var request = new LinkRequest
+            {
+                Phone = wireName == "phone" ? null : "2349136923755",
+                FundBeneficiary = wireName == "fund_beneficiary"
+                    ? null
+                    : new LinkFundBeneficiary { Name = "MARY JANE", NipCode = "000013", AccountNumber = "0123456789" },
+            };
+
+            var ex = await Should.ThrowAsync<ArgumentException>(() => client.WhatsAppPayments.LinkAsync(request));
+
+            ex.Message.ShouldStartWith($"{wireName} is required.");
+            ex.ParamName.ShouldBe("request");
+            http.Requests.ShouldBeEmpty();
         }
 
         [Fact]
@@ -483,6 +506,19 @@ namespace Withmono.Sdk.Tests.WhatsAppPayments
 
             var ex = await Should.ThrowAsync<ArgumentNullException>(() => client.WhatsAppPayments.UnlinkAsync(null!));
 
+            ex.ParamName.ShouldBe("request");
+            http.Requests.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task UnlinkAsync_rejects_a_missing_id()
+        {
+            var (client, http) = MonoTestClient.Create();
+
+            var ex = await Should.ThrowAsync<ArgumentException>(
+                () => client.WhatsAppPayments.UnlinkAsync(new UnlinkRequest()));
+
+            ex.Message.ShouldStartWith("id is required.");
             ex.ParamName.ShouldBe("request");
             http.Requests.ShouldBeEmpty();
         }
@@ -559,6 +595,21 @@ namespace Withmono.Sdk.Tests.WhatsAppPayments
             http.Requests[1].PathAndQuery.ShouldBe("/owo/v1/fund-requests?limit=3&offset=3");
         }
 
+        [Fact]
+        public async Task AllFundRequestsAsync_sends_every_query_parameter()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(AllFundRequestsJson);
+
+            await client.WhatsAppPayments.AllFundRequestsAsync(
+                new AllFundRequestsQuery { Limit = 3, Phone = "2349136923755", Offset = 6 });
+
+            var request = http.SingleRequest;
+            request.Method.ShouldBe(HttpMethod.Get);
+            request.PathAndQuery.ShouldBe("/owo/v1/fund-requests?limit=3&phone=2349136923755&offset=6");
+            request.Body.ShouldBeNull();
+        }
+
         // ---- Get Funding Request By ID ----
 
         [Fact]
@@ -593,6 +644,17 @@ namespace Withmono.Sdk.Tests.WhatsAppPayments
             schedule.EndDate.ShouldBe("2026-01-02T22:59:59.999Z");
             data.AdditionalProperties.ShouldBeEmpty();
             response.DeserializationWarnings.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task GetFundingRequestByIdAsync_escapes_the_id()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(GetFundingRequestByIdJson);
+
+            await client.WhatsAppPayments.GetFundingRequestByIdAsync("frq/1#x");
+
+            http.SingleRequest.PathAndQuery.ShouldBe("/owo/v1/fund-requests/frq%2F1%23x");
         }
 
         [Theory]
@@ -700,13 +762,46 @@ namespace Withmono.Sdk.Tests.WhatsAppPayments
 
             var ex = await Should.ThrowAsync<MonoValidationException>(
                 () => client.WhatsAppPayments.InitiateOneTimeFundRequestAsync(
-                    new InitiateOneTimeFundRequestRequest { Phone = "2349136923755", Reference = "x", Amount = 20000m, Currency = "NGN" }));
+                    new InitiateOneTimeFundRequestRequest
+                    {
+                        Phone = "2349136923755",
+                        Reference = "x",
+                        Amount = 20000m,
+                        Currency = "NGN",
+                        Description = "Single Fund Request",
+                    }));
 
             ex.ApiMessage.ShouldBe("Invalid payload");
             ex.Status.ShouldBe("error");
             var errors = ex.Json.ShouldNotBeNull()["errors"].ShouldBeOfType<JArray>();
             errors[0].Value<string>("field").ShouldBe("reference");
             http.Requests.Count.ShouldBe(1);
+        }
+
+        [Theory]
+        [InlineData("phone")]
+        [InlineData("reference")]
+        [InlineData("amount")]
+        [InlineData("currency")]
+        [InlineData("description")]
+        public async Task InitiateOneTimeFundRequestAsync_rejects_a_missing_required_field(string wireName)
+        {
+            var (client, http) = MonoTestClient.Create();
+            var request = new InitiateOneTimeFundRequestRequest
+            {
+                Phone = wireName == "phone" ? null : "234",
+                Reference = wireName == "reference" ? null : "ref00001",
+                Amount = wireName == "amount" ? null : 1m,
+                Currency = wireName == "currency" ? null : "NGN",
+                Description = wireName == "description" ? null : "Rent",
+            };
+
+            var ex = await Should.ThrowAsync<ArgumentException>(
+                () => client.WhatsAppPayments.InitiateOneTimeFundRequestAsync(request));
+
+            ex.Message.ShouldStartWith($"{wireName} is required.");
+            ex.ParamName.ShouldBe("request");
+            http.Requests.ShouldBeEmpty();
         }
 
         // ---- Initiate Recurring Fund Request ----
@@ -771,20 +866,17 @@ namespace Withmono.Sdk.Tests.WhatsAppPayments
             {
                 Phone = "2349136923755",
                 Reference = "nlEhET3XhI9A",
+                Description = "Weekly savings top-up",
                 Amount = 67877m,
                 Currency = "NGN",
-                Schedule = new WhatsAppPaymentsSchedule { Period = "month", Interval = 2, StartDate = "2025-09-01T00:00:00Z" },
+                Schedule = new WhatsAppPaymentsSchedule { Period = "month", Interval = 2, StartDate = "2026-01-01" },
             });
 
-            http.SingleRequest.ShouldHaveJsonBody("""
-                {
-                  "phone": "2349136923755",
-                  "reference": "nlEhET3XhI9A",
-                  "type": "recurring",
-                  "amount": 67877,
-                  "currency": "NGN",
-                  "schedule": { "period": "month", "interval": 2, "start_date": "2025-09-01T00:00:00Z" }
-                }
+            var request = http.SingleRequest;
+            request.Method.ShouldBe(HttpMethod.Post);
+            request.PathAndQuery.ShouldBe("/owo/v1/fund-requests");
+            request.ShouldHaveJsonBody("""
+                {"phone": "2349136923755", "reference": "nlEhET3XhI9A", "type": "recurring", "description": "Weekly savings top-up", "amount": 67877, "currency": "NGN", "schedule": {"period": "month", "interval": 2, "start_date": "2026-01-01"}}
                 """);
         }
 
@@ -798,6 +890,75 @@ namespace Withmono.Sdk.Tests.WhatsAppPayments
 
             ex.ParamName.ShouldBe("request");
             http.Requests.ShouldBeEmpty();
+        }
+
+        [Theory]
+        [InlineData("phone")]
+        [InlineData("reference")]
+        [InlineData("amount")]
+        [InlineData("currency")]
+        [InlineData("schedule")]
+        [InlineData("description")]
+        public async Task InitiateRecurringFundRequestAsync_rejects_a_missing_required_field(string wireName)
+        {
+            var (client, http) = MonoTestClient.Create();
+            var request = new InitiateRecurringFundRequestRequest
+            {
+                Phone = wireName == "phone" ? null : "234",
+                Reference = wireName == "reference" ? null : "ref00001",
+                Amount = wireName == "amount" ? null : 1m,
+                Currency = wireName == "currency" ? null : "NGN",
+                Schedule = wireName == "schedule"
+                    ? null
+                    : new WhatsAppPaymentsSchedule { Period = "month", Interval = 1, StartDate = "2026-01-01" },
+                Description = wireName == "description" ? null : "Rent",
+            };
+
+            var ex = await Should.ThrowAsync<ArgumentException>(
+                () => client.WhatsAppPayments.InitiateRecurringFundRequestAsync(request));
+
+            ex.Message.ShouldStartWith($"{wireName} is required.");
+            ex.ParamName.ShouldBe("request");
+            http.Requests.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task FundRequests_send_distinct_types_to_the_same_path()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(InitiateOneTimeFundRequestJson);
+            http.EnqueueJson(InitiateRecurringFundRequestJson);
+
+            await client.WhatsAppPayments.InitiateOneTimeFundRequestAsync(new InitiateOneTimeFundRequestRequest
+            {
+                Phone = "234",
+                Reference = "ref00001",
+                Amount = 1m,
+                Currency = "NGN",
+                Description = "Rent",
+            });
+            await client.WhatsAppPayments.InitiateRecurringFundRequestAsync(new InitiateRecurringFundRequestRequest
+            {
+                Phone = "234",
+                Reference = "ref00002",
+                Amount = 1m,
+                Currency = "NGN",
+                Description = "Rent",
+                Schedule = new WhatsAppPaymentsSchedule { Period = "month", Interval = 1, StartDate = "2026-01-01" },
+            });
+
+            http.Requests.Count.ShouldBe(2);
+            var oneTime = http.Requests[0];
+            var recurring = http.Requests[1];
+            oneTime.Method.ShouldBe(HttpMethod.Post);
+            recurring.Method.ShouldBe(HttpMethod.Post);
+            oneTime.PathAndQuery.ShouldBe("/owo/v1/fund-requests");
+            recurring.PathAndQuery.ShouldBe("/owo/v1/fund-requests");
+            var oneTimeBody = oneTime.JsonBody.ShouldBeOfType<JObject>();
+            var recurringBody = recurring.JsonBody.ShouldBeOfType<JObject>();
+            oneTimeBody.Value<string>("type").ShouldBe("onetime");
+            recurringBody.Value<string>("type").ShouldBe("recurring");
+            oneTimeBody.ContainsKey("schedule").ShouldBeFalse();
         }
 
         // ---- All Fund Request Payments ----
@@ -848,6 +1009,23 @@ namespace Withmono.Sdk.Tests.WhatsAppPayments
             http.SingleRequest.PathAndQuery.ShouldBe("/owo/v1/fund-requests/a%2Fb/payments?limit=50&offset=100");
         }
 
+        [Fact]
+        public async Task AllFundRequestPaymentsAsync_sends_the_golden_pagination()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(AllFundRequestPaymentsJson);
+            http.EnqueueJson(AllFundRequestPaymentsJson);
+
+            await client.WhatsAppPayments.AllFundRequestPaymentsAsync(
+                "frq_cC2qG3bGLjit", new AllFundRequestPaymentsQuery { Limit = 20, Offset = 40 });
+            await client.WhatsAppPayments.AllFundRequestPaymentsAsync("frq/1", new AllFundRequestPaymentsQuery { Limit = 5 });
+
+            http.Requests[0].Method.ShouldBe(HttpMethod.Get);
+            http.Requests[0].PathAndQuery.ShouldBe("/owo/v1/fund-requests/frq_cC2qG3bGLjit/payments?limit=20&offset=40");
+            http.Requests[0].Body.ShouldBeNull();
+            http.Requests[1].PathAndQuery.ShouldBe("/owo/v1/fund-requests/frq%2F1/payments?limit=5");
+        }
+
         [Theory]
         [InlineData(null)]
         [InlineData("")]
@@ -894,6 +1072,17 @@ namespace Withmono.Sdk.Tests.WhatsAppPayments
             response.DeserializationWarnings.ShouldBeEmpty();
         }
 
+        [Fact]
+        public async Task GetASpecificPaymentDetailAsync_escapes_both_ids()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(GetASpecificPaymentDetailJson);
+
+            await client.WhatsAppPayments.GetASpecificPaymentDetailAsync("frq/1", "tx 2");
+
+            http.SingleRequest.PathAndQuery.ShouldBe("/owo/v1/fund-requests/frq%2F1/payments/tx%202");
+        }
+
         [Theory]
         [InlineData(null, "tx_1", "fundRequestId")]
         [InlineData("", "tx_1", "fundRequestId")]
@@ -919,11 +1108,11 @@ namespace Withmono.Sdk.Tests.WhatsAppPayments
             var (client, http) = MonoTestClient.Create();
             http.EnqueueJson(CheckUserStatusJson);
 
-            var response = await client.WhatsAppPayments.CheckUserStatusAsync(new CheckUserStatusQuery { Phone = "9136923755" });
+            var response = await client.WhatsAppPayments.CheckUserStatusAsync(new CheckUserStatusQuery { Phone = "2349136923755" });
 
             var request = http.SingleRequest;
             request.Method.ShouldBe(HttpMethod.Get);
-            request.PathAndQuery.ShouldBe("/owo/v1/users/status?phone=9136923755");
+            request.PathAndQuery.ShouldBe("/owo/v1/users/status?phone=2349136923755");
             request.Header("mono-sec-key").ShouldBe(MonoTestClient.SecretKey);
             request.Body.ShouldBeNull();
 
@@ -937,14 +1126,27 @@ namespace Withmono.Sdk.Tests.WhatsAppPayments
         }
 
         [Fact]
-        public async Task CheckUserStatusAsync_sends_no_query_when_none_is_given()
+        public async Task CheckUserStatusAsync_rejects_a_null_query()
         {
             var (client, http) = MonoTestClient.Create();
-            http.EnqueueJson(CheckUserStatusJson);
 
-            await client.WhatsAppPayments.CheckUserStatusAsync();
+            var ex = await Should.ThrowAsync<ArgumentNullException>(() => client.WhatsAppPayments.CheckUserStatusAsync(null!));
 
-            http.SingleRequest.PathAndQuery.ShouldBe("/owo/v1/users/status");
+            ex.ParamName.ShouldBe("query");
+            http.Requests.ShouldBeEmpty();
+        }
+
+        [Fact]
+        public async Task CheckUserStatusAsync_rejects_a_missing_phone()
+        {
+            var (client, http) = MonoTestClient.Create();
+
+            var ex = await Should.ThrowAsync<ArgumentException>(
+                () => client.WhatsAppPayments.CheckUserStatusAsync(new CheckUserStatusQuery()));
+
+            ex.Message.ShouldStartWith("phone is required.");
+            ex.ParamName.ShouldBe("query");
+            http.Requests.ShouldBeEmpty();
         }
     }
 }

@@ -16,7 +16,7 @@ namespace Withmono.Sdk.Models.WhatsAppPayments
         [JsonProperty("reference")]
         public string? Reference { get; set; }
 
-        /// <summary>A brief description of the payment (the integration guide marks it required).</summary>
+        /// <summary>Required. A brief description of the payment.</summary>
         [JsonProperty("description")]
         public string? Description { get; set; }
 

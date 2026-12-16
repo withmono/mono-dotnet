@@ -51,6 +51,8 @@ namespace Withmono.Sdk.WhatsAppPayments
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
+            MonoPath.Required(request.Phone, "phone", nameof(request));
+            MonoPath.Required(request.FundBeneficiary, "fund_beneficiary", nameof(request));
             var httpRequest = MonoRequest.Post("/owo/v1/beneficiaries/link").WithBody(request);
             return _transport.SendAsync<LinkData>(httpRequest, options, cancellationToken);
         }
@@ -62,6 +64,7 @@ namespace Withmono.Sdk.WhatsAppPayments
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
+            MonoPath.Required(request.Id, "id", nameof(request));
             var httpRequest = MonoRequest.Post("/owo/v1/beneficiaries/unlink").WithBody(request);
             return _transport.SendAsync<JToken>(httpRequest, options, cancellationToken);
         }
@@ -101,6 +104,11 @@ namespace Withmono.Sdk.WhatsAppPayments
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
+            MonoPath.Required(request.Phone, "phone", nameof(request));
+            MonoPath.Required(request.Reference, "reference", nameof(request));
+            MonoPath.Required(request.Amount, "amount", nameof(request));
+            MonoPath.Required(request.Currency, "currency", nameof(request));
+            MonoPath.Required(request.Description, "description", nameof(request));
             var httpRequest = MonoRequest.Post("/owo/v1/fund-requests").WithBody(request);
             return _transport.SendAsync<InitiateOneTimeFundRequestData>(httpRequest, options, cancellationToken);
         }
@@ -112,6 +120,12 @@ namespace Withmono.Sdk.WhatsAppPayments
             CancellationToken cancellationToken = default)
         {
             MonoPath.NotNull(request, nameof(request));
+            MonoPath.Required(request.Phone, "phone", nameof(request));
+            MonoPath.Required(request.Reference, "reference", nameof(request));
+            MonoPath.Required(request.Amount, "amount", nameof(request));
+            MonoPath.Required(request.Currency, "currency", nameof(request));
+            MonoPath.Required(request.Schedule, "schedule", nameof(request));
+            MonoPath.Required(request.Description, "description", nameof(request));
             var httpRequest = MonoRequest.Post("/owo/v1/fund-requests").WithBody(request);
             return _transport.SendAsync<InitiateRecurringFundRequestData>(httpRequest, options, cancellationToken);
         }
@@ -148,12 +162,14 @@ namespace Withmono.Sdk.WhatsAppPayments
 
         /// <inheritdoc/>
         public Task<MonoResponse<CheckUserStatusData>> CheckUserStatusAsync(
-            CheckUserStatusQuery? query = null,
+            CheckUserStatusQuery query,
             RequestOptions? options = null,
             CancellationToken cancellationToken = default)
         {
+            MonoPath.NotNull(query, nameof(query));
+            MonoPath.Required(query.Phone, "phone", nameof(query));
             var httpRequest = MonoRequest.Get("/owo/v1/users/status")
-                .WithQuery("phone", query?.Phone);
+                .WithQuery("phone", query.Phone);
             return _transport.SendAsync<CheckUserStatusData>(httpRequest, options, cancellationToken);
         }
     }

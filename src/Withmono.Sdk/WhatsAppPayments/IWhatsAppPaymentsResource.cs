@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -52,6 +53,7 @@ namespace Withmono.Sdk.WhatsAppPayments
         /// <param name="request">The user's phone number, destination account and optional initial fund request.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="ArgumentException">phone or fund_beneficiary is null.</exception>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<LinkData>> LinkAsync(
             LinkRequest request,
@@ -70,6 +72,7 @@ namespace Withmono.Sdk.WhatsAppPayments
         /// <param name="request">The id of the beneficiary to unlink.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="ArgumentException">id is null.</exception>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<JToken>> UnlinkAsync(
             UnlinkRequest request,
@@ -111,6 +114,7 @@ namespace Withmono.Sdk.WhatsAppPayments
         /// <param name="request">The fund request details. The amount is in kobo.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="ArgumentException">phone, reference, amount, currency or description is null.</exception>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<InitiateOneTimeFundRequestData>> InitiateOneTimeFundRequestAsync(
             InitiateOneTimeFundRequestRequest request,
@@ -126,6 +130,7 @@ namespace Withmono.Sdk.WhatsAppPayments
         /// <param name="request">The fund request details and schedule. The amount is in kobo.</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="ArgumentException">phone, reference, amount, currency, schedule or description is null.</exception>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<InitiateRecurringFundRequestData>> InitiateRecurringFundRequestAsync(
             InitiateRecurringFundRequestRequest request,
@@ -164,15 +169,17 @@ namespace Withmono.Sdk.WhatsAppPayments
 
         /// <summary>
         /// Check User Status: checks whether a phone number is associated with an Owo account and returns the
-        /// account's current status. Call it before initiating any other action for a user.
+        /// account's current status. Call it before initiating any other action for a user. A status of
+        /// <c>not_found</c> or <c>pending_activation</c> means <see cref="LinkAsync"/> expects <c>bvn</c>.
         /// <para><c>GET /owo/v1/users/status</c> - https://docs.mono.co/api/whatsapp-payment/user</para>
         /// </summary>
-        /// <param name="query">The phone number to check.</param>
+        /// <param name="query">Required. The phone number to check (<c>phone</c>).</param>
         /// <param name="options">Optional per-call settings.</param>
         /// <param name="cancellationToken">Cancels the call.</param>
+        /// <exception cref="ArgumentException">query is null, or query.Phone is null.</exception>
         /// <exception cref="MonoApiException">Mono returned an error.</exception>
         Task<MonoResponse<CheckUserStatusData>> CheckUserStatusAsync(
-            CheckUserStatusQuery? query = null,
+            CheckUserStatusQuery query,
             RequestOptions? options = null,
             CancellationToken cancellationToken = default);
     }

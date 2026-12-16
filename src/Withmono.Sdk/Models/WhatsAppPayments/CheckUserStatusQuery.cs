@@ -7,7 +7,7 @@ namespace Withmono.Sdk.Models.WhatsAppPayments
     public sealed class CheckUserStatusQuery
     {
         /// <summary>
-        /// The user's phone number in the 234 format, without the leading +. The integration guide marks it
+        /// Required. The user's phone number in the 234 format, without the leading +. The integration guide marks it
         /// required.
         /// </summary>
         public string? Phone { get; set; }
