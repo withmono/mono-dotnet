@@ -20,16 +20,22 @@ namespace Withmono.Sdk.Http
             Converters = { new PlainDecimalConverter() },
         };
 
+        // Declare it after RequestSettings: static fields are initialised in source order.
+        private static readonly JsonSerializer RequestSerializer = JsonSerializer.Create(RequestSettings);
+
         private static readonly IContractResolver ResponseContractResolver = new NullTokenContractResolver();
 
         // response_code wins over the Partners API's camelCase responseCode when both are present.
         private static readonly string[] ResponseCodeKeys = { "response_code", "responseCode" };
 
         /// <summary>
-        /// Serializes a request body, omitting null properties. Whole decimals are written without a
-        /// fraction (<c>20000</c>, not <c>20000.0</c>) so minor-unit amounts reach Mono as integers.
+        /// Serializes a request body, omitting null properties. Whole decimals are written without a fraction
+        /// (<c>20000</c>, not <c>20000.0</c>) so minor-unit amounts reach Mono as integers.
+        /// An AdditionalProperties entry with the same name as a declared property replaces it, so each key is
+        /// written once (the extra value wins, as options["body"] does in the Python SDK).
         /// </summary>
-        public static string Serialize(object value) => JsonConvert.SerializeObject(value, RequestSettings);
+        public static string Serialize(object value) =>
+            JToken.FromObject(value, RequestSerializer).ToString(Formatting.None);
 
         /// <summary>
         /// Parses JSON without rewriting it: date-looking strings stay strings and decimals keep their digits.

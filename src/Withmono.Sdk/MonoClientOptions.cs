@@ -14,8 +14,11 @@ namespace Withmono.Sdk
         /// <summary>The default Mono API base URL. Sandbox and production share this host; the key selects the environment.</summary>
         public const string DefaultBaseUrl = "https://api.withmono.com";
 
-        /// <summary>The default per-request timeout (60 seconds).</summary>
-        public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(60);
+        /// <summary>The default per-request timeout (30 seconds).</summary>
+        public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(30);
+
+        /// <summary>The environment variable read when <see cref="SecretKey"/> is null, empty or whitespace.</summary>
+        public const string SecretKeyEnvironmentVariable = "MONO_SEC_KEY";
 
         /// <summary>Creates options with no secret key set.</summary>
         public MonoClientOptions()
@@ -29,7 +32,7 @@ namespace Withmono.Sdk
             SecretKey = secretKey;
         }
 
-        /// <summary>Your Mono app's secret key, sent as the <c>mono-sec-key</c> header. Required.</summary>
+        /// <summary>Your Mono app's secret key, sent as the <c>mono-sec-key</c> header. When null, empty or whitespace, the <c>MONO_SEC_KEY</c> environment variable is used.</summary>
         public string SecretKey { get; set; } = string.Empty;
 
         /// <summary>The API base URL. Defaults to <see cref="DefaultBaseUrl"/>; override it for tests or proxies.</summary>
@@ -50,15 +53,19 @@ namespace Withmono.Sdk
         }
 
         /// <summary>Validates the options and returns a private, normalised copy.</summary>
-        internal MonoClientOptions ValidatedCopy()
+        internal MonoClientOptions ValidatedCopy() =>
+            ValidatedCopy(Environment.GetEnvironmentVariable(SecretKeyEnvironmentVariable));
+
+        /// <summary>For tests: <paramref name="environmentSecretKey"/> stands in for the MONO_SEC_KEY variable.</summary>
+        internal MonoClientOptions ValidatedCopy(string? environmentSecretKey)
         {
-            ValidateSecretKey(SecretKey);
+            var secretKey = ResolveSecretKey(SecretKey, environmentSecretKey);
             ValidateBaseUrl(BaseUrl);
             ValidateTimeout(Timeout, nameof(Timeout));
 
             return new MonoClientOptions
             {
-                SecretKey = SecretKey.Trim(),
+                SecretKey = secretKey,
                 BaseUrl = BaseUrl.Trim().TrimEnd('/'),
                 Timeout = Timeout,
             };
@@ -78,27 +85,41 @@ namespace Withmono.Sdk
             }
         }
 
-        private static void ValidateSecretKey(string secretKey)
+        // The configured key, else MONO_SEC_KEY. Each is trimmed; a blank value counts as missing.
+        // These messages must never include the key itself.
+        private static string ResolveSecretKey(string? configured, string? fromEnvironment)
         {
-            // These messages must never include the key itself.
-            if (secretKey == null)
+            foreach (var candidate in new[] { configured, fromEnvironment })
             {
-                throw new ArgumentNullException(nameof(SecretKey), "A Mono secret key is required.");
-            }
-
-            if (string.IsNullOrWhiteSpace(secretKey))
-            {
-                throw new ArgumentException("A Mono secret key is required.", nameof(SecretKey));
-            }
-
-            // A control character (e.g. CR/LF) could inject extra headers next to mono-sec-key.
-            foreach (var character in secretKey)
-            {
-                if (char.IsControl(character))
+                if (candidate == null)
                 {
-                    throw new ArgumentException("The Mono secret key contains invalid control characters.", nameof(SecretKey));
+                    continue;
                 }
+
+                var key = candidate.Trim();
+                if (key.Length == 0)
+                {
+                    continue;
+                }
+
+                foreach (var character in key)
+                {
+                    // Printable ASCII only: a control character (e.g. CR/LF) could inject extra headers.
+                    if (character < 0x20 || character > 0x7E)
+                    {
+                        throw new ArgumentException(
+                            "The Mono secret key contains a control, non-printable or non-ASCII character. "
+                            + "Check the value for stray line breaks or copy/paste damage.",
+                            nameof(SecretKey));
+                    }
+                }
+
+                return key;
             }
+
+            throw new ArgumentException(
+                "No Mono secret key provided. Set MonoClientOptions.SecretKey or the MONO_SEC_KEY environment variable.",
+                nameof(SecretKey));
         }
 
         private static void ValidateBaseUrl(string baseUrl)

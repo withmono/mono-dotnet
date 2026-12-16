@@ -37,6 +37,12 @@ namespace Withmono.Sdk
         // it releases the HttpClient only when the transport created it.
         private readonly MonoTransport? _httpTransport;
 
+        /// <summary>Creates a client with default options and the key from the <c>MONO_SEC_KEY</c> environment variable.</summary>
+        public MonoClient()
+            : this(new MonoClientOptions())
+        {
+        }
+
         /// <summary>Creates a client with default options.</summary>
         /// <param name="secretKey">Your Mono app's secret key.</param>
         public MonoClient(string secretKey)
@@ -56,7 +62,9 @@ namespace Withmono.Sdk
         /// <c>IHttpClientFactory</c>). The SDK does not modify or dispose it: its <c>BaseAddress</c> and default
         /// headers are left alone, and requests use absolute URIs with per-request headers. Note that the
         /// <see cref="HttpClient.Timeout"/> of the supplied client still applies in addition to
-        /// <see cref="MonoClientOptions.Timeout"/>.
+        /// <see cref="MonoClientOptions.Timeout"/>. Configure the supplied client not to follow redirects
+        /// (<c>AllowAutoRedirect = false</c> on its handler). Otherwise a redirect would re-send the
+        /// <c>mono-sec-key</c> header to another host.
         /// </summary>
         /// <param name="options">The client options. They are copied; later changes have no effect.</param>
         /// <param name="httpClient">The HTTP client to send requests with.</param>
@@ -137,10 +145,14 @@ namespace Withmono.Sdk
             return (options ?? throw new ArgumentNullException(nameof(options))).ValidatedCopy();
         }
 
+        /// <summary>The handler of the SDK-owned client. Redirects are never followed: a redirect would
+        /// re-send the mono-sec-key header to the new host, and can turn a POST into a GET.</summary>
+        internal static HttpMessageHandler CreateHandler() => new HttpClientHandler { AllowAutoRedirect = false };
+
         private static HttpClient CreateHttpClient()
         {
             // The transport enforces the timeout per request, so the client's own must not cut in first.
-            return new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
+            return new HttpClient(CreateHandler()) { Timeout = Timeout.InfiniteTimeSpan };
         }
     }
 }

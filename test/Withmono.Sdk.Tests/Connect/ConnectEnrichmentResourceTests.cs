@@ -692,7 +692,7 @@ namespace Withmono.Sdk.Tests.Connect
             request.Header("mono-sec-key").ShouldBe(MonoTestClient.SecretKey);
             request.Header("Content-Type").ShouldNotBeNull().ShouldStartWith("multipart/form-data; boundary=");
             var body = request.Body.ShouldNotBeNull();
-            body.ShouldContain("name=transactions; filename=transactions.csv");
+            body.ShouldContain("name=\"transactions\"; filename=\"transactions.csv\"");
             body.ShouldContain("Content-Type: text/csv");
             body.ShouldContain("1,debit,VIA GTWORLD ZAKAT");
             stream.CanRead.ShouldBeTrue();
@@ -844,7 +844,7 @@ namespace Withmono.Sdk.Tests.Connect
             request.Header("mono-sec-key").ShouldBe(MonoTestClient.SecretKey);
             request.Header("Content-Type").ShouldNotBeNull().ShouldStartWith("multipart/form-data; boundary=");
             var body = request.Body.ShouldNotBeNull();
-            body.ShouldContain("name=transactions; filename=transactions.csv");
+            body.ShouldContain("name=\"transactions\"; filename=\"transactions.csv\"");
             body.ShouldContain("Content-Type: text/csv");
             body.ShouldContain("1,debit,VIA GTWORLD ZAKAT");
 

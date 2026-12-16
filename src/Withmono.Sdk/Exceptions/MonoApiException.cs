@@ -41,11 +41,17 @@ namespace Withmono.Sdk
             }
         }
 
+        internal const string Redacted = "[redacted]";
+        private string? _message;
+
+        /// <inheritdoc/>
+        public override string Message => _message ?? base.Message;
+
         /// <summary>The HTTP status code.</summary>
         public HttpStatusCode StatusCode { get; }
 
         /// <summary>The <c>message</c> returned by Mono, or null when the body had none.</summary>
-        public string? ApiMessage { get; }
+        public string? ApiMessage { get; private set; }
 
         /// <summary>The <c>status</c> string returned by Mono (usually <c>failed</c>), or null.</summary>
         public string? Status { get; }
@@ -65,6 +71,20 @@ namespace Withmono.Sdk
 
         /// <summary>The response headers (case-insensitive names).</summary>
         public IReadOnlyDictionary<string, string> Headers { get; }
+
+        /// <summary>Replaces the secret key in <see cref="Message"/> and <see cref="ApiMessage"/> with "[redacted]".
+        /// <see cref="RawBody"/> and <see cref="Json"/> keep the body exactly as received.</summary>
+        internal MonoApiException RedactSecret(string secretKey)
+        {
+            if (string.IsNullOrEmpty(secretKey))
+            {
+                return this;
+            }
+
+            _message = base.Message.Replace(secretKey, Redacted);
+            ApiMessage = ApiMessage?.Replace(secretKey, Redacted);
+            return this;
+        }
 
         /// <summary>Creates the most specific exception type for an HTTP status.</summary>
         internal static MonoApiException FromResponse(

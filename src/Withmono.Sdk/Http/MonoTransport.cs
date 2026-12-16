@@ -41,7 +41,7 @@ namespace Withmono.Sdk.Http
         private readonly string _baseUrl;
         private readonly TimeSpan _defaultTimeout;
 
-        /// <param name="options">Options already validated with <see cref="MonoClientOptions.ValidatedCopy"/>.</param>
+        /// <param name="options">Options already validated with <see cref="MonoClientOptions.ValidatedCopy()"/>.</param>
         /// <param name="httpClient">The client to send with.</param>
         /// <param name="ownsHttpClient">Whether <see cref="Dispose"/> disposes <paramref name="httpClient"/>.</param>
         public MonoTransport(MonoClientOptions options, HttpClient httpClient, bool ownsHttpClient)
@@ -60,7 +60,7 @@ namespace Withmono.Sdk.Http
             var rawBody = DecodeBody(response.Body);
             if (!response.IsSuccess)
             {
-                throw MonoApiException.FromResponse(response.StatusCode, rawBody, response.Headers);
+                throw MonoApiException.FromResponse(response.StatusCode, rawBody, response.Headers).RedactSecret(_secretKey);
             }
 
             return BuildResponse<T>(response.StatusCode, response.Headers, rawBody, request.EnvelopeMode);
@@ -73,7 +73,8 @@ namespace Withmono.Sdk.Http
             if (!response.IsSuccess)
             {
                 // Errors are JSON even on file endpoints, so only an error body is decoded as text.
-                throw MonoApiException.FromResponse(response.StatusCode, DecodeBody(response.Body), response.Headers);
+                throw MonoApiException.FromResponse(response.StatusCode, DecodeBody(response.Body), response.Headers)
+                    .RedactSecret(_secretKey);
             }
 
             return new MonoFileResponse(
@@ -191,11 +192,14 @@ namespace Withmono.Sdk.Http
                 }
                 catch (HttpRequestException ex)
                 {
-                    throw new MonoNetworkException("The request to Mono failed: " + ex.Message, ex);
+                    throw new MonoNetworkException(
+                        "The request to Mono failed: " + ex.Message.Replace(_secretKey, MonoApiException.Redacted), ex);
                 }
                 catch (IOException ex)
                 {
-                    throw new MonoNetworkException("The response from Mono could not be read: " + ex.Message, ex);
+                    throw new MonoNetworkException(
+                        "The response from Mono could not be read: " + ex.Message.Replace(_secretKey, MonoApiException.Redacted),
+                        ex);
                 }
             }
         }
@@ -347,23 +351,33 @@ namespace Withmono.Sdk.Http
             var multipart = new MultipartFormDataContent();
             foreach (var field in request.FormFields)
             {
-                multipart.Add(new StringContent(field.Value, Encoding.UTF8), field.Key);
+                var fieldContent = new StringContent(field.Value, Encoding.UTF8);
+                fieldContent.Headers.ContentDisposition = new ContentDispositionHeaderValue("form-data") { Name = Quote(field.Key) };
+                multipart.Add(fieldContent);
             }
 
             foreach (var part in request.Files)
             {
                 var file = part.Value;
                 var fileContent = new LeaveOpenStreamContent(file.Content);
+                // Quoted, as the Python SDK sends it; this is the form Mono's sandbox accepted.
+                fileContent.Headers.ContentDisposition = new ContentDispositionHeaderValue("form-data")
+                {
+                    Name = Quote(part.Key),
+                    FileName = Quote(file.FileName),
+                };
                 if (MediaTypeHeaderValue.TryParse(file.ContentType, out var mediaType))
                 {
                     fileContent.Headers.ContentType = mediaType;
                 }
 
-                multipart.Add(fileContent, part.Key, file.FileName);
+                multipart.Add(fileContent);
             }
 
             return multipart;
         }
+
+        private static string Quote(string value) => "\"" + value + "\"";
 
         /// <summary>Replaces a request header. A null value leaves the header untouched.</summary>
         private static void SetHeader(HttpRequestMessage message, string name, string? value)

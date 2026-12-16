@@ -249,9 +249,10 @@ namespace Withmono.Sdk.Tests.Http
             var recorded = http.SingleRequest;
             recorded.Header("Content-Type").ShouldNotBeNull().ShouldStartWith("multipart/form-data; boundary=");
             var body = recorded.Body.ShouldNotBeNull();
-            body.ShouldContain("name=note");
+            body.ShouldContain("name=\"note\"");
             body.ShouldContain("hello");
-            body.ShouldContain("name=file; filename=transactions.csv");
+            body.ShouldContain("name=\"file\"; filename=\"transactions.csv\"");
+            body.ShouldNotContain("filename*");
             body.ShouldContain("Content-Type: text/csv");
             body.ShouldContain("debit,POS purchase");
             stream.CanRead.ShouldBeTrue();
@@ -312,16 +313,77 @@ namespace Withmono.Sdk.Tests.Http
             http.Requests.ShouldBeEmpty();
         }
 
-        [Fact]
-        public async Task A_request_is_sent_exactly_once_even_when_it_fails()
+        [Theory]
+        [InlineData("POST", false)]
+        [InlineData("PUT", false)]
+        [InlineData("PATCH", false)]
+        [InlineData("DELETE", false)]
+        [InlineData("POST", true)]
+        [InlineData("PUT", true)]
+        [InlineData("PATCH", true)]
+        [InlineData("DELETE", true)]
+        public async Task A_request_is_sent_exactly_once_even_when_it_fails(string method, bool timesOut)
         {
-            var (client, http) = MonoTestClient.Create();
-            http.Enqueue(System.Net.HttpStatusCode.ServiceUnavailable).EnqueueJson(Ok);
+            var (client, http) = MonoTestClient.Create(o => o.Timeout = TimeSpan.FromMilliseconds(50));
+            if (timesOut)
+            {
+                http.EnqueueNeverCompletes();
+            }
+            else
+            {
+                http.Enqueue(System.Net.HttpStatusCode.ServiceUnavailable);
+            }
 
-            await Should.ThrowAsync<MonoServerException>(
-                () => client.Transport.SendAsync<JToken>(MonoRequest.Post("/v3/payments/mandates/m1/debit"), null, default));
+            http.EnqueueJson(Ok);
+            const string path = "/v3/payments/mandates/m1/debit";
+            var request = method switch
+            {
+                "POST" => MonoRequest.Post(path),
+                "PUT" => MonoRequest.Put(path),
+                "PATCH" => MonoRequest.Patch(path),
+                _ => MonoRequest.Delete(path),
+            };
+
+            if (timesOut)
+            {
+                await Should.ThrowAsync<MonoTimeoutException>(() => client.Transport.SendAsync<JToken>(request, null, default));
+            }
+            else
+            {
+                await Should.ThrowAsync<MonoServerException>(() => client.Transport.SendAsync<JToken>(request, null, default));
+            }
 
             http.Requests.Count.ShouldBe(1);
+            http.SingleRequest.Method.Method.ShouldBe(method);
+        }
+
+        [Fact]
+        public async Task An_additional_property_replaces_a_declared_property_of_the_same_name()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(Ok);
+            var request = new Models.Lookup.CreditHistoryRequest { Bvn = "12345678901" };
+            request.AdditionalProperties["bvn"] = "22227777222";
+
+            await client.Lookup.CreditHistoryAsync("xds", request);
+
+            http.SingleRequest.Body.ShouldBe("""{"bvn":"22227777222"}""");
+        }
+
+        [Fact]
+        public async Task Serialization_without_collisions_is_unchanged()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueJson(Ok).EnqueueJson(Ok);
+            var whole = new SampleBody { Amount = 20000.00m, Reference = "ref-1", Description = null };
+            whole.AdditionalProperties["meta"] = new JObject { ["nested"] = new JObject { ["a"] = 1, ["b"] = "x" } };
+            var fractional = new SampleBody { Amount = 1.5m, StartDate = "2024-05-22" };
+
+            await client.Transport.SendAsync<JToken>(MonoRequest.Post("/x").WithBody(whole), null, default);
+            await client.Transport.SendAsync<JToken>(MonoRequest.Post("/x").WithBody(fractional), null, default);
+
+            http.Requests[0].Body.ShouldBe("""{"amount":20000,"reference":"ref-1","meta":{"nested":{"a":1,"b":"x"}}}""");
+            http.Requests[1].Body.ShouldBe("""{"amount":1.5,"start_date":"2024-05-22"}""");
         }
 
         [Fact]

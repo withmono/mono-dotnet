@@ -52,19 +52,8 @@ namespace Withmono.Sdk.Tests
             var options = new MonoClientOptions();
 
             options.BaseUrl.ShouldBe("https://api.withmono.com");
-            options.Timeout.ShouldBe(TimeSpan.FromSeconds(60));
+            options.Timeout.ShouldBe(TimeSpan.FromSeconds(30));
             options.SecretKey.ShouldBe(string.Empty);
-        }
-
-        [Theory]
-        [InlineData(null)]
-        [InlineData("")]
-        [InlineData("   ")]
-        public void Secret_key_is_required(string? secretKey)
-        {
-            Should.Throw<ArgumentException>(() => new MonoClient(secretKey!));
-            Should.Throw<ArgumentException>(() => new MonoClient(new MonoClientOptions { SecretKey = secretKey! }));
-            Should.Throw<ArgumentException>(() => new MonoClient(new MonoClientOptions { SecretKey = secretKey! }, new HttpClient()));
         }
 
         [Fact]
@@ -223,6 +212,57 @@ namespace Withmono.Sdk.Tests
             client.Dispose();
 
             await Should.ThrowAsync<ObjectDisposedException>(() => client.Connect.Accounts.AccountBalanceAsync("a"));
+        }
+
+        [Fact]
+        public void Owned_http_client_does_not_follow_redirects()
+        {
+            MonoClient.CreateHandler().ShouldBeOfType<HttpClientHandler>().AllowAutoRedirect.ShouldBeFalse();
+        }
+
+        [Theory]
+        [InlineData("GET", HttpStatusCode.Found)]
+        [InlineData("POST", HttpStatusCode.TemporaryRedirect)]
+        public async Task A_redirect_is_surfaced_and_not_followed(string method, HttpStatusCode status)
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.Enqueue(status, null, "application/json", ("Location", "https://evil.example/steal"));
+
+            var ex = method == "GET"
+                ? await Should.ThrowAsync<MonoApiException>(() => client.Connect.Accounts.AccountBalanceAsync("acc_1"))
+                : await Should.ThrowAsync<MonoApiException>(() => client.Connect.Accounts.UnlinkAsync("acc_1"));
+
+            ex.ShouldBeOfType<MonoApiException>();
+            ex.StatusCode.ShouldBe(status);
+            http.Requests.Count.ShouldBe(1);
+        }
+
+        [Fact]
+        public async Task Secret_key_echoed_by_mono_is_redacted()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.Enqueue(HttpStatusCode.Unauthorized, $$"""{"status":"failed","message":"Invalid key {{Secret}}"}""");
+
+            var ex = await Should.ThrowAsync<MonoAuthenticationException>(
+                () => client.Connect.Accounts.AccountBalanceAsync("acc_1"));
+
+            ex.Message.ShouldNotContain(Secret);
+            ex.ToString().ShouldNotContain(Secret);
+            ex.ApiMessage.ShouldBe("Invalid key [redacted]");
+            ex.RawBody.ShouldContain(Secret);
+        }
+
+        [Fact]
+        public async Task Network_error_messages_are_redacted()
+        {
+            var (client, http) = MonoTestClient.Create();
+            http.EnqueueException(new HttpRequestException("failed for " + Secret));
+
+            var ex = await Should.ThrowAsync<MonoNetworkException>(
+                () => client.Connect.Accounts.AccountBalanceAsync("acc_1"));
+
+            ex.Message.ShouldNotContain(Secret);
+            ex.Message.ShouldContain("[redacted]");
         }
 
         [Fact]

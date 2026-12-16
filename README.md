@@ -65,12 +65,14 @@ using Withmono.Sdk;
 using var client = new MonoClient("test_sk_xxxxxxxxxx");
 ```
 
+If no key is given, the client reads the `MONO_SEC_KEY` environment variable: `using var client = new MonoClient();`.
+
 With options:
 
 ```csharp
 var client = new MonoClient(new MonoClientOptions("live_sk_xxxxxxxxxx")
 {
-    Timeout = TimeSpan.FromSeconds(30),                 // default 60 seconds
+    Timeout = TimeSpan.FromSeconds(30),                 // default 30 seconds
     // BaseUrl = "https://api.withmono.com",            // default; override for tests or proxies
 });
 ```
@@ -87,6 +89,7 @@ Good to know:
 
 - The SDK does not modify or dispose it. It leaves `BaseAddress` and default headers alone and sends absolute URIs with per-request headers.
 - The supplied client's own `HttpClient.Timeout` (100 seconds unless you change it) still applies, in addition to `MonoClientOptions.Timeout`.
+- Configure the supplied client not to follow redirects (`AllowAutoRedirect = false` on its handler). Otherwise a redirect would re-send the `mono-sec-key` header to another host.
 
 With `IHttpClientFactory` (the `Microsoft.Extensions.Http` package, included in ASP.NET Core), register `MonoClient` as a typed client:
 
@@ -95,6 +98,11 @@ builder.Services.AddHttpClient<IMonoClient, MonoClient>((httpClient, sp) =>
     new MonoClient(
         new MonoClientOptions(sp.GetRequiredService<IConfiguration>()["Mono:SecretKey"]!),
         httpClient));
+```
+
+```csharp
+builder.Services.AddHttpClient<IMonoClient, MonoClient>((httpClient, sp) => /* as above */)
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 ```
 
 A typed client is transient. Each time `IMonoClient` is resolved, the factory builds a `MonoClient` around a new `HttpClient` that shares the factory's pooled, rotated handlers. Constructing a `MonoClient` is cheap.
@@ -507,7 +515,7 @@ dotnet test test/Withmono.Sdk.Tests --configuration Release --no-build
 
 - Building the solution needs the .NET 10 SDK. The library targets `netstandard2.0` and `net8.0`, and the test project and the sample target `net10.0`.
 - The tests use in-memory fakes and need no credentials or network.
-- [`samples/SampleApp`](samples/SampleApp) is a console example that reads `MONO_SECRET_KEY` from the environment.
+- [`samples/SampleApp`](https://github.com/withmono/mono-dotnet/tree/main/samples/SampleApp) is a console example that reads `MONO_SEC_KEY` from the environment.
 
 ## License
 

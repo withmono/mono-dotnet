@@ -52,5 +52,18 @@ namespace Withmono.Sdk.Http
 
             return value;
         }
+
+        /// <summary>
+        /// Throws when a field Mono requires is null. The message names the field by its wire name, as the Python
+        /// SDK does, so both SDKs reject the same calls before anything is sent.
+        /// </summary>
+        /// <exception cref="ArgumentException"><paramref name="value"/> is null.</exception>
+        public static void Required(object? value, string wireName, string paramName)
+        {
+            if (value == null)
+            {
+                throw new ArgumentException($"{wireName} is required.", paramName);
+            }
+        }
     }
 }

@@ -1,20 +1,20 @@
 // Withmono.Sdk sample: a few representative calls against the Mono API.
 //
-//   MONO_SECRET_KEY=test_sk_... dotnet run --project samples/SampleApp
+//   MONO_SEC_KEY=test_sk_... dotnet run --project samples/SampleApp
 //
 // Environment variables:
-//   MONO_SECRET_KEY      required. Your Mono secret key (a test_sk_ key is enough). It is never printed.
+//   MONO_SEC_KEY         required. Your Mono secret key (a test_sk_ key is enough). It is never printed.
 //   MONO_ACCOUNT_ID      optional. A linked Connect account id; enables the balance example.
 //   MONO_WEBHOOK_SECRET  optional. Your webhook secret; a placeholder is used for the local example otherwise.
 
 using Withmono.Sdk;
 using Withmono.Sdk.Models.Customers;
 
-var secretKey = Environment.GetEnvironmentVariable("MONO_SECRET_KEY");
+var secretKey = Environment.GetEnvironmentVariable("MONO_SEC_KEY");
 if (string.IsNullOrWhiteSpace(secretKey))
 {
-    Console.Error.WriteLine("MONO_SECRET_KEY is not set. Set it to your Mono secret key to run this sample, for example:");
-    Console.Error.WriteLine("  MONO_SECRET_KEY=test_sk_... dotnet run --project samples/SampleApp");
+    Console.Error.WriteLine("MONO_SEC_KEY is not set. Set it to your Mono secret key to run this sample, for example:");
+    Console.Error.WriteLine("  MONO_SEC_KEY=test_sk_... dotnet run --project samples/SampleApp");
     return 2;
 }
 
