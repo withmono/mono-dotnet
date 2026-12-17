@@ -156,10 +156,7 @@ namespace Withmono.Sdk.Tests.Lookup
             processType.Type.ShouldBeJsonNull();
             processType.ProductId.ShouldBe("511111119");
             processType.BankCode.ShouldBe("25670");
-            var country = director.CountryFk.ShouldNotBeNull();
-            country.Id.ShouldBe(1L);
-            country.Name.ShouldBe("NIGERIA");
-            country.Code.ShouldBe("NIGERIA");
+            director.CountryFk.ShouldBe("NIGERIA");
             director.Nationality.ShouldBeNull();
             director.Address.ShouldBe("40, BUHARI CRESCENT GRA");
             director.BusinessAddress.ShouldBe("25, ADEMOLA BUHARI CRESCENT, WUSE 2, ABUJA, FCT, NIGERIA");
@@ -169,10 +166,8 @@ namespace Withmono.Sdk.Tests.Lookup
             director.LegalOwnersOfVotingRights.ShouldBeOfType<JArray>().ShouldBeEmpty();
             director.StockExchangeSoes.ShouldBeOfType<JArray>().ShouldBeEmpty();
             director.FullAddress2.ShouldBe("39, KOLA AMODU CRESCENT MAGODA GRA, LAGOS");
-            var affiliateType = director.AffiliateTypeFk.ShouldNotBeNull();
-            affiliateType.Id.ShouldBe(7516L);
-            affiliateType.Name.ShouldBe("SHAREHOLDER");
-            affiliateType.Description.ShouldBe("SHAREHOLDER");
+            director.AffiliateTypeFk.ShouldBe("DIRECTOR");
+            response.DeserializationWarnings.ShouldBeEmpty();
             LookupCacWatchlistAssert.ShouldMapEveryDocumentedField(response);
         }
 
@@ -202,10 +197,11 @@ namespace Withmono.Sdk.Tests.Lookup
             shareholder.Status.ShouldBe("ACTIVE");
             shareholder.IdentityNumber.ShouldBe("A0345456618");
             shareholder.ProcessTypeFk.ShouldNotBeNull().BankCode.ShouldBe("25670");
-            shareholder.CountryFk.ShouldNotBeNull().Name.ShouldBe("NIGERIA");
+            shareholder.CountryFk.ShouldBe("NIGERIA");
             shareholder.BusinessAddress.ShouldBe("25, ADEMOLA BUHARI CRESCENT, WUSE 2, ABUJA, FCT, NIGERIA");
             shareholder.AffiliatesPscInformation.ShouldBe(67364910L);
-            shareholder.AffiliateTypeFk.ShouldNotBeNull().Name.ShouldBe("SHAREHOLDER");
+            shareholder.AffiliateTypeFk.ShouldBe("SHAREHOLDER");
+            response.DeserializationWarnings.ShouldBeEmpty();
             LookupCacWatchlistAssert.ShouldMapEveryDocumentedField(response);
         }
 
@@ -243,9 +239,9 @@ namespace Withmono.Sdk.Tests.Lookup
             secretary.Address.ShouldBe(" NUMBER 13, VICTORIA ESTATES, LEKKI ");
             secretary.AffiliatesResidentialAddress.ShouldNotBeNull().Value<long>().ShouldBe(345689L);
             secretary.AffiliatesPscInformation.ShouldBe(12347380L);
-            var affiliateType = secretary.AffiliateTypeFk.ShouldNotBeNull();
-            affiliateType.Id.ShouldBe(5678L);
-            affiliateType.Name.ShouldBe("SECRETARY_COMPANY");
+            secretary.CountryFk.ShouldBe("NIGERIA");
+            secretary.AffiliateTypeFk.ShouldBe("SECRETARY_COMPANY");
+            response.DeserializationWarnings.ShouldBeEmpty();
             LookupCacWatchlistAssert.ShouldMapEveryDocumentedField(response);
         }
 
@@ -293,9 +289,8 @@ namespace Withmono.Sdk.Tests.Lookup
             first.AffiliatesResidentialAddress.ShouldNotBeNull().Value<string>()
                 .ShouldBe("24 Adeola Odeku Street, Victoria Island, Lagos");
             first.AffiliatesPscInformation.ShouldBe(91234L);
-            first.AffiliateTypeFk.ShouldNotBeNull().Name.ShouldBe("PSC");
-            first.AffiliateTypeFk.Description.ShouldBe("PERSONS WITH SIGNIFICANT CONTROL");
-            first.CountryFk.ShouldNotBeNull().Code.ShouldBe("NGA");
+            first.AffiliateTypeFk.ShouldBe("PSC");
+            first.CountryFk.ShouldBe("NIGERIA");
             first.IsChairman.ShouldBe(false);
 
             var second = persons[1];
@@ -304,8 +299,9 @@ namespace Withmono.Sdk.Tests.Lookup
             second.RcNumber.ShouldBe(string.Empty);
             second.Lga.ShouldBeNull();
             second.NumSharesAlloted.ShouldBe(750000L);
-            second.CountryFk.ShouldNotBeNull().Id.ShouldBe(102L);
-            second.CountryFk.Code.ShouldBe("IND");
+            second.AffiliateTypeFk.ShouldBe("PSC");
+            second.CountryFk.ShouldBe("INDIA");
+            response.DeserializationWarnings.ShouldBeEmpty();
             LookupCacWatchlistAssert.ShouldMapEveryDocumentedField(response);
         }
 

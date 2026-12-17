@@ -189,8 +189,11 @@ namespace Withmono.Sdk.Models.Lookup
         [JsonProperty("date_of_resolution")]
         public JToken? DateOfResolution { get; set; }
 
+        /// <summary>
+        /// The country name, for example <c>NIGERIA</c>. Mono returns a string here, although the API reference example shows an object.
+        /// </summary>
         [JsonProperty("country_fk")]
-        public LookupCacCountry? CountryFk { get; set; }
+        public string? CountryFk { get; set; }
 
         /// <summary>Null in every documented example, so it is left untyped.</summary>
         [JsonProperty("country_of_residence")]
@@ -284,7 +287,11 @@ namespace Withmono.Sdk.Models.Lookup
         [JsonProperty("full_address2")]
         public string? FullAddress2 { get; set; }
 
+        /// <summary>
+        /// The affiliate type, for example <c>DIRECTOR</c>, <c>SECRETARY_COMPANY</c> or <c>SHAREHOLDER</c>.
+        /// Mono returns a string here, although the API reference example shows an object.
+        /// </summary>
         [JsonProperty("affiliate_type_fk")]
-        public LookupCacAffiliateType? AffiliateTypeFk { get; set; }
+        public string? AffiliateTypeFk { get; set; }
     }
 }

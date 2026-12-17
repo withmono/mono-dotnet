@@ -47,6 +47,7 @@ namespace Withmono.Sdk.Tests.Lookup
             """;
 
         // https://docs.mono.co/api/cac/directors - example response 200
+        // affiliate_type_fk and country_fk use the string form Mono returns; the docs example shows objects.
         private const string LookupTheDirectorsJson = """
             {
                 "status": "successful",
@@ -113,11 +114,7 @@ namespace Withmono.Sdk.Tests.Lookup
                         "appointed_by": null,
                         "date_of_deed_of_discharge": null,
                         "date_of_resolution": null,
-                        "country_fk": {
-                            "id": 1,
-                            "name": "NIGERIA",
-                            "code": "NIGERIA"
-                        },
+                        "country_fk": "NIGERIA",
                         "country_of_residence": null,
                         "is_carried_over_from_name_avai": null,
                         "lga": null,
@@ -143,11 +140,7 @@ namespace Withmono.Sdk.Tests.Lookup
                         "approved_for_notice_of_psc": null,
                         "company_address2": "",
                         "full_address2": "39, KOLA AMODU CRESCENT MAGODA GRA, LAGOS",
-                        "affiliate_type_fk": {
-                            "id": 7516,
-                            "name": "SHAREHOLDER",
-                            "description": "SHAREHOLDER"
-                        }
+                        "affiliate_type_fk": "DIRECTOR"
                     }
                 ]
 
@@ -264,6 +257,7 @@ namespace Withmono.Sdk.Tests.Lookup
             """;
 
         // https://docs.mono.co/api/cac/psc - example response 200
+        // affiliate_type_fk and country_fk use the string form Mono returns; the docs example shows objects.
         private const string LookupPersonsWithSignificantControlJson = """
             {
                 "status": "successful",
@@ -300,16 +294,8 @@ namespace Withmono.Sdk.Tests.Lookup
                         "street_number": "24",
                         "affiliates_residential_address": "24 Adeola Odeku Street, Victoria Island, Lagos",
                         "affiliates_psc_information": 91234,
-                        "affiliate_type_fk": {
-                            "id": 7543,
-                            "name": "PSC",
-                            "description": "PERSONS WITH SIGNIFICANT CONTROL"
-                        },
-                        "country_fk": {
-                            "id": 1,
-                            "name": "NIGERIA",
-                            "code": "NGA"
-                        },
+                        "affiliate_type_fk": "PSC",
+                        "country_fk": "NIGERIA",
                         "is_chairman": false
                     },
                     {
@@ -342,16 +328,8 @@ namespace Withmono.Sdk.Tests.Lookup
                         "street_number": "12B",
                         "affiliates_residential_address": "Flat 12B, Palm Grove, Mumbai",
                         "affiliates_psc_information": 99321,
-                        "affiliate_type_fk": {
-                            "id": 7543,
-                            "name": "PSC",
-                            "description": "PERSONS WITH SIGNIFICANT CONTROL"
-                        },
-                        "country_fk": {
-                            "id": 102,
-                            "name": "INDIA",
-                            "code": "IND"
-                        },
+                        "affiliate_type_fk": "PSC",
+                        "country_fk": "INDIA",
                         "is_chairman": false
                     }
                 ]
@@ -359,6 +337,7 @@ namespace Withmono.Sdk.Tests.Lookup
             """;
 
         // https://docs.mono.co/api/cac/secretary - example response 200
+        // affiliate_type_fk and country_fk use the string form Mono returns; the docs example shows objects.
         private const string LookupASecretaryJson = """
             {
                 "status": "successful",
@@ -424,11 +403,7 @@ namespace Withmono.Sdk.Tests.Lookup
                         "appointed_by": null,
                         "date_of_deed_of_discharge": null,
                         "date_of_resolution": null,
-                        "country_fk": {
-                            "id": 1,
-                            "name": "NIGERIA",
-                            "code": "NIGERIA"
-                        },
+                        "country_fk": "NIGERIA",
                         "country_of_residence": null,
                         "is_carried_over_from_name_avai": null,
                         "lga": null,
@@ -453,17 +428,14 @@ namespace Withmono.Sdk.Tests.Lookup
                         "approved_for_notice_of_psc": null,
                         "company_address2": "",
                         "full_address2": "NUMBER 13, VICTORIA ESTATES, LEKKI ",
-                        "affiliate_type_fk": {
-                            "id": 5678,
-                            "name": "SECRETARY_COMPANY",
-                            "description": "SECRETARY_COMPANY"
-                        }
+                        "affiliate_type_fk": "SECRETARY_COMPANY"
                     }
                 ]
             }
             """;
 
         // https://docs.mono.co/api/cac/shareholder - example response 200
+        // affiliate_type_fk and country_fk use the string form Mono returns; the docs example shows objects.
         private const string LookupShareholderDetailsJson = """
             {
                 "status": "successful",
@@ -530,11 +502,7 @@ namespace Withmono.Sdk.Tests.Lookup
                         "appointed_by": null,
                         "date_of_deed_of_discharge": null,
                         "date_of_resolution": null,
-                        "country_fk": {
-                            "id": 1,
-                            "name": "NIGERIA",
-                            "code": "NIGERIA"
-                        },
+                        "country_fk": "NIGERIA",
                         "country_of_residence": null,
                         "is_carried_over_from_name_avai": null,
                         "lga": null,
@@ -560,11 +528,7 @@ namespace Withmono.Sdk.Tests.Lookup
                         "approved_for_notice_of_psc": null,
                         "company_address2": "",
                         "full_address2": "39, KOLA AMODU CRESCENT MAGODA GRA, LAGOS",
-                        "affiliate_type_fk": {
-                            "id": 7516,
-                            "name": "SHAREHOLDER",
-                            "description": "SHAREHOLDER"
-                        }
+                        "affiliate_type_fk": "SHAREHOLDER"
                    }
                 ]
               }
